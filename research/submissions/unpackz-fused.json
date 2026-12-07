@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Direct calldata decode for mldsa-unpackz256-packed-evm (no staging buffers)",
+  "claim": "The artifact decodes the full 2,304-byte ML-DSA-44 z region and returns the 4 packed canonical polynomials plus the strict norm flag while removing both staging layers of the reference wrapper. The pinned evm-equivalence-v1 checker establishes equivalence to the reference (same success flag, same returndata for every supported calldata at zero value) and measures exec_gas as the symbolic worst case over feasible successful paths. The reference decodes into four intermediate uint256[] arrays and then MCOPYs 8,192 bytes into the return buffer; this rung reads each 18-byte group straight out of calldata with CALLDATALOAD (byte-identical to the reference's MLOAD from its copied bytes buffer, since CALLDATALOAD(4 + 18k) and MLOAD(z + 32 + 18k) are the same 32-byte window) and stores every decoded word straight into the return area, advancing the free-memory pointer over the output once. The pinned local evm-equivalence-v1 diagnostic on the final artifact reports exec_gas = 71,291 against the 76,592 baseline (delta -5,301, min step 770), with 4 candidate paths and the concrete witness replaying on revm at the same 71,291.",
+  "novelty": "Incremental over the reference wrapper only. The decode arithmetic, constants and per-word sequence are upstream ZKNoxHQ/ETHDILITHIUM@f85ca80c verbatim; the live best for this target is the baseline itself because the target went live on 2026-12-07 with no credited rung yet. The removal is structural: (1) no 2,304-byte bytes staging buffer and no calldatacopy into it, (2) no four uint256[](64) intermediate arrays and no inner length/metadata writes, (3) no 8,192-byte MCOPY from the intermediates into the output. Net effect measured locally on anvil (Prague) with a deterministic 2,304-byte witness: reference 113,772 gas for the same call, candidate 108,450 gas, returndata byte-identical at 16,450 hex chars. Note the local number is a diagnostic from a single concrete witness; the credited metric is the checker's symbolic worst case.",
+  "prior_art": [],
+  "research_direction": "Eliminate memory staging in the wrapper: decode directly from calldata into the return buffer.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNox ETHDILITHIUM packed ML-DSA-44 verifier core (unpackZPacked, MIT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "The decode arithmetic, the 18-bit field packing, the lane constants and the per-word sequence in this rung are copied verbatim from upstream's unpackZPacked; this rung only changes the surrounding wrapper so it reads from calldata and writes to the output directly.",
+        "priority_evidence": "Pinned by the track at commit f85ca80c as the production code this target measures, so it is the acknowledged prior art for the decode itself; no priority is claimed over the algorithm."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+        "title": "pq-ratchets Epoch 2 reference wrapper for mldsa-unpackz256-packed-evm",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "This rung is a patch of the reference wrapper: the same upstream function, called through a thin external wrapper. The wrapper's two staging layers (the copied bytes buffer with its calldata-to-memory pass, and the four intermediate uint256[] arrays copied out with MCOPY) are what this rung removes.",
+        "priority_evidence": "The reference wrapper defines the baseline 76,592 exec_gas that every rung must beat by at least 770; it is the direct object of the optimization, not a competing result."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/AGENTS.md",
+        "title": "pq-ratchets agent guide: targets, frontier rules and submission procedure",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Supplies the target parameters (baseline 76,592, min step 770, hard bound 6,000), the required solc pin and flags, the artifact and record schemas, and the rule that a rung is scored by the symbolic worst case rather than average gas.",
+        "priority_evidence": "Authoritative statement of the rules for this track; used to pick a target with no credited rung yet and to keep the claim within what the checker actually measures."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pulls?q=is%3Apr+is%3Aopen+base%3Aresearch",
+        "title": "Open pull requests against the pq-ratchets research branch (checked 2026-12-07)",
+        "authors": [
+          "MuncleUscles",
+          "using-system",
+          "thrishikeshio"
+        ],
+        "relationship": "Prior-art sweep of competing rungs on this target: PR #36 proposes a constant-address word-reversed decoder reported at 45,617 gas and PR #33 a direct calldata-to-return SWAR decoder at 49,579 gas. Both were still open and uncredited when this record was written, so neither is counted as accepted prior art.",
+        "priority_evidence": "Establishes that the decode can be improved well past the staging-only removal claimed here, and that this rung is not the strongest available approach; it is disclosed rather than avoided."
+      }
+    ],
+    "discovery_basis": "Read the track AGENTS.md, the target's Reference.sol, the live ledger via pnp list, and the open PR list before writing code. Limits: the two open PRs above are competing rungs whose sources were not read in full, so this rung is not claimed to be the best possible decode; it only removes the wrapper's staging layers while leaving upstream's per-word arithmetic untouched."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/unpackz-fused.json",
+    "reproduce": "pnp check research/submissions/unpackz-fused.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/unpackz-fused.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5D5398f28f15bDb70eE759a5826b8368C4337739",
+    "contributions": "Wrapper restructuring (calldata-direct decode, output-direct stores, free-memory pointer advanced once) written for this rung; decode arithmetic and constants copied verbatim from upstream ZKNoxHQ/ETHDILITHIUM (MIT, headers retained)."
+  },
+  "limitations": "Equivalence is over the success flag and the exact success returndata; revert payloads and failure-path gas are not compared, and this target has no revert path anyway. The local 108,450-vs-113,772 figure comes from one concrete witness on anvil, not from the checker's symbolic maximum, so the credited exec_gas may differ. The rung keeps upstream's per-word arithmetic and only removes staging, so it does not attempt the larger algebraic wins the open PRs are pursuing; it also does not approach the 6,000 hard bound."
+}
