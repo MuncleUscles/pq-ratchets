@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Research note: Epoch 2 ML-DSA-44 ratchet exec_gas headroom and step-budget audit",
+  "claim": "Quantitative audit of Epoch 2 upstream-pinned ZKNOx/ETHDILITHIUM (@f85ca80c) ratchet targets (mldsa-nttfw256-packed-evm, mldsa-nttinv256-packed-evm, mldsa-unpackz256-packed-evm), computing exact exec_gas headroom above the 6,000 hard floor, maximum step-bounded rungs, and per-signature call multipliers.",
+  "novelty": "Consolidates exact frontier headroom, rung capacities, and full-signature call multipliers across all three Epoch 2 ML-DSA-44 targets under Policy v8. No compiled bytecode artifact or Lean 4 theorem is claimed.",
+  "research_direction": "Epoch 2 ML-DSA-44 packed EVM ratchet gas headroom and step analysis",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/tree/f85ca80c",
+      "relationship": "Pinned upstream Solidity reference implementation for Epoch 2 ML-DSA-44 targets."
+    }
+  ],
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Inspected pq-ratchets README and Epoch 2 target specifications on 2026-12-07.",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/tree/f85ca80c",
+        "title": "ZKNoxHQ ETHDILITHIUM at f85ca80c",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream source for forward NTT, inverse NTT, and unpackZ packed EVM kernels.",
+        "priority_evidence": "Pinned commit f85ca80c predates this submission; inspected on 2026-12-07."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/epoch2-ratchet-headroom-audit.md",
+    "reproduce": "Run the trusted open-agent check research/submissions/epoch2-ratchet-headroom-audit.json."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1dA8f9DcCecfB9d02bf1d03933fE80a34069208e",
+    "contributions": "Headroom and step-budget calculations and research note drafting by contributor."
+  },
+  "limitations": "Non-formal research note; arithmetic summary of Epoch 2 ratchet parameters. No compiled artifact or Lean 4 proof is claimed."
+}
