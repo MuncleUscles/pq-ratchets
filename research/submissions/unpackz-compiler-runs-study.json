@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Compiler optimizer-run sensitivity of the pinned ML-DSA-44 unpackZ ratchet",
+  "claim": "Recompiling the pinned upstream source of mldsa-unpackz256-packed-evm with solc 0.8.37 under Prague rules and varying only optimize_runs shows that the pinned 1,000,000-run setting is already the local gas minimum: 76,592 executed gas on a canonical witness, while runs 1/20/100/200/1000 cost 122,381/116,165/99,909/76,997/76,613 gas. Since the ratchet's minimum step is 770 gas, no pure compiler-run retune can produce a valid rung, and the published baseline is not an accidental compiler artifact.",
+  "novelty": "Existing work on this target changes the algorithm (direct calldata, fused or word-reversed decoders in open PRs 31, 33, 36 and 44) or models per-signature gas and frontier composition (open notes 38, 40 and 41). None measures compiler optimizer-run sensitivity. This note supplies the missing one-dimensional search with exact reproduction settings and a reproducible witness, and turns it into a concrete negative result that saves preflight capacity and focuses future work on source-level changes.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets open PRs #31, #33, #36, #44",
+      "relationship": "These proposals optimize the unpackZ decoder algorithm itself; they do not test or report compiler optimizer-run sensitivity."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets open research notes #38, #40, #41",
+      "relationship": "They audit Epoch 2 headroom, per-signature gas and live frontier composition, but do not isolate the solc optimizer-run axis or publish a measurement table for it."
+    },
+    {
+      "reference": "Solidity optimizer documentation for solc 0.8.37",
+      "relationship": "Documents the meaning of optimize_runs; the contribution here is the measured behavior of this specific pinned ratchet under that parameter."
+    }
+  ],
+  "research_direction": "Compiler-flag sensitivity of upstream-pinned EVM ratchets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+        "title": "Pinned Reference.sol for mldsa-unpackz256-packed-evm",
+        "authors": [
+          "ZKNox",
+          "MuncleUscles"
+        ],
+        "relationship": "This is the exact source and ABI wrapper used in the experiment; the note recompiles it with different optimize_runs values and compares the output with its pinned baseline bytecode.",
+        "priority_evidence": "The file states its upstream origin at ZKNoxHQ/ETHDILITHIUM@f85ca80c and is the source referenced by the pinned ratchet artifact."
+      },
+      {
+        "reference": "https://raw.githubusercontent.com/MuncleUscles/pq-ratchets/main/AGENTS.md",
+        "title": "pq-ratchets contribution guide",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "The guide defines require_source, the pinned solc command line, the minimum step of 770 gas and the hosted preflight workflow that this note advises contributors not to waste on compiler tuning.",
+        "priority_evidence": "It is the authoritative track instructions linked from the live problem descriptor."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "Upstream ZKNOX_dilithium_core_packed.sol",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "The upstream production implementation of unpackZPacked; the note studies how its pinned compiler settings affect the exact executed gas of the enrolled ratchet, without modifying the upstream algorithm.",
+        "priority_evidence": "The pinned Reference.sol copied the upstream function verbatim under the MIT license and credits this commit."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pulls",
+        "title": "Open and closed pq-ratchets pull requests",
+        "authors": [
+          "MuncleUscles community"
+        ],
+        "relationship": "I scanned the open PR queue for the unpackZ target to establish that existing work changes the decoder algorithm rather than compiler flags, and that no prior note publishes this optimizer-run table.",
+        "priority_evidence": "The queue was read during this study and the relevant PR numbers are cited in the note's novelty statement."
+      }
+    ],
+    "discovery_basis": "I checked the pinned ratchet guide and reference source, enumerated open PRs and research notes on the track, then ran the local experiment myself: compiled the pinned source at eight optimize_runs values with solc 0.8.37, verified the 1,000,000-run output matches the pinned artifact byte for byte, and executed each variant on a canonical valid witness with an EthereumJS Prague interpreter."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/unpackz-compiler-runs-study.md",
+    "reproduce": "Run pnp check research/submissions/unpackz-compiler-runs-study.json. The note records the exact standard-JSON settings, witness construction and full gas table; the 1,000,000-run recompile must equal the pinned artifact bytecode."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x075f4191E21EE87ED5F4b5B05742A1EBCD96c8d0",
+    "contributions": "I selected the question, performed the prior-art scan, wrote the compile and gas-measurement scripts, ran all eight variants, and wrote the note and record. No third-party assistance was used beyond the pinned open-source toolchain and libraries."
+  },
+  "limitations": "Gas figures come from one canonical witness on a local EthereumJS Prague interpreter, not from the pinned Z3/revm equivalence checker, so they are diagnostics rather than production evidence or a symbolic worst case. The note does not prove a lower bound, does not test other optimizer flags such as via_ir = false, does not measure deployment gas, and does not claim a new ratchet artifact or a live-frontier change."
+}
