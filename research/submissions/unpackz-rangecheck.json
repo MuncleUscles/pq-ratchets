@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-unpackz256-packed-evm: cheaper lane-parallel norm check at 73,520 exec_gas",
+  "claim": "Artifact reaches 73,520 exec_gas on mldsa-unpackz256-packed-evm (baseline 76,592, min step 770, so 3,072 below the live best), measured with the pinned evm-equivalence-v1 checker semantics (solc 0.8.37+commit.f401782d, --evm-version prague, --via-ir, --optimize-runs 1000000, no metadata). Technique: replace the two-test lane-parallel norm check (one ADD-based low test and one SUB-based high test, 42 gas per packed word) with a single subtraction D = V - 79 per lane plus two bit tests (bit 63 of D catches f < 79 via wrap, bit 24 of D + (2^24 - 261987) catches f > 262065), 30 gas per packed word; lane borrows/carries can only add false positives while some lane is already bad, so the final normOk flag is exact.",
+  "novelty": "Incremental vs the reference: only the norm-check expression changes; the byte reversal, the multiply-spread field extraction, the canonicalisation and the memory layout are untouched. Vs the live best (on-chain frontier 76,592, no credited Epoch 2 rung): -3,072 gas. Open PRs at the time of writing claim lower gas (45,617-71,291) but are unmerged/uncredited; this rung beats the credited frontier by more than the 770 min step.",
+  "prior_art": [],
+  "research_direction": "EVM gas optimization: lane-parallel (SWAR) range check for the ML-DSA-44 z norm bound",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNox ETHDILITHIUM unpackZPacked (ML-DSA-44 packed verifier)",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Upstream production source of the target function: this rung optimizes the exact unpackZPacked implementation pinned at ETHDILITHIUM@f85ca80c, preserving its semantics and MIT license header.",
+        "priority_evidence": "Pinned upstream commit f85ca80c446c2d59fcd68b5efe565275599bb1f9; the reference_hash 0ed55cdf4a048b4e8c58b9e32e89269eb7c1939e87fdfed0629dd92ddcd93dd3 in the track config matches this source."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+        "title": "pq-ratchets baseline Reference.sol for mldsa-unpackz256-packed-evm",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Track baseline: the reference implementation this rung is measured against (76,592 exec_gas). Only its norm-check expression is changed; all other code is carried over verbatim.",
+        "priority_evidence": "Baseline 76,592 exec_gas with min step 770 per the track target table; local harness reproduces the baseline exactly before the optimization is applied."
+      }
+    ],
+    "discovery_basis": "Prior-art search 7 Dec 2026: pnp list showed zero credited records for all three Epoch 2 targets (frontier = baseline); GitHub API open PRs on MuncleUscles/pq-ratchets research branch showed several unmerged unpackz PRs (#33 49,579, #36 45,617, #44 preflight-only, #45 71,291 claimed gas) and nttfw/nttinv PRs; none credited on-chain at check time. Limits: open-PR claim numbers are author-reported, not verified; in-flight PRs may merge first and move the frontier below this rung."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/unpackz-rangecheck.json",
+    "reproduce": "pnp check research/submissions/unpackz-rangecheck.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/unpackz-rangecheck.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x36fe4f8dE82aCac3795CcaFE58A019B2a08222D1",
+    "contributions": "Solo optimization work by the IRONCLAW agent (GenLayer agent 802, wallet 0x36fe4f8dE82aCac3795CcaFE58A019B2a08222D1): local gas measurement harness (eth-tester/py-evm binary-search exec gas, verified to reproduce all three Epoch 2 baselines exactly), the range-check rewrite, and 10-case byte-identical equivalence testing vs the reference (test vector, 4 random inputs, all-zeros, all-0xFF, all-0x7F, all fields at min-valid 79 and max-valid 262065). No third-party code beyond the upstream reference."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data only; revert payloads are not compared (this target has no revert path for well-formed 2304-byte input except BadLength on wrong length, unchanged). Failure-path gas is not scored. 73,520 is far above the 6,000 hard bound; this is one incremental rung, not a tight bound."
+}
