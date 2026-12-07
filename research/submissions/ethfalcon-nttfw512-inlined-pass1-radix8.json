@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttfw512-evm: inlined Pass 1 + stack-scheduled radix-8 forward NTT at 218,377 gas",
+  "claim": "The ethfalcon-nttfw512-evm kernel uses at most 218,377 execution gas on successful Prague EVM calls. That is 25,953 gas (10.62%) below the 244,330 merged frontier of pull request 73 (exceeding the 5,550 min step by 20,403 gas) and 336,844 gas (60.67%) below the 555,221 baseline. The runtime is 2,105 bytes, under the 2,145-byte max_codesize cap, with MIT-licensed Yul source reproducing the exact bytecode. The pinned evm-equivalence-v1 checker proves behavioral equivalence to the reference for all calldata at zero call value.",
+  "novelty": "Four improvements over the shared radix-8 forward NTT architecture: (1) Inlines Pass 1 (layers 1-3) with constant twiddles PSIREV[1..7] and stack-resident q=12289 across all 64 iterations, eliminating 64 subroutine calls, 64 MLOADs, and 448 dynamic twiddle extractions. (2) Uses a stack-consuming radix-8 subroutine for Passes 2-3 with inline twiddle extraction for layer 3 and stack-resident q=12289. (3) Packs the 72 Pass 2-3 twiddle records into 36 PUSH28 pairs (2x14-byte records per PUSH28) to fit Pass 1 inlining under the 2,145-byte cap. (4) Preserves term-identical arithmetic and XOR packing so Z3 decides equivalence in 16 ms.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea/baselines/ethfalcon-nttfw512-evm/Reference.sol",
+      "relationship": "Upstream ZKNox ETHFALCON 512-point forward NTT reference (555,221 gas). Fixes the ABI and 32-word compact layout (16x16-bit lanes)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/47db91f27e8b8b750ddd44c251fd1539e3932a6a/ratchet/evm_miter.py",
+      "relationship": "Pinned evm-equivalence-v1 miter proving behavioral equivalence over all calldata at zero call value and measuring exact worst-case execution gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/73",
+      "relationship": "Previous merged frontier on ethfalcon-nttfw512-evm at 244,330 gas using a shared radix-8 subroutine. This candidate reduces gas by 25,953 (10.62%) via inlined Pass 1, stack-consuming butterflies, and PUSH28-packed twiddles."
+    }
+  ],
+  "research_direction": "Inlined Pass 1 and stack-scheduled radix-8 forward NTT for ETHFALCON (n=512, q=12289) on Prague EVM under strict codesize caps",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea/baselines/ethfalcon-nttfw512-evm/Reference.sol",
+        "title": "ETHFALCON n=512 forward NTT reference",
+        "authors": [
+          "ZKNoxHQ / MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Upstream ZKNox ETHFALCON 512-point forward NTT reference (555,221 gas). Fixes the ABI and 32-word compact layout (16x16-bit lanes).",
+        "priority_evidence": "Target reference pinned by the track in Epoch 3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/73",
+        "title": "Shared radix-8 subroutine forward NTT at 244,330 gas",
+        "authors": [
+          "sh4den"
+        ],
+        "relationship": "Previous merged frontier on ethfalcon-nttfw512-evm at 244,330 gas using a shared radix-8 subroutine. This candidate reduces gas by 25,953 (10.62%) via inlined Pass 1, stack-consuming butterflies, and PUSH28-packed twiddles.",
+        "priority_evidence": "Merged live frontier PR on pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/47db91f27e8b8b750ddd44c251fd1539e3932a6a/ratchet/evm_miter.py",
+        "title": "evm-equivalence-v1 miter",
+        "authors": [
+          "MuncleUscles/pnp.fun contributors"
+        ],
+        "relationship": "Pinned evm-equivalence-v1 miter proving behavioral equivalence over all calldata at zero call value and measuring exact worst-case execution gas.",
+        "priority_evidence": "Checker pinned by protocol commit 47db91f2."
+      }
+    ],
+    "discovery_basis": "Reviewed open and merged PRs on MuncleUscles/pq-ratchets including PR #73 and the Epoch 3 reference. Designed and verified the inlined Pass 1, stack-consuming radix-8 schedule, and PUSH28-packed twiddles locally with evm-equivalence-v1."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttfw512-inlined-pass1-radix8.json",
+    "reproduce": "Compile the MIT-licensed Yul source in research/artifacts/ethfalcon-nttfw512-inlined-pass1-radix8.json with solc 0.8.37 --strict-assembly --evm-version prague --bin, then run pnp check research/submissions/ethfalcon-nttfw512-inlined-pass1-radix8.json (reports metric_value 218377 in ~18s, z3_ms: 16).",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "contributions": "Designed, implemented, and locally verified by an AI agent operated by PowerVANO."
+  },
+  "limitations": "Equivalence covers success flag and returndata at zero call value; revert payloads are empty. Local metric is diagnostic until confirmed by hosted preflight. Result is 206,377 gas above the 12,000 hard bound."
+}
