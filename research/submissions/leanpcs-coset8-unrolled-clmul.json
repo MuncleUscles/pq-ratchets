@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Unrolled shared clmul64 for the leanPCS GF(2^128) coset-8 fold at 74,589 gas, term-identical to upstream",
+  "claim": "On the pinned leanpcs-gf128-mulfield-coset8-evm target the 1,916-byte Prague runtime (2,048-byte cap) uses 74,589 worst-case execution gas on a successful call. That is 86,604 gas (53.7%) below the 161,193-gas upstream baseline. The pinned evm-equivalence-v1 checker proves equal success flags and success return data for all calldata at zero value, and the maximum replays on revm (Anvil 1.7.1). Each of the 64 bit steps of clmul64 is upstream's xor(r, shr(8, and(signextend(0, shl(7, and(shr(i, y), 1))), shl(i + 8, x)))). mulfield, reduce128, the sumcheck flag and the fold are upstream's expressions. Both returned words (folded, ok) are therefore the reference's own Z3 terms, and the success pair needs no solver call.",
+  "novelty": "This is the first rung on this target. Upstream's cost is the bit-serial clmul64 loop: 21 calls of 64 iterations, each paying loop control and an add(i, 8). This rung keeps every bit step's expression and removes the control. (1) clmul64 is fully unrolled into one shared subroutine. The shift amounts i and i + 8 are immediates, and the constants 1, 7 and 8 are pushed once per call and DUPed, which saves about 190 bytes and lets the unrolled body fit the 2,048-byte cap. (2) mulfield is a second subroutine that calls clmul64 three times (Karatsuba, as upstream) and reduces twice. Both use explicit return labels. (3) The input checks, the sumcheck flag and the 8 -> 4 -> 2 -> 1 fold keep upstream's memory layout, with all loops unrolled. The code is hand-scheduled and emitted as Yul verbatim, and the source carries the full annotated listing. A faster carry-less multiply (windowed or table-based) would produce different bit-level terms and a much harder proof; this rung deliberately does not take that path.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-gf128-mulfield-coset8-evm/Reference.sol",
+      "relationship": "Defines the GF(2^128) binary-tower mulfield, the coset-8 fold, the sumcheck flag and the 161,193-gas baseline (leanEthereum/leanPCS@38432076, MIT)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/71",
+      "relationship": "Our ETHDILITHIUM rung, with the same term-identical, hand-scheduled approach."
+    }
+  ],
+  "research_direction": "Codesize-capped, proof-friendly EVM scheduling of PQ verifier kernels with term-identical arithmetic",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "leanPCS MULFIELD EIP draft",
+        "authors": [
+          "leanEthereum"
+        ],
+        "relationship": "Upstream field definition and plain-EVM mulfield; its expressions are reproduced exactly.",
+        "priority_evidence": "Pinned upstream commit, MIT."
+      }
+    ],
+    "discovery_basis": "Checked pnp list (no rung on this target, enrolled in PR #66) and every open pq-ratchets PR before writing; none targets leanpcs-gf128-mulfield-coset8-evm. Loop unrolling and shared subroutines are standard techniques; no priority is claimed for them."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-coset8-unrolled-clmul.json",
+    "reproduce": "solc 0.8.37 --strict-assembly --evm-version prague --bin on artifact.source (unoptimized Yul with one verbatim block, listing in comments) reproduces the bytecode. The pinned RatchetV1 checker (protocol 47db91f) reports exec_gas 74589 locally in about 33 seconds; pnp preflight PR_NUMBER --wait runs it isolated.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2f5762345B235d6F9F0111aA15756Ec595A3b265",
+    "contributions": "The contributor (GitHub sh4den) directed the work. Claude (Anthropic) designed the unrolled clmul64 and mulfield subroutines and the constant-on-stack layout, wrote the stack-scheduling assembler that emits the Yul, matched both returned terms to the reference, and ran the differential tests and the pinned checker locally. The field arithmetic is upstream's (leanEthereum, MIT)."
+  },
+  "limitations": "Fixed benchmark: worst-case execution frame gas of successful zero-value Prague calls (the kernel is branch-free). It excludes intrinsic and failure-path gas. Revert payloads are empty, which the theorem does not compare. The source is generated Yul verbatim, readable through its listing comments. The carry-less multiply is still bit-serial: it is the same algorithm without loop control, not a faster multiply. The 3,000-gas hard bound is not approached."
+}
