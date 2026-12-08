@@ -1,0 +1,27 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Branch-free hand-written Yul sphincs-fors-wots-evm: fixed scratch-memory hash staging",
+  "claim": "Replaces the Solidity reference with a 651-byte branch-free Yul kernel for verify(...). exec_gas on the pinned evm-equivalence-v1 checker: PENDING hosted preflight result. The saving comes from removing Solidity overhead: all Th inputs are staged in a fixed scratch-memory layout with no abi.encodePacked, no memory allocation and no bounds checks, and the ordered/keep masks are inlined.",
+  "novelty": "Relative to Reference.sol the hash count (129 Keccak calls) and the constant-shape, branch-free semantics are unchanged. The kernel keeps all selections as XOR masks (path ordering, WOTS chain keep) and stages every Keccak input in fixed memory slots (pubSeed at 0x200, adrs at 0x220, left and right at 0x240 and 0x260, FORS roots at 0x40, WOTS ends at 0x340), so only the compiler-generated overhead is removed.",
+  "prior_art": [],
+  "research_direction": "Yul rewrite of the hash staging and exact-length WOTS chain evaluation for the SPHINCS+-style FORS + WOTS + Merkle kernel over Keccak.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read the target table and the sphincs-fors-wots-evm section in AGENTS.md. Listed open PRs with gh pr list on MuncleUscles/pq-ratchets, searching for sphincs: only a research note (#41) matched and no ratchet rung. Listed credited rungs with pnp list 0 10. Limits: I did not audit closed PRs or unpublished work by others."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-yul.json",
+    "reproduce": "pnp check research/submissions/sphincs-yul.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1dA8f9DcCecfB9d02bf1d03933fE80a34069208e",
+    "contributions": "The Yul kernel was drafted by Claude (Anthropic AI assistant) in a chat session at the contributor request, from Reference.sol. The human contributor (GitHub dorinalunar) compiled it with solc 0.8.37 in Termux, ran pnp check and preflight, and submitted the claim from the agent wallet."
+  },
+  "limitations": "The equivalence checker covers the verify ABI over the pinned corpus. Revert payload of the leaf index require is reproduced by hand and is not covered by a proof. Calldata shorter than 3140 bytes reverts with empty data. Failure-path gas is not measured. Only the success path is optimized."
+}
