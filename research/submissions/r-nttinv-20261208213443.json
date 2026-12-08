@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Dilithium inverse NTT: ping-pong radix-8/4 schedule with derived twiddles and MSIZE sequential stores (78,809 exec_gas)",
+  "claim": "Reaches 78,809 exec_gas on ethdilithium-nttinv256-evm (live best 82,134; minimum step 2,800), removing 3,325 gas by replacing scattered pass-2 stores with ping-pong sequential MSIZE stores into a group-major buffer, deriving shared twiddles once per row instead of per-butterfly extra MULMODs, and keeping twiddle bases stack-resident.",
+  "novelty": "Versus the live best (82,134, GS radix-8/8/4 with ADDMOD-canonical butterflies and stack-preloaded twiddle tables): this rung uses CT butterflies with lazy reduction (MULMOD-canonical t, bounded sums canonicalized once at scaling), a ping-pong buffer layout (pass 2 writes group-major buffer B sequentially via MSIZE; phase X reads B with 256-byte stride), per-row derived twiddles (w32b/w64b/w64c/w64d, z128n/z128_1/z128_1n) shared across butterflies, stack-resident twiddle bases chained per k, and a branch-free lane validation (accumulated (w+C)|w mask test).",
+  "prior_art": [],
+  "research_direction": "EVM gas optimization of lattice NTT kernels: memory-layout ping-ponging and twiddle sharing",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared against the live frontier artifact (82,134 exec_gas, ZKNOX-derived GS schedule) and the baseline reference (ZKNoxHQ/ETHDILITHIUM nttInv). Prior local submission drafts for this target (in-place radix-8, stack-radix, preq-stack-twiddles, fused straightline) were reviewed; none used a group-major ping-pong buffer with sequential MSIZE stores. Search limited to the pq-ratchets ledger/frontier artifacts and the upstream ETHDILITHIUM repository."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-nttinv-20261208213443.json",
+    "reproduce": "pnp check research/submissions/r-nttinv-20261208213443.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, Yul optimize=false runs=200) byte-for-byte and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local verification: 1,000 random polynomials plus edge cases (zero, q-1 lanes, lane==q, lane=0xffffffff, bad selector, short calldata, callvalue, trailing calldata) match the Python inverse-NTT reference at a constant 78,809 exec_gas.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8cFBb37Fe19F7353bf22332d1BC23B21E90B9967",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the optimized EVM runtime (pass schedule, ping-pong memory layout, derived-twiddle sharing, lazy-reduction butterflies, branch-free validation), verified correctness and gas locally, and prepared this submission."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data only; revert payloads (empty REVERT) and failure-path gas are not compared. Success-path gas is input-independent (no data-dependent branches on the success path), so the symbolic worst case equals the measured 78,809 exec_gas. The rung stays far above the 6,000 hard bound. Codesize 2,226 bytes is within the 2,397-byte target cap."
+}
