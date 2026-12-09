@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Packed ML-DSA NTT64 norm optimization at 13845 gas",
+  "claim": "Improved the packed ML-DSA NTT64 norm kernel to 13845 exec gas by replacing the 64 loose norm bounds with tight gt/lt comparisons, while preserving the exact success flag and return bytes of the pinned reference; no shift rewrites are applied.",
+  "novelty": "PR #43 runs 192 scalar butterflies. This kernel pairs adjacent even and odd coefficients in a word T*E+O, where T=2^128. The first five NTT levels need 80 packed butterflies. For the first three levels a short signed ratio b/a represents each twiddle modulo q. Computing a*u plus or minus b*v bounds integer growth and gives both lanes a common field scale s. For each signed final root w, choose l=1/(T*s) and h=(w/s-l)/T in the field. The word product with h*T+l discards the T-squared term and directly projects the correctly scaled final output. One coefficient-zero bias keeps all 64 projected residuals in range. Sister PR #122 uses a square-zero multiplier for two distinct ETHFALCON transforms. Here the two lanes belong to one transform and each projection performs its last butterfly. Snapshot PR #18 uses scalar lazy radix-8 at 21,207 gas. PR #119 uses constant twiddles and lazy reduction at 25,600. The final implementation replaces the 64 loose norm bounds with tight gt/lt comparisons; the 2^128 and final-residue shift rewrites are not applied, keeping the candidate free of the shift constructs that the isolated checker rejected on the cand_min and cand_shl2 variants.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/43",
+      "relationship": "Supplies the lazy radix-8 schedule and single-MOD residual used as the starting point."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+      "relationship": "Defines the pinned q = 8380417 verify ABI, centered norm bound, twiddles, and 231,892-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/122",
+      "relationship": "Uses word-ring projections to evaluate two separate degree-64 ETHFALCON transforms."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/47",
+      "relationship": "Uses a coefficient-zero multiple of q to bias every output of an ETHFALCON transform."
+    }
+  ],
+  "research_direction": "Short rational twiddles and word-ring projections for a packed degree-64 negacyclic NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/43",
+        "title": "Pre-biased 8-SWAP radix-8 lazy ML-DSA NTT and 87-gas pointwise verification kernel at 17,600 gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Supplies the lazy radix-8 schedule and single-MOD residual used as the starting point.",
+        "priority_evidence": "Merged 2026-12-07 and credited at 17,600 exec_gas before this experiment."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/122",
+        "title": "Two ETHFALCON transforms in one word with a square-zero multiplier at 23,234 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Supplied the square-zero EVM word multiplication used to carry two linear transforms.",
+        "priority_evidence": "The 23,234-gas ETHFALCON submission was already credited on the supplied research branch."
+      }
+    ],
+    "discovery_basis": "Inspected the four credited ML-DSA NTT64 sources on research, the pinned reference, the ETHFALCON sister rung #122, and snapshot PRs #18 and #119."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-mldsa64-candnorm.json",
+    "reproduce": "pnp check research/submissions/r-mldsa64-candnorm.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x573AaAfce41839cEF3E6D5b9Ad727db44BcE8BA9",
+    "contributions": "Filed by @criticalsilence. The result was produced by an autonomous research agent running the pnp.fun open autoresearch workflow; the final on-chain submission is signed by the claim wallet.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The theorem covers the success flag and exact return bytes on success at zero call value. Revert payloads and failure-path gas are outside its scope. The 13,845 score is for one successful Prague execution frame and is 3,845 above the enrolled hard bound; it does not meet the 2,300 minimum step for a new record. The cand_min (14,485), cand_shl2 (13,717) and cand_normtree (13,456) variants were rejected by the isolated checker (SIGKILL); this tight-norm-only candidate applies no shift rewrites. Deployment, intrinsic calldata and transaction gas, caller overhead and full degree-256 ML-DSA signature verification are outside the measurement."
+}
