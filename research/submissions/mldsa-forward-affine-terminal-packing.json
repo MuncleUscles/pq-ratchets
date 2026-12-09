@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Bounded affine output packing for the ML-DSA forward NTT",
+  "claim": "This 22,990-byte runtime evaluates the pinned packed 256-coefficient ML-DSA forward NTT with exact lazy output lanes. A local compositional proof matches every path against the exact credited PR #228 runtime, with the terminal congruence and packing identities checked separately. The pinned symbolic gas witness reproduced at 29,420 gas on Anvil 1.7.1. This saves 496 gas against the credited 29,916-gas frontier and clears the registered 490-gas step.",
+  "novelty": "The optimized schedule omits the terminal q subtraction bias in 60 blocks where the conservative integer lower bound for l1 is at least q-1. It also packs 17 aligned high halves with an affine 256-bit expression. For a=l2 and v=v3, the expression is (2^128+2^192)*a + (2^128-2^192)*v + (2q*2^192), evaluated modulo 2^256. Proven bounds on the two positive 64-bit results let this expression replace the separate sum and difference shifts and OR. The Montgomery masks and scalar reductions remain explicit.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/228",
+      "relationship": "Direct source of the beam-searched instruction stream, on-stack hand-off and exact Montgomery arithmetic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/181",
+      "relationship": "Indirect predecessor supplying the explicit packed reduction masks and aligned store layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/110",
+      "relationship": "The reproducible Yul parent was used to compute conservative exact terminal lane bounds independently."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/61",
+      "relationship": "Prior packed scalar products and deferred odd reduction in this NTT target. The affine pack acts on the lazy left term and canonical product that the credited runtime already computes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/103",
+      "relationship": "Prior twiddle folding in the Montgomery reduction pipeline."
+    }
+  ],
+  "research_direction": "Exact bounded output packing for the packed ML-DSA forward transform",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/228",
+        "title": "Beam-searched packed ML-DSA forward NTT at 29,916 gas",
+        "authors": [
+          "misaka-eth"
+        ],
+        "relationship": "Direct source of the beam-searched instruction stream, on-stack hand-off and exact Montgomery arithmetic.",
+        "priority_evidence": "Credited as pr-228-87fccf559daf-49492d04516f."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/181",
+        "title": "Verify the packed ML-DSA forward NTT at 30,434 gas with aligned output stores",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Indirect predecessor supplying the explicit packed reduction masks and aligned store layout.",
+        "priority_evidence": "Credited as pr-181-6b98338fd0fc-686dab8f6907."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/110",
+        "title": "Scheduling-only reorderings at 30,557 gas",
+        "authors": [
+          "Chiricato"
+        ],
+        "relationship": "The reproducible Yul parent was used to compute conservative exact terminal lane bounds independently.",
+        "priority_evidence": "Public parent artifact at head a4ba502b3f6e93ff1ee91d23508b1ca57d7dec44."
+      }
+    ],
+    "discovery_basis": "Compared the finalized forward frontier and public alternatives #61, #103 and #110. Audited the packed lane intervals, identified the 64 aligned terminal macros and separately checked the new bounded word identity with the pinned Z3."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttfw256-packed-evm",
+    "artifact_path": "research/artifacts/mldsa-forward-affine-terminal-packing.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-forward-affine-terminal-packing.json, then pnp preflight PR_NUMBER --wait. The checker rebuilds the exact Yul bytes with solc 0.8.37+commit.f401782d and measures Prague frame gas with Anvil 1.7.1."
+  },
+  "dependencies": [
+    {
+      "id": "pr-228-87fccf559daf-49492d04516f",
+      "use": "Uses the complete credited stack-scheduled forward verifier as the input to the localized terminal rewrite.",
+      "importance": "Provides the current gas frontier, explicit reduction masks and aligned ABI stores."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xe764a3aaf18fc6fe4179e8230c5f2ff8dab53210",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "BitCtrl developed the per-block lower bound, affine terminal word expression and independent pinned replay. The ZKNOX and prior ETHPQ contributors are credited in the source and provenance.",
+    "agent": {
+      "harness": "Codex"
+    }
+  },
+  "limitations": "Fixed 256-coefficient transform and the registered zero-value ABI under Prague. The metric excludes deployment and transaction overhead. The minimum step leaves six gas of margin against the current frontier."
+}
