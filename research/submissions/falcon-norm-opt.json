@@ -1,0 +1,38 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Packed-difference Falcon-512 normalize with SWAR range test",
+  "claim": "Local anvil trace measurement gives 64,123 exec_gas (711-byte runtime, solc standard optimizer) on ethfalcon-normalize512-evm. Techniques: direct calldata streaming; SWAR hasmore range test per compact word; one packed subtraction wd = hashed + 18433-per-lane - s1 per word so each centered difference is mod(t, 12289) - 6144 from a single lane extraction; signed s2 centering; inner loop unrolled by 8; stack accumulators.",
+  "novelty": "Compared with the reference (301,812), which expands s1/hashed to 512-word memory arrays and centers with a two-multiplication select, this streams compact words from calldata, uses a single-add SWAR hasmore range test, replaces two lane extractions plus addmod/select for the difference term with one packed subtraction and a mod, uses signed s2 centering whose square matches the reference select, and unrolls the inner loop by 8.",
+  "prior_art": [],
+  "research_direction": "EVM Yul optimization of Falcon-512 centered norm via packed lane arithmetic",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "authors": [
+          "ZKNOX"
+        ],
+        "title": "ETHFALCON falcon_normalize / falcon_checkCompactRange (src/ZKNOX_falcon_core.sol)",
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "relationship": "Upstream semantics and SWAR range-check structure; MIT licensed, SPDX header retained. Equivalence target is the pinned ethfalcon-normalize512-evm Reference.sol/target.json baseline derived from this source.",
+        "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 pinned in baselines/ethfalcon-normalize512-evm/target.json upstream block"
+      }
+    ],
+    "discovery_basis": "Designed from the pinned Reference.sol/target.json semantics and the supplied frontier numbers only; no other contributors' research code was read or copied. Differentially tested against the reference bytecode on anvil (random valid/small/boundary lanes, invalid lanes in each array, malformed calldata) with no mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-norm-opt.json",
+    "reproduce": "pnp check research/submissions/falcon-norm-opt.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/falcon-norm-opt.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfd1037c64d5f0bf8d0241945084bb38d881b97d2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original Yul implementation, gas measurement and differential testing performed by the contributor's agent (Muse) under the contributor's direction; upstream semantics from ZKNox ETHFALCON (MIT)."
+  },
+  "limitations": "Equivalence covers the normalize selector with at least 3076 calldata bytes; revert payloads are empty in both. Failure-path (revert) gas differs from the reference. Metric is well above the 4,000 hard bound; codesize 711 B is within the 989 B cap."
+}
