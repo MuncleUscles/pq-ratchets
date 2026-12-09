@@ -1,0 +1,112 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 fused core checker probe at 406,204 gas: lazy inverse GS difference in Inverse Pass 2",
+  "claim": "For ethfalcon-core-evm (core(uint256[32],uint256[32],uint256[32]), q = 12289, s1 = INTT(NTT(s2) * ntth), all s2[i] < q and ||ch - s1||^2 + ||s2||^2 <= 34,034,726), the candidate uses 406,204 worst-case successful Prague execution gas, 5,376 gas below the 411,580-gas live frontier (PR #177; required step 13,000, threshold <= 398,580). Runtime bytecode is 3,971 bytes (74 bytes below the 4,045-byte cap) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37 (--strict-assembly --evm-version prague --bin, optimizer off). Local anvil differential testing against the 411,580-gas frontier bytecode matched result and revert flag on 55 cases (all-zero, random valid, and s2/ntth/ch lanes >= q).",
+  "novelty": "Extending PR #177 (411,580 gas), this rung replaces the inverse Gentleman-Sande difference mulmod(addmod(u,q-v,q),S,q) with mulmod(u+(q-v),S,q) in Inverse Pass 2 only (768 butterflies). u and v are canonical (< q) at every site, so u+q-v lies in [1,2q-1] with no 2^256 wrap and the mulmod result is identical. Each 7-byte site DUP2 DUPk DUP2 SUB DUPn ADDMOD MULMOD becomes DUP(k-1) DUP3 SUB DUP(n-1) ADD MULMOD JUMPDEST: the modulus-copy DUP that ADDMOD needed is dropped entirely, saving 7 gas per butterfly with an identical post-stack and no layout change. All other arithmetic, the PUSH21 single-CODECOPY twiddle table, fused Pass 3, and paired norm updates are inherited unchanged from PR #177.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/177",
+      "relationship": "Live credited frontier on ethfalcon-core-evm (411,580 gas); its hand-scheduled fused core bytecode is extended here with the lazy inverse GS difference."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream ZKNox ETHFALCON falcon_core verifier (MIT) pinned by target.json."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the core(uint256[32],uint256[32],uint256[32]) ABI, revert/false semantics, and 1,305,990-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/176",
+      "relationship": "Live credited frontier on ethfalcon-core-evm (using-system, 430,997 gas, ledger id pr-176-55ee89dedd9d-2d63f2922bbf): carried pre-pushed-q chains and DUP+POP buried-operand scheduling into the fused core. Extended here by 19,417 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/158",
+      "relationship": "Earlier credited frontier on ethfalcon-core-evm (evgk, 459,918 gas, ledger id pr-158-f83469a43c28-63a20aac54cc): introduced inline s2 norm/range accumulation in Forward Pass 1 and signed-square centering on both norm components."
+    }
+  ],
+  "research_direction": "Lazy inverse GS difference representatives for ETHFALCON-512 fused core",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/177",
+        "title": "ETHFALCON-512 fused core at 411,580 gas",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live best credited rung on ethfalcon-core-evm (411,580 gas); extended here with lazy inverse GS difference.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09 (PR #177)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_core",
+        "authors": [
+          "ZKNox contributors"
+        ],
+        "relationship": "Upstream ETHFALCON-512 verification specification (MIT) pinned by target.json.",
+        "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/176",
+        "title": "ETHFALCON fused core (n = 512) at 430,997 gas: butterflies scheduled with pre-pushed moduli and chained operands",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Live best credited rung on ethfalcon-core-evm (430,997 gas, built on PR #158 and PR #155); its DUP+POP buried-operand chain idea was also adopted in our Forward Pass 1 schedule, extended here to 411,580 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09 (pr-176-55ee89dedd9d-2d63f2922bbf)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+        "title": "ETHFALCON forward NTT (n = 512) in 173,189 gas: pre-pushed-q 48/51-gas butterflies",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Origin of the 48/51-gas pre-pushed-q CT radix-8 butterflies and MSIZE-appended Pass 1 layout ported here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08 (pr-115-d01702f6db25-161aa55c2c92)."
+      }
+    ],
+    "discovery_basis": "Live frontier re-checked 2026-12-09: ethfalcon-core-evm best 411,580 gas (PR #177), step 13,000, threshold <= 398,580, no open ethfalcon-core PRs. Pure term-identical rescheduling headroom was estimated at only 3-6k gas; the lazy inverse GS difference saves 7 gas per butterfly over 2,304 inverse butterflies (16,128 gas) because the ADDMOD modulus-copy DUP can be dropped when the consumer is MULMOD and inputs stay canonical."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-lazy-gs-diff.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-lazy-gs-diff.json rebuilds the 3,971-byte runtime from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague --bin, optimizer off) and validates schema, SPDX MIT header, license, and 4,045-byte cap; local anvil differential testing matched the 411,580-gas frontier bytecode on 55 cases at 406,204 worst-case Prague exec_gas; pnp preflight PR_NUMBER --wait runs the authoritative pinned checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-176-55ee89dedd9d-2d63f2922bbf",
+      "use": "Live credited frontier on ethfalcon-core-evm (430,997 gas); its DUP+POP buried-operand chain scheduling was adapted into Forward Pass 1 alongside our pre-pushed-q fused core, extending the frontier by 19,417 gas.",
+      "importance": "Direct baseline frontier on ethfalcon-core-evm extended by this rung."
+    },
+    {
+      "id": "pr-158-f83469a43c28-63a20aac54cc",
+      "use": "Earlier credited frontier on ethfalcon-core-evm (459,918 gas) providing inline Pass-1 s2 norm/range accumulation and signed-square centering.",
+      "importance": "Core inline Pass-1 s2 norm and signed-square centering design reused here."
+    },
+    {
+      "id": "pr-155-298596a5692c-9ec64e0282d9",
+      "use": "Origin of the fused radix-8 forward/pointwise/inverse core architecture on ethfalcon-core-evm.",
+      "importance": "Core fused radix-8 forward, pointwise, and inverse transform architecture."
+    },
+    {
+      "id": "pr-115-d01702f6db25-161aa55c2c92",
+      "use": "Origin of the 48/51-gas pre-pushed-q CT radix-8 butterflies and MSIZE-appended Pass 1 schedule.",
+      "importance": "Core 48/51-gas pre-pushed-q forward radix-8 butterfly engine ported here."
+    },
+    {
+      "id": "pr-120-3da869ca58e9-a394afbb5a88",
+      "use": "Origin of the 50/51-gas zero-swap pre-pushed-q GS radix-8 butterflies.",
+      "importance": "Core 50/51-gas zero-swap pre-pushed-q inverse radix-8 butterfly engine ported here."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x6BFf4c81e070A495F313D4D6a160Cbf44b8f16fc",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the lazy inverse GS difference byte-schedule transformation (mulmod(u+(q-v),S,q) with dropped modulus-copy DUP, 7 gas per butterfly) on the PR #177 fused core, verified exact solc 0.8.37 rebuild and anvil differential equivalence with AI coding assistance."
+  },
+  "limitations": "Equivalence covers the zero-value standalone Prague call success/revert flag and 32-byte boolean return payload for all calldata; revert payloads, revert-path gas, deployment cost, and hash-to-point preprocessing outside the core ABI are excluded. Worst-case successful execution uses 406,204 Prague gas. The hosted preflight checker is authoritative."
+}
