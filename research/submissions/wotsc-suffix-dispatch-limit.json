@@ -1,0 +1,81 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "failed-approach",
+  "title": "WOTS+C suffix dispatch gives a fixed-sum gas figure that fails the enrolled all-input proof",
+  "claim": "The 24-chain-step fixed-sum cost is insufficient for the successful-call gas obligation of the leanSPHINCS 144-bit EVM leaf. Pinned input 7 returns the correct leaf with flag false and uses 3,820 gas in a 1,427-byte suffix dispatcher, versus 3,406 for all five sum-24 vectors. Pinned symbolic execution independently rejects the four-way data-dependent JUMP before issuing a verdict. The note reproduces both failures and gives a gas formula with a 5,062 upper bound for this bytecode, without asserting a realizable worst-case witness or a ratchet advance.",
+  "novelty": "Isolates two distinct obstacles to early chain skipping. The ABI admits successful false-flag calls whose retained hash count is 48 minus digit sum, and the current symbolic executor requires each jump target to be single-valued on its path. A four-entry, constant-stride runtime, a concrete counterexample to the fixed-sum worst-case estimate, revm traces and the actual checker rejection make both obstacles reproducible.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Defines which inputs revert and the leaf and validity flag returned on successful calls."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+      "relationship": "Defines the underlying fixed-sum chain construction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/113",
+      "relationship": "Prior branch-free implementation and direct final-leaf preimage layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/168",
+      "relationship": "Prior public template and digit-sum optimization. Its preflight did not certify its reported measurement."
+    }
+  ],
+  "research_direction": "Distinguish signature validity, successful execution and provable gas in EVM WOTS+C chain verification.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+        "title": "Pinned leanSPHINCS 144-bit leaf adapter",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Defines which inputs revert and the leaf and validity flag returned on successful calls.",
+        "priority_evidence": "Public source predating this experiment."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+        "title": "LeanVM WOTS+C specification",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Defines the underlying fixed-sum chain construction.",
+        "priority_evidence": "Public source predating this experiment."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/113",
+        "title": "Straight-line 6,532-gas WOTS+C implementation",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Prior branch-free implementation and direct final-leaf preimage layout.",
+        "priority_evidence": "Public source predating this experiment."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/168",
+        "title": "Three step templates for the 144-bit WOTS+C leaf",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Prior public template and digit-sum optimization. Its preflight did not certify its reported measurement.",
+        "priority_evidence": "Public source predating this experiment."
+      }
+    ],
+    "discovery_basis": "Independently derived a suffix-length model from the enrolled ABI, assembled a fixed-stride dispatcher, tested the gas and returned outputs, and ran the released checker against the same runtime."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/wotsc-suffix-dispatch-limit.md",
+    "reproduce": "Run the self-contained Python block in the note with the pinned verifier modules, solc and anvil. It rebuilds the runtime, compares 153 calls, prints ten revm measurements and emits the diagnostic artifact. Run python3 -m ratchet.run evm-equivalence-v1 suffix-dispatch-artifact.json to reproduce the unresolved jump-target verdict."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex authored the dispatcher, analysis, deterministic test generator and reproduction. The enrolled specification, reference, oracle, public corpus and prior straight-line implementations are credited."
+  },
+  "limitations": "A failed-approach research note. Concrete agreement on 153 cases is finite evidence. The pinned checker rejected this runtime, and 5,062 is an arithmetic bound without an all-zero-digit witness. No production equivalence verdict, new frontier, or whole-signature gas result is claimed."
+}
