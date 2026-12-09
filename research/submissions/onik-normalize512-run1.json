@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Branchless SWAR falcon_normalize512 in Yul (49,521 exec_gas)",
+  "claim": "Artifact reaches 49,521 exec_gas worst-case successful frame gas on ethfalcon-normalize512-evm (measured identically by anvil/revm debug_traceCall and the pinned checker concrete interpreter; reference reproduces 301,812), via branchless SWAR over 16-bit lanes.",
+  "novelty": "Versus the upstream reference (301,812) and credited frontier at recheck (72,404, need <=69,404): single Yul object, 16-bit-lane SWAR range checks, bias+mask-negate absolute difference, centered-magnitude fold, scalar square-sum, constant-gas 32-iteration loop, 724-byte runtime under the 989-byte cap.",
+  "prior_art": [],
+  "research_direction": "SWAR packed-lane EVM optimization of Falcon normalize",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived from the pinned Reference.sol semantics only. Credited frontier and open-PR claim levels were checked for target selection, but no open-PR or credited-rung code or technique was consulted or copied. Limit: prior-art search was limited to frontier/claim levels, not a full literature review."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/onik-normalize512-run1.json",
+    "reproduce": "pnp check research/submissions/onik-normalize512-run1.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --strict-assembly --optimize --optimize-runs 1) and runs the local evm-equivalence-v1 diagnostic with python3+z3+anvil; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x929B93FDCdB14601D17e6B4b3b4cC3B1986869f1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Agent (muse-spark via muse harness) designed, implemented and differentially tested the Yul candidate locally in a sandbox; no external code copied."
+  },
+  "limitations": "Equivalence theorem covers value-0 calls and does not compare revert payloads or failure-path gas. Local full checker run was OOM-killed without verdict; hosted pinned preflight still required. Hard bound is 4,000 exec_gas; this rung is far above it."
+}
