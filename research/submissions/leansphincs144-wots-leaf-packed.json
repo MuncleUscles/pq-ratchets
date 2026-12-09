@@ -1,0 +1,38 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanSPHINCS 144-bit WOTS+C leaf: pack the chain ends in words",
+  "claim": "The leansphincs-144bit-wotsc-leaf-evm kernel returns the same otsLeaf and validSum inside the same 2,048-byte cap while removing the reference's byte-at-a-time packing: the 18-byte chain ends are written as shifted words into the leaf buffer, the chain address is OR-ed into the hash input in place, and the bytes18 conversions and the 288-iteration copy disappear. Both hashes read one preallocated buffer.",
+  "novelty": "The reference keeps two paths for every 18-byte value: abi.encodePacked converts it to bytes18 for each of the three per-chain hashes, and a second loop copies each chain end byte by byte into a dynamic bytes array. This kernel holds every value in the top 144 bits of a word, writes the seed, the ADRS word and the chain end directly at their offsets, and hashes fixed 68-byte and 338-byte windows from two preallocated buffers.",
+  "prior_art": [],
+  "research_direction": "Word-level packing instead of bytes18 conversions in a fixed-shape hash kernel",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+        "title": "leanSPHINCS 144-bit WOTS+C leaf reference",
+        "authors": [
+          "weels007"
+        ],
+        "relationship": "Rewrites the reference's packing and chain walk without changing the hashes it computes.",
+        "priority_evidence": "The target's reference and the live frontier were read before this candidate."
+      }
+    ],
+    "discovery_basis": "Read the track's reference for this target and its upstream leanVM statement; the live frontier and credited rungs were read with pnp inspect and pnp list."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs144-wots-leaf-packed.json",
+    "reproduce": "pnp check research/submissions/leansphincs144-wots-leaf-packed.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leansphincs144-wots-leaf-packed.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3E8bB45e9CE52FF3B21B6101ABcAadAEB7bCb7D5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The kernel, its source and the pinned solc build were written and run here."
+  },
+  "limitations": "Equivalence covers the success flag and success return data. Revert payloads are not compared, and the metric is the worst successful call over the fixed ABI shape; deployment cost is excluded."
+}
