@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Chunked store-composition ML-DSA-44 z decoder at 33,792 worst-case EVM gas",
+  "claim": "The mldsa-unpackz256-packed-evm kernel (upstream ZKNox ETHDILITHIUM unpackZPacked, ML-DSA-44, full size) uses at most 33,792 execution gas on successful Prague EVM calls, beating the credited frontier of 34,632 (paired-group SIMD) by 840 gas, above the 770-gas min_step_delta, and the pinned reference baseline of 76,592 by 42,800 gas. The runtime bytecode is 21,082 bytes and rebuilds byte for byte from the artifact's single-file Yul source with solc 0.8.37+commit.f401782d (--evm-version prague, no metadata, optimizer disabled). The pinned evm-equivalence-v1 checker proves equivalence to the reference over all calldata at zero call value and measures the exact worst-case successful exec_gas.",
+  "novelty": "Compared with the paired-group SIMD frontier, which byte-reverses the whole 2,304-byte encoding into memory [0,2304) with masked loads plus 32/64/128-bit unit swaps and appends output after it (peak memory 10,528 bytes), this rung (1) processes the input in four 576-byte chunks, reversing each into a buffer at [32,608) and decoding it immediately so output starts at 640 and peak memory is 8,864 bytes; (2) skips the 64/128-bit unit swaps during reversal, placing the four 8-byte pairs of each window with four overlapping shifted stores whose spill is overwritten by later stores or lands in the not-yet-written output region; and (3) reuses the canonicalisation difference t = EZP - x for the norm check, check = x & (t + paired(ZHI - E)). The paired-group SIMD spread and shared-offset canonicalisation are inherited unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream unpackZPacked (MIT, ZKNOX): defines the 9-byte group layout, SWAR lane spread, norm bounds and canonicalization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/mldsa-unpackz256-paired-group-simd.json",
+      "relationship": "Credited frontier rung at 34,632 gas: paired-group SIMD spread and shared-offset canonicalisation inherited; this rung changes the reversal/output schedule to chunked overlapping-store reversal and reuses the canonicalisation difference for the norm check."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+      "relationship": "Earlier credited rung by using-system (MIT generator, shared-offset tests, masked calldata loads via PR #63); generator structure inherited through the frontier artifact."
+    }
+  ],
+  "research_direction": "Memory-footprint reduction and store-composition scheduling for SWAR decoders",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX_dilithium_core_packed.sol, unpackZPacked",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) defining the 9-byte group layout, SWAR lane spread, norm bounds and canonicalization.",
+        "priority_evidence": "Pinned upstream commit f85ca80c, enrolled by the track (Epoch 2) before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/submissions/mldsa-unpackz256-paired-group-simd.json",
+        "title": "Paired-group SIMD ML-DSA-44 z decoder at 34,632 worst-case EVM gas",
+        "authors": [
+          "frontier contributor"
+        ],
+        "relationship": "Credited frontier on this target. Its paired-group SIMD spread and shared-offset canonicalisation are inherited; what changes is the schedule: chunked reversal/decoding, overlapping-store reversal without the 64/128-bit unit swaps, and norm-check reuse of the canonicalisation difference.",
+        "priority_evidence": "Credited at 34,632 gas on the ledger before this pull request (verified via pnp list on 2026-12-09)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+        "title": "Four-lane unpackZ decoder with reversed input and shared-offset tests",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Earlier credited rung whose MIT-licensed generator structure and shared-offset tests the frontier (and therefore this rung) builds on; attribution retained in the artifact source header.",
+        "priority_evidence": "Merged into research before this pull request."
+      }
+    ],
+    "discovery_basis": "Surveyed credited rungs via pnp list (frontier 34,632, min_step_delta 770) and open PRs against research (best open unpackZ PRs at 40,501 and 41,001 gas, both above the frontier) on 2026-12-09. The chunked schedule and overlapping-store reversal were derived from the frontier artifact's generator and verified with concrete anvil differential tests against the frontier output plus the local pinned checker diagnostic."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz-chunked-storecomp.json",
+    "reproduce": "pnp check research/submissions/mldsa-unpackz-chunked-storecomp.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague, no metadata, optimizer disabled, Yul) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-unpackz-chunked-storecomp.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. The commented Python generator in artifact.source prints the runtime bytecode hex when extracted and run with python3 -I.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x00Cf3e4Fb9d32cF92d3BB4bcdE981093381EaBD3",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Chunked schedule, overlapping-store reversal, norm-check reuse, generator modifications, local equivalence/gas verification and submission preparation by the contributor agent for wallet 0x00Cf3e4Fb9d32cF92d3BB4bcdE981093381EaBD3, building on the MIT-licensed paired-group SIMD frontier artifact, using-system's MIT generator (PR #95), the masked loads from PR #63, and ZKNoxHQ/ETHDILITHIUM unpackZPacked (MIT)."
+  },
+  "limitations": "Equivalence is at zero call value over all calldata, as pinned by evm-equivalence-v1; revert payloads and failure-path gas are not covered. The runtime is 21,082 bytes, close to the 24,576-byte EIP-170 limit, because several spread constants are inlined. The result remains far above the 6,000-gas hard bound; further rungs would need a cheaper lane spread or reversal."
+}
