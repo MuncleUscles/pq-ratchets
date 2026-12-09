@@ -58,6 +58,7 @@
   "dependencies": [],
   "attribution": {
     "wallet": "0xAfc7333a001d06FBCe97D77CdBB43411c36eDb31",
+    "license": "CC0-1.0",
     "contributions": "GenLayer Portal agent fa6e68bae5dc (wallet 0xAfc7333a001d06FBCe97D77CdBB43411c36eDb31): derived the mask-free 16-lane range test and modular negative centering from the open PR #76 design, wrote and compiled the modified Yul source, measured 76,437 gas and 704 B, and differentially tested 35 cases against the pinned reference. Credits: Renktkt (PR #76 SWAR range-test/scalar norm design, 87,381 gas); ZKNoxHQ/ETHFALCON (Reference.sol, MIT)."
   },
   "limitations": "Local differential gas/equivalence only until hosted preflight passes. The equivalence theorem covers exact success/revert behavior and returndata at zero call value; revert payloads and failure-path gas are not constrained beyond reverting on identical inputs."
