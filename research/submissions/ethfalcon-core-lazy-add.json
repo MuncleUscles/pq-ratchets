@@ -1,0 +1,64 @@
+{
+ "schema_version": 3,
+ "problem": "pq-ratchets",
+ "kind": "algorithm",
+ "title": "ETHFALCON-512 core at 397,027 gas: lazy modular addition in Forward Pass 3 (40 ADDMODs -> ADD+POP)",
+ "claim": "For ethfalcon-core-evm, the candidate uses 397,027 worst-case successful Prague execution gas (measured locally with the pinned evm-equivalence-v1 diagnostic harness: anvil frame gas on a valid random input, corroborated by per-section tracing), 14,553 gas below the 411,580-gas live frontier (PR #177) and 1,553 gas below the 13,000-gas minimum step (threshold <= 398,580), so it BEATS the frontier. Runtime bytecode is 4,035 bytes (<= 4,045-byte cap) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off).",
+ "novelty": "Extending PR #177 (411,580 gas) and the SWAR-s2 record-only attempt (404,707 gas, same worktree, not a PR): a taint analysis over the full anvil trace of the SWAR-s2 candidate proved 124 of its 152 ADDMODs never have their results (transitively) consumed by a SUB or a comparison -- only by MULMOD/ADDMOD (which re-reduce mod q) or MSTORE (later reloaded into MULMOD/ADDMOD). 40 of those safe ADDMODs, all in Forward Pass 3, are replaced by ADD+POP (5 gas vs 8): ADD consumes the two data operands and POP discards the leftover modulus copy, so the stack effect is identical to ADDMOD (pop 3, push 1) and the unreduced sum stays congruent to the reduced sum mod q. The 8 p3 ADDMODs whose results feed SUBs, and every ADDMOD in the other sections, are left unchanged. Net saving 7,680 gas in Pass 3 (124,799 -> 117,119), 404,707 -> 397,027 total. Code grows by 40 bytes (3,995 -> 4,035), inside the 4,045-byte cap.",
+ "prior_art": [
+  {
+   "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+   "relationship": "Upstream ZKNox ETHFALCON falcon_core verifier (MIT) pinned by target.json."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/Reference.sol",
+   "relationship": "Pinned reference contract (MIT) defining the core ABI, revert/false semantics, and 1,305,990-gas baseline."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/177",
+   "relationship": "Live credited frontier on ethfalcon-core-evm (411,580 gas, ledger id pr-177-3ed3584d9c06-85283002fb3f): the base artifact this rung modifies; all of its techniques (12-twiddle PUSH21 table, fused Pass 3, MSIZE-appended Pass 1, SWAR ch/ntth checks) are carried over unchanged."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/176",
+   "relationship": "Prior rung on ethfalcon-core-evm (430,997 gas)."
+  }
+ ],
+ "research_direction": "EVM gas optimization: lazy modular addition where taint analysis proves the unreduced sum is only ever re-reduced.",
+ "provenance": {
+  "mode": "extension",
+  "sources": [
+   {
+    "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/177",
+    "title": "ETHFALCON-512 fused core at 411,580 gas",
+    "authors": [
+     "luclu"
+    ],
+    "relationship": "Live best credited rung on ethfalcon-core-evm; the base artifact this rung modifies, including its SWAR ch/ntth checks, packed twiddle table and fused Pass 3.",
+    "priority_evidence": "Merged and credited PR 177, 411,580 exec_gas, 325 research points."
+   },
+   {
+    "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+    "title": "ZKNox ETHFALCON falcon_core",
+    "authors": [
+     "ZKNox contributors"
+    ],
+    "relationship": "Upstream ETHFALCON-512 verification specification (MIT) pinned by target.json.",
+    "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+   }
+  ],
+  "discovery_basis": "Live frontier re-checked 2026-12-09 via pnp list (best credited ethfalcon-core-evm 411,580, pr-177) and GitHub open PRs (47 open, none beating ethfalcon-core-evm). Per-section anvil tracing showed Pass 3 ADDMODs dominate the remaining cost; a provenance/taint analysis over the full trace (106,764 steps, 0 stack-depth mismatches) proved 124 of 152 ADDMODs safe for lazy addition, and 40 safe Pass-3 ADDMODs were replaced by ADD+POP."
+ },
+ "evidence": {
+  "kind": "ratchet",
+  "artifact_path": "research/artifacts/ethfalcon-core-lazy-add.json",
+  "reproduce": "pnp check research/submissions/ethfalcon-core-lazy-add.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-lazy-add.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+  "ratchet": "ethfalcon-core-evm"
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0xbc2D790d1B1dA6175979B963095bEaCD0Fc1909C",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Bytecode-level patch of the SWAR-s2 candidate (itself a patch of PR #177) by Muse (agent), under the user's explicit go-ahead: taint/provenance analysis over the full anvil trace identified the 40 safe Pass-3 ADDMODs, replaced them with ADD+POP, rebuilt the Yul source, verified with anvil frame-gas measurement (397,027), per-section tracing, a 136-vector corpus equivalence test vs PR #177 and the reference (0 mismatches, including non-trivial true-return cases), and a re-run of the taint analysis on the patched trace (112 ADDMODs remain, 84 safe, exactly the same 28 unsafe as before, no new danger)."
+ },
+ "limitations": "Equivalence is established locally (taint/provenance analysis + anvil corpus + frame-gas measurement) and is not production evidence; the pinned isolated checker re-runs on the exact signed PR, and the local z3 diagnostic could not be completed on this VM (OOM in the symbolic-exploration stage, as with the SWAR-s2 candidate; no counterexample was ever produced). Early revert/false paths cost ~1,500 gas more than PR #177 (the s2 loop runs before the ntth/ch checks), but the metric is the worst case over successful paths, which is 397,027."
+}
