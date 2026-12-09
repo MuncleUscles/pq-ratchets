@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Bound the unreduced sums across all nine Falcon-512 inverse NTT layers at 145,740 gas",
+  "claim": "For nttInv(uint256[32]), the 2,355-byte runtime uses 145,740 worst-case successful Prague execution gas. This is 7,128 below PR 164 (152,868 gas), 23,000 below the credited PR 128 (168,740 gas) and 23 bytes below the 2,378-byte code-size cap. The required gas improvement is 5,900.",
+  "novelty": "Starting from the radix-8 inverse kernel in PR 164, carry every inverse sum through later stages as an ordinary nonnegative integer. With inputs below q, induction bounds each sum after k layers by 2^k*q. Keep a q bias for canonical operands; use 512*q for potentially unreduced operands when forming the twiddle product. At each product the field reduction resets that output bound. Track the lifetimes of the removed modulus arguments to adjust DUP/SWAP depths across all three loop bodies. This produces a 145,188-gas control of 2,421 bytes. To meet the cap, reconstruct the last pass’s 64 destination pointers using eight base addresses and one short routine with seven fixed XOR differences. Rotating p0 past the return address leaves the exact original pointer order. This takes 552 more gas and saves 66 bytes. Both controls and the compact result form this submission.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/164",
+      "relationship": "Direct base. This proposal removes 31 inner difference reductions but keeps sum outputs canonical. Its 2,341-byte runtime measures 152,868 gas. Our change permits sums to grow across all nine layers and derives the subtraction bounds at later consumers."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+      "relationship": "Provides the folded inverse scaling, stack-fed output pointers, compact range guard, and memory layout. The folded final multiplier is inherited."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+      "relationship": "Supplies the hand-scheduled radix-8 stack layout and preloaded twiddles on which PRs 128 and 164 build."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Source of the field, inverse butterflies, twiddle table and 512-point inverse scaling."
+    }
+  ],
+  "research_direction": "Reduce field reductions in the 512-point inverse Falcon transform while fitting the code-size budget of the production reference.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/164",
+        "title": "Standalone Falcon inverse NTT with deferred modular differences",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Direct base. This proposal removes 31 inner difference reductions but keeps sum outputs canonical. Its 2,341-byte runtime measures 152,868 gas. Our change permits sums to grow across all nine layers and derives the subtraction bounds at later consumers.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+        "title": "Fold the final inverse difference multiplier",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Provides the folded inverse scaling, stack-fed output pointers, compact range guard, and memory layout. The folded final multiplier is inherited.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+        "title": "Inverse 512-point transform with preloaded twiddles",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Supplies the hand-scheduled radix-8 stack layout and preloaded twiddles on which PRs 128 and 164 build.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "Upstream Falcon inverse NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Source of the field, inverse butterflies, twiddle table and 512-point inverse scaling.",
+        "priority_evidence": "Public source available before this submission."
+      }
+    ],
+    "discovery_basis": "Traced every input of the inverse butterflies and the reduction points on the stack. Compared bounded-sum code before and after compression of the final pointer sequence and tested the packed returns against the pinned EVM and a scalar inverse transform."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-inverse-bounded-sums.json",
+    "reproduce": "Run pnp check research/submissions/falcon-inverse-bounded-sums.json. The pinned checker rebuilds the embedded Yul assembly and proves equivalence to the reference. Supplemental tests compare all 512 outputs on 43 polynomials (constant, alternating bands, impulses and seeded random values) with a scalar inverse NTT and the EVM reference. Sixteen malformed cases and one trailing-data case exercise input handling.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-128-befba22f198f-75df3fdbebab",
+      "use": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+      "importance": "Provides the preceding credited implementation and its measured cost."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex implemented the full-depth bounded-sum schedule, stack-operand elimination, and common pointer-octet routine. Upstream and precursor contributions are listed in prior art."
+  },
+  "limitations": "The benchmark covers zero-value calls to the standalone inverse transform under Prague execution semantics. Production gas for a complete signature verification and deployment costs are outside this claim."
+}
