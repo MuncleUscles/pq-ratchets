@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR word-level s2 range check in 72,089 gas",
+  "claim": "The ethfalcon-normalize512-evm runtime executes in 72,089 Prague execution gas on every non-reverting call within 886 runtime bytes (103 bytes below the 989-byte cap). This reduces execution gas by 5,175 (6.70%) below the 77,264-gas live frontier (PR #156, min_step_delta = 3,000, threshold <= 74,264) and by 229,723 gas (76.11%) below the 301,812-gas upstream reference (ZKNoxHQ/ETHFALCON@5d60fa17f98fc1ca5f1791d9145c5d81a18b6152). The single-file MIT-licensed Yul source rebuilds byte-for-byte with pinned solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled) and preserves exact equivalence across all 81 local differential test cases (including canonical, boundary, out-of-range s1/s2/ch, short calldata, and wrong-selector inputs); authoritative Z3 + revm verification runs in hosted preflight.",
+  "novelty": "Prior credited rungs (PR #156 at 77,264 gas and its predecessors PR #126, #117) used SWAR range checks on s1 and ch in Loop 1, but still checked s2 < q lane-by-lane with 512 individual LT + ISZERO + OR sequences (15 gas per lane = 7,680 gas) inside Loop 2. We replace all 512 per-lane range checks in Loop 2 with the 32-word SWAR range check (((w & 0x7fff...7fff) + 0x4fff...4fff) | w) accumulated into bad_s2 and masked once by ~0x7fff...7fff in the epilogue, eliminating 512 LT/ISZERO/OR triples while preserving the exact non-reverting false return when any s2 lane >= q = 12289.",
+  "prior_art": [
+    {
+      "reference": "research/submissions/ethfalcon-normalize-fused16.json",
+      "relationship": "Live best credited rung on ethfalcon-normalize512-evm (77,264 gas, PR #156); reuses the Loop 1 SWAR + 16-lane unrolled structure and replaces Loop 2's 512 per-lane LT/ISZERO/OR range checks with 32-word SWAR."
+    }
+  ],
+  "research_direction": "EVM SWAR range-check elimination and stack-resident loop optimization for Falcon-512 verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize-fused16.json",
+        "title": "Falcon-512 normalization in 77,264 gas via fused Pass B + SWAR and 16-lane unrolling",
+        "authors": [
+          "ethfalcon-normalize-fused16"
+        ],
+        "relationship": "Live 77,264-gas frontier; retained its Loop 1 SWAR + 16-lane unrolled structure and replaced Loop 2's 512 per-lane LT+ISZERO+OR checks with 32-word SWAR.",
+        "priority_evidence": "Credited 77,264-gas frontier."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON Falcon-512 normalization",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound.",
+        "priority_evidence": "Pinned upstream reference."
+      }
+    ],
+    "discovery_basis": "Checked the live ResearchV6 frontier (77,264 gas, threshold <= 74,264) and open PRs (#170 at 74,661 gas, #98 at 76,437 gas) on 2026-12-09. Inspected the 77,264-gas Loop 2 disassembly and identified 512 redundant per-lane LT+ISZERO+OR checks that can be replaced by a 32-word SWAR check."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-s2.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-s2.json rebuilds the 876-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and validates schema, SPDX MIT header, license, and 989-byte cap; pnp preflight PR_NUMBER --wait runs the authoritative pinned evm-equivalence-v1 checker (Z3 + revm).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3676e0612e9dE92A7Db9ec0b7Fe873D3C0487fdb",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the Loop 2 SWAR s2 range check in Yul, verified byte-for-byte compilation with solc 0.8.37, and validated functional equivalence and Prague gas (72,082) across 81 differential test cases."
+  },
+  "limitations": "Equivalence covers the zero-value standalone Prague call success/revert flag and 32-byte boolean return payload; revert payloads, revert-path gas, and deployment cost are excluded. Local testing used a custom Prague EVM differential runner against PR #156 across 81 cases; authoritative Z3 + revm equivalence and metric certification rely on hosted pnp preflight. Worst-case execution uses 72,082 gas (above the 4,000-gas hard bound)."
+}
