@@ -1,0 +1,38 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SPHINCS+ FORS/WOTS: hash the words directly",
+  "claim": "The sphincs-fors-wots-evm kernel compares the same roots as the reference while every one- and two-word tweakable hash hashes its words directly, so no `bytes` allocation and no copy stands between a value and keccak256. On the reference's own compiler and mask constants the only change is where the bytes of the hash input come from, which is what the pinned checker compares and measures.",
+  "novelty": "The reference builds a fresh `bytes` for every one of its 129 hashes and then hashes that buffer. Here th1 and th2 hash the same values as fixed-width arguments in the same order, so the per-hash allocation and copy disappear. The tree walk, the FORS indexes, the WOTS digit select and the masks are unchanged.",
+  "prior_art": [],
+  "research_direction": "Hash the values directly instead of hashing a concatenated buffer",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/sphincs-fors-wots-evm/Reference.sol",
+        "title": "SPHINCS+-style FORS/WOTS/Merkle reference",
+        "authors": [
+          "weels007"
+        ],
+        "relationship": "Rewrites the reference's hash construction only; every mask, index and traversal stays as it is.",
+        "priority_evidence": "The target's reference and live frontier were read before this candidate."
+      }
+    ],
+    "discovery_basis": "Read the track's reference for this target; the live frontier was read with pnp inspect before choosing the target."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/fors-wots-packed.json",
+    "reproduce": "pnp check research/submissions/fors-wots-packed.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/fors-wots-packed.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3E8bB45e9CE52FF3B21B6101ABcAadAEB7bCb7D5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The packed hash helpers, the source and the pinned solc build were written and run here."
+  },
+  "limitations": "Equivalence covers the success flag and return data; revert payloads are not compared. The metric is the worst successful call over the fixed ABI shape, and deployment cost is excluded."
+}
