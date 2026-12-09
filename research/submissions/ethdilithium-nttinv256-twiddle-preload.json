@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Stack-preloaded twiddle inverse NTT for ETHDILITHIUM at 105,824 gas",
+  "claim": "On the pinned ethdilithium-nttinv256-evm target the 2,386-byte Prague runtime (2,397-byte cap) uses 105,824 worst-case execution gas on a successful call. That is 2,898 gas below the 108,722-gas best credited rung (PR #72), 98 gas below the 105,922-gas rung threshold, and 175,780 gas (62.4%) below the 281,604-gas upstream baseline. The pinned evm-equivalence-v1 checker proves equal success flags and success return data for all calldata at zero value, and the maximum replays on revm (Anvil 1.7.1). Every Gentleman-Sande butterfly computes upstream's exact addmod(U, V, q) and mulmod(addmod(U, q - V, q), S, q). Every lane is upstream's mulmod(x, 8347681, q), packed with upstream's XOR chain. All 32 returned words are therefore the same Z3 terms as the reference's, and the checker decides the success pair without a solver call.",
+  "novelty": "This is the second rung on this target; the first (PR #72, 108,722 gas) reads every twiddle from a 36-record table with one MLOAD plus seven SHR/AND extractions per radix-8 block. This rung keeps the arithmetic and the layer schedule and replaces the twiddle data movement. (1) Pass A: the 224 twiddles of records 0-31 are pushed once at entry as PUSH3 immediates (record 0 first, w0 first within a record) and consumed LIFO from the top of the stack -- one DUP per butterfly use, no MLOAD, no SHR, no AND per butterfly. The Pass A counter lives in scratch memory 0x2060 while the butterflies run, and the seven dead twiddles of the finished record are popped at the tail of each iteration. (2) Pass B keeps a 4-record table (records 32-35, 88 bytes, CODECOPY'd once to 0x2000) because its four twiddle sets are shared across eight words per block and preloading them would not pay. (3) The four negative step constants are PUSH1+NOT instead of PUSH32, a codesize-for-gas trade that funds the 896-byte preload. The runtime is 2,386 bytes of the 2,397-byte cap. Keeping the butterflies term-identical to upstream is deliberate: unreduced variants are cheaper but cost far more to prove.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethdilithium-nttinv256-evm/Reference.sol",
+      "relationship": "Defines nttInv over the 32-word compact layout, the lane checks, the psirev table, N^-1 and the 281,604-gas baseline (ZKNoxHQ/ETHDILITHIUM@f9f4fe1d, MIT)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/72",
+      "relationship": "The first credited rung on this target (108,722 gas): stack-resident radix-8/8/4 with fused N^-1 scaling and a 36-record twiddle table. This rung is a direct scheduling improvement on the same code base -- the twiddle table is replaced by a stack preload for Pass A and shrunk to 4 records for Pass B; the butterflies, layers and output packing are unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/124",
+      "relationship": "Forward-NTT rung (74,524 gas) that first used stack-preloaded twiddles with LIFO consumption. This rung adapts that scheduling idea to the Gentleman-Sande inverse, where the per-record twiddle order and the stack depth profile differ."
+    }
+  ],
+  "research_direction": "Codesize-capped, proof-friendly NTT scheduling: stack-resident radix blocks with term-identical modular butterflies",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol nttInv",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function, twiddle table and N^-1; the butterflies and scaling are reproduced exactly.",
+        "priority_evidence": "Pinned upstream commit, MIT."
+      }
+    ],
+    "discovery_basis": "Checked the live pq-ratchets board before writing: the best credited rung on this target is PR #72 at 108,722 gas (rung threshold 105,922). The two lower open claims on this target (PR #147 at 74,642 and PR #206 at 75,798) both failed preflight, so neither is credited. Stack-preloaded twiddles are a standard scheduling technique, adapted here to the inverse NTT; no priority is claimed for the technique itself, only for this rung."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-twiddle-preload.json",
+    "reproduce": "solc 0.8.37 --strict-assembly --evm-version prague --bin on artifact.source (unoptimized Yul with one verbatim block, listing in comments) reproduces the bytecode. The pinned RatchetV1 checker (protocol 47db91f) reports exec_gas 105824 locally in about 10 seconds; pnp preflight PR_NUMBER --wait runs it isolated.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xF2ED59A574dFDDA9e13cb9baC2ABCb4cB7FC639f",
+    "contributions": "The contributor (GitHub busrolana1212) directed the work. Gap Hunter (Muse) designed the stack-preload schedule and the translating symbolic assembler, matched the output terms to the reference, and ran the differential tests (62 vectors, all matching) and the pinned checker locally. Arithmetic, twiddles and N^-1 are upstream's (ZKNOX, MIT).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Fixed benchmark: worst-case execution frame gas of successful zero-value Prague calls. It excludes intrinsic and failure-path gas and the rest of a Dilithium verifier. Revert payloads are empty, which the theorem does not compare. The source is a Yul verbatim block generated by a stack scheduler, so it is readable only through the listing comments. The modular arithmetic is upstream's unchanged. The 6,000-gas hard bound is not approached."
+}
