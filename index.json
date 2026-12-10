@@ -15,6 +15,23 @@
       "title": "whir-pcs-fold-evm: 3,899 gas via signed dual-channel L+R*H packing and zero-spill scheduling",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "1975",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "1975",
+        "problem": "pq-ratchets",
+        "returned_points": "395",
+        "total_award_budgets": "56555",
+        "total_awarded": "56555",
+        "total_impact_points": "0",
+        "total_initial_points": "56555",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "11290",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-249-8438c6c9f06e-772fc097637d.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48459920981",
-      "updatedAt": "2026-12-10T03:03:33.178Z",
+      "updatedAt": "2026-12-10T03:03:38.918Z",
       "commentId": 7573277368,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-247-ee0ddaeea984-98076e54ab0b",
