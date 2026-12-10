@@ -15,6 +15,23 @@
       "title": "ETHDILITHIUM forward NTT in 37,889 gas via 2-lane radix-16 CRT zero-MULMOD SWAR",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "3625",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "3625",
+        "problem": "pq-ratchets",
+        "returned_points": "725",
+        "total_award_budgets": "62030",
+        "total_awarded": "62030",
+        "total_impact_points": "0",
+        "total_initial_points": "62030",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12385",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-285-5ffa340f732e-b83df4ab1599.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48589019391",
-      "updatedAt": "2026-12-10T16:55:18.969Z",
+      "updatedAt": "2026-12-10T16:55:25.497Z",
       "commentId": 7592897465,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-283-df87635d275b-8f6080777539",
