@@ -15,6 +15,23 @@
       "title": "mldsa-ntt64-norm-evm: 12,560 gas (-2,309 gas) via dual-channel T = 2^135 packed cyclic radix-4 NTT and fused norm gather",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "3150",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "3150",
+        "problem": "pq-ratchets",
+        "returned_points": "630",
+        "total_award_budgets": "57730",
+        "total_awarded": "57730",
+        "total_impact_points": "0",
+        "total_initial_points": "57730",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "11525",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-252-ee00263eb69d-176aff5ad0fb.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48472676202",
-      "updatedAt": "2026-12-10T04:43:24.795Z",
+      "updatedAt": "2026-12-10T04:43:29.681Z",
       "commentId": 7575097233,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-251-c58990dc610c-21d02cde8f74",
