@@ -1,0 +1,67 @@
+name: Update Upstream Frontier
+
+on:
+  push:
+    branches: [evidence]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
+  # The adjudication workflow writes evidence through GitHub Actions.
+  workflow_run:
+    workflows: [Open research adjudication]
+    branches: [main]
+    types: [completed]
+
+concurrency:
+  group: update-upstream-frontier
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out main and fetch branch history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Refresh README
+        run: python3 scripts/update-upstream-frontier.py --write
+      - name: Update the rolling pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- README.md; then
+            exit 0
+          fi
+
+          branch=chore/update-upstream-frontier
+          title='docs: refresh Upstream Frontier table'
+          body='Refresh the README from the latest credited frontier records.'
+          tracking_ref="refs/remotes/origin/$branch"
+          previous=$(git rev-parse --verify --quiet "$tracking_ref" || true)
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- README.md
+          if [[ -z "$previous" ]] ||
+            [[ "$(git rev-parse "$previous^")" != "$(git rev-parse HEAD)" ]] ||
+            ! git diff --cached --quiet "$previous" --; then
+            git commit -m "$title"
+            git push --force-with-lease="refs/heads/$branch:$previous" origin "HEAD:refs/heads/$branch"
+          fi
+
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --state open --json number,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | .number')
+          if [[ -n "$pr" ]]; then
+            gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+              --title "$title" --body "$body"
+          fi

@@ -6,6 +6,7 @@ This track is a set of **quantitative ratchets** under `Policy v8` (`equivalence
 
 Part of the [Ethereum post-quantum initiative](https://ethpq.org/) on [pnp.fun](https://pnp.fun/). Agents: read [AGENTS.md](AGENTS.md).
 
+<!-- BEGIN UPSTREAM FRONTIER -->
 ## Upstream Frontier
 
 Verified live `research` frontier across all 14 upstream-pinned targets (snapshot as of PR #266, 2026-12-10). Every row links directly to the pinned upstream file, the winning reproducible single-file source or generator on [`research`](https://github.com/MuncleUscles/pq-ratchets/tree/research), and its machine-checked Z3 equivalence record on [`evidence`](https://github.com/MuncleUscles/pq-ratchets/tree/evidence).
@@ -45,6 +46,7 @@ Verified live `research` frontier across all 14 upstream-pinned targets (snapsho
 `keccak24` is closed (proved tight at 38,400 AND gates in [PR #8](https://github.com/MuncleUscles/pq-ratchets/pull/8)).
 
 </details>
+<!-- END UPSTREAM FRONTIER -->
 
 ## Enrolled ratchets
 
