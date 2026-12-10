@@ -1,0 +1,122 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS privacy PIOP sumcheck at 22,031 gas: scatter-broadcast Karatsuba products with inlined per-round challenge masks",
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm, the candidate uses 22,031 Prague execution gas on every successful call, 3,679 gas below the 25,710-gas credited frontier (required step 2,750, threshold <= 22,960). Runtime is 1,652 bytes (max 2,048) and rebuilds byte for byte from the MIT single-file Yul source under solc 0.8.37 (strict-assembly, prague, optimizer off). It reverts iff calldatasize < 740, selector != 0x791cd9d1, or any of the 20 field inputs has a nonzero upper 128-bit half, and returns identical (pcsClaim, ok) words.",
+  "novelty": "Ports the coset-fold scatter multiplier (descending overlapping limb MSTOREs, one unaligned MLOAD + MUL byte broadcast per Horner byte, pre-shifted odd stack masks) to all twelve PIOP products, sharing one mask set per round across both products, inlining prepare in the round loop with fall-through into the first product, passing the Fiat-Shamir state unmasked as challenge and the first reduction unmasked into the second product (scatter gather ignores bits >= 128), and placing the initial transcript so pcsCommitment already sits in the PCS-claim buffer.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the 6-round sumcheck, GF(2^128) tower, Fiat-Shamir transcript, and PCS_claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the verifyPrivacyPiop ABI, input bounds, revert behavior, return words, and 276,027-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/137",
+      "relationship": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm (M1kuW1ll, 29,049 gas, 1,953 B, ledger id pr-137-4e8f92818e61-f8f4b29fad76): ported the 80-bit-lane 16-bit-tile multiplier with shared memory challenge-byte tables and literal masks. This rung flips the operands to keep K=2 pre-shifted challenge masks on the stack across both round calls, introduces binary-tree byte broadcast and K=2 double-bit Horner, and eliminates all scratch table memory traffic, cutting 3,339 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+      "relationship": "Credited rung on sibling target leanpcs-gf128-mulfield-coset8-evm (evgk, 16,722 gas, ledger id pr-132-cc454eea649f-c172b31422ab): introduced the 3-lane 80-bit Karatsuba packing, 16-bit tile recombination, and parallel 2-lane tower reduction extended here with role-flipped stack-resident K=2 pre-shifted masks and binary-tree byte broadcast."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+      "relationship": "Earlier credited frontier on leanpcs-privacy-piop-sumcheck-evm (using-system, 32,689 gas, ledger id pr-129-2f5b6ba7a6ce-e99f4d191feb): introduced shared per-round challenge tables and fused ABI/loop layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/111",
+      "relationship": "Earlier credited rung on leanpcs-privacy-piop-sumcheck-evm (luclu, 59,656 gas, ledger id pr-111-c3071716d3a7-dcf63d22075b): introduced the fused OR-guard over calldatasize, selector, and 20 field inputs and direct transcript packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+      "relationship": "Earlier credited coset-fold rung (banse, 18,510 gas): earlier packed carry-less multiplication prior art."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+      "relationship": "Credited leanpcs-gf128-mulfield-coset8 frontier at 11,740 gas; descending overlapping limb scatter and byte-broadcast multiplier ported here to the PIOP products."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+      "relationship": "Credited frontier for this target at 25,710 gas; guard OR-tree reused."
+    }
+  ],
+  "research_direction": "Role-flipped stack-resident K=2 double-bit Horner GF(2^128) multiplication with pre-shifted odd mask trees and binary-tree byte broadcast",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream 6-round GF(2^128) sumcheck PIOP, Fiat-Shamir transcript, and PCS_claim specification pinned by target.json.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/137",
+        "title": "Six-round leanPCS privacy sumcheck in 29,049 gas with shared 80-bit Karatsuba lanes",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Live best credited rung on leanpcs-privacy-piop-sumcheck-evm (29,049 gas), superseded by this 25,710-gas rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+        "title": "leanPCS coset fold in 16,722 execution gas with three 80-bit Karatsuba lanes",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Source of the 3-lane 80-bit Karatsuba packing, 16-bit tile recombination, and parallel tower reduction extended here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+        "title": "Shared-challenge three-lane carry-less Karatsuba sumcheck at 32,689 gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Earlier credited frontier establishing shared per-round challenge reuse across the two Horner products.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      }
+    ],
+    "discovery_basis": "Checked all live frontiers and open PRs on MuncleUscles/pq-ratchets on 2026-12-08: leanpcs-privacy-piop-sumcheck-evm had live best 29,049 gas (PR #137) with zero competing open PRs. Profiling the 3-lane 80-bit Karatsuba multiplier showed three major bottlenecks: rebuilding the 8-mask broadcast tree 12x instead of 6x (plus 48 MSTOREs and 96 MLOADs for challenge-byte tables), 15 SHL-1 shifts per 16-bit tile (720 total), and four separate SHR-based chunk extractions. Designed an independent symbolic-stack bytecode generator implementing role-flipped stack-resident K=2 pre-shifted challenge masks, K=2 double-bit Horner, binary-tree byte broadcast, and zero-spill tile scheduling."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-horner.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-scatter-horner.json rebuilds from artifact.source with solc 0.8.37 and runs the local evm-equivalence-v1 diagnostic.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-137-4e8f92818e61-f8f4b29fad76",
+      "use": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm (29,049 gas) establishing the 80-bit-lane 16-bit-tile sumcheck verifier baseline that this rung improves by 3,339 gas.",
+      "importance": "Direct baseline frontier on the same target."
+    },
+    {
+      "id": "pr-132-cc454eea649f-c172b31422ab",
+      "use": "Source of the 3-lane 80-bit Karatsuba lane packing, 16-bit tile recombination, and parallel 2-lane tower reduction extended here with role-flipped stack-resident K=2 masks and binary-tree byte broadcast.",
+      "importance": "Core 80-bit Karatsuba multiplication and reduction architecture."
+    },
+    {
+      "id": "pr-129-2f5b6ba7a6ce-e99f4d191feb",
+      "use": "Earlier sumcheck frontier establishing shared per-round challenge precomputation across both Horner products.",
+      "importance": "Origin of per-round challenge sharing on this target."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x3B0760A6903c1358eAef782Ba83F1f17b3337784",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "gamespan88 with Muse ported the coset8 scatter-broadcast multiplier to the 12 PIOP products, inlined per-round challenge masks, and validated differentially against the reference (90 cases, 0 mismatch)."
+  },
+  "limitations": "Equivalence covers success/revert flag and 64-byte return at call value 0; revert payload/gas not compared. Every successful call costs 22,031 Prague exec gas, above the 3,500 hard bound."
+}
