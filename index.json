@@ -15,6 +15,23 @@
       "title": "ethfalcon-ntt64-norm-evm: 19,392 gas via 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR and Dijkstra 94-gas 2-leaf projection",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "4825",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "4825",
+        "problem": "pq-ratchets",
+        "returned_points": "965",
+        "total_award_budgets": "55755",
+        "total_awarded": "55755",
+        "total_impact_points": "0",
+        "total_initial_points": "55755",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "11130",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-246-6d7bc4cfbce6-141d2792a1cf.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48449156601",
-      "updatedAt": "2026-12-10T01:52:56.147Z",
+      "updatedAt": "2026-12-10T01:53:01.380Z",
       "commentId": 7571888269,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-245-6f764a7bd057-fa6ea0b28edc",
