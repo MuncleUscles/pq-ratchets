@@ -15,6 +15,23 @@
       "title": "ethfalcon-nttfw512-evm: 57,368 gas (-7,196 gas) via 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR, gas-aware L567 twiddles, and 5-SWAP L8+L9 kernel",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "5775",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "5775",
+        "problem": "pq-ratchets",
+        "returned_points": "1155",
+        "total_award_budgets": "59005",
+        "total_awarded": "59005",
+        "total_impact_points": "0",
+        "total_initial_points": "59005",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "11780",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-266-298fa5531919-b2aff09d0ef0.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48512552566",
-      "updatedAt": "2026-12-10T09:26:10.818Z",
+      "updatedAt": "2026-12-10T09:26:16.816Z",
       "commentId": 7581090909,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-264-5374cadacc13-618473f5e909",
