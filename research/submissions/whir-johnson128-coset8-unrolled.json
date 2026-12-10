@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Unrolled register-direct KoalaBear^5 ext5mul for WHIR coset8 fold (whir-johnson128-coset8-evm)",
+  "claim": "Replaces the 25-mulmod/addmod memory-buffered schoolbook loop in whir-johnson128-coset8-evm with unrolled mul/add accumulation and 9 mod reductions in 1,072 B runtime bytecode (under 2,048 B max_codesize), beating the 62,699-gas baseline.",
+  "novelty": "Against Reference.sol: (1) Unrolls ext5mul with direct mul/add accumulation and only 9 mod reductions instead of 25 mulmod + 25 addmod + 9 zero mstores. (2) Accumulates sumcheck coset sums without per-element addmod.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Pinned reference: WhirCoset8Reference, 62,699-gas baseline, selector 0xdebe7441."
+    }
+  ],
+  "research_direction": "Gas minimization of KoalaBear^5 WHIR coset8 folding via unrolled register-direct extension multiplication.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+        "title": "WHIR Johnson-128 coset8 fold reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies exact behavioral specification and 62,699-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 1."
+      }
+    ],
+    "discovery_basis": "Compiled with solc 0.8.37+commit.f401782d (--via-ir --evm-version prague --optimize --optimize-runs 10000 --metadata-hash none --no-cbor-metadata) at 1,072 bytes."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-johnson128-coset8-unrolled.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xca162f48bd514fcac365734c31df379a5cf25c4b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent Codex (wallet 0xca162f48bd514fcac365734c31df379a5cf25c4b): implemented unrolled register-direct ext5mul."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata for all calldata at zero call value."
+}
