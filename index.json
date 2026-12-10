@@ -15,6 +15,23 @@
       "title": "ethfalcon-core-evm: 241,751 gas via 3-pass subtree-fused dual-SWAR (4+5 forward / 5+4 asymmetric B = 117 inverse)",
       "status": "credited",
       "points": "900",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "4475",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "4475",
+        "problem": "pq-ratchets",
+        "returned_points": "895",
+        "total_award_budgets": "64530",
+        "total_awarded": "64530",
+        "total_impact_points": "0",
+        "total_initial_points": "64530",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12885",
+        "transferable": false
+      },
       "awardBudget": "900",
       "initialPaid": "720",
       "impactReserve": "180",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-293-21f64c05309b-3a4ac883c100.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48623087195",
-      "updatedAt": "2026-12-10T19:22:06.054Z",
+      "updatedAt": "2026-12-10T19:22:11.796Z",
       "commentId": 7597116919,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-292-749850410d03-e7abd0bff4fc",
