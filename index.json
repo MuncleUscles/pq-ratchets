@@ -15,6 +15,23 @@
       "title": "WHIR Johnson-128 coset-8 fold in 3,811 gas via overlapping 2-lane packed interpolation and sum reuse",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "4575",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "4575",
+        "problem": "pq-ratchets",
+        "returned_points": "915",
+        "total_award_budgets": "63630",
+        "total_awarded": "63630",
+        "total_impact_points": "0",
+        "total_initial_points": "63630",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12705",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-292-749850410d03-e7abd0bff4fc.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48615184754",
-      "updatedAt": "2026-12-10T18:32:09.877Z",
+      "updatedAt": "2026-12-10T18:32:15.260Z",
       "commentId": 7596049207,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-291-96d07043921c-85881f52f3cb",
