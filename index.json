@@ -15,6 +15,23 @@
       "title": "ETHDILITHIUM forward NTT in 58,926 gas via deferred sums and exact q-biased differences",
       "status": "credited",
       "points": "150",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "1100",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "1100",
+        "problem": "pq-ratchets",
+        "returned_points": "220",
+        "total_award_budgets": "60105",
+        "total_awarded": "60105",
+        "total_impact_points": "0",
+        "total_initial_points": "60105",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12000",
+        "transferable": false
+      },
       "awardBudget": "150",
       "initialPaid": "120",
       "impactReserve": "30",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-282-9f93f15378cc-3fd6b24515af.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48570486534",
-      "updatedAt": "2026-12-10T14:50:44.673Z",
+      "updatedAt": "2026-12-10T14:50:50.564Z",
       "commentId": 7589623466,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-273-104a24fed854-aa94412e1517",
