@@ -15,6 +15,23 @@
       "title": "ETHFALCON-512 verification core in 226,653 gas via register-resident reverse-scheduled inverse tile and literal MSIZE twiddles",
       "status": "credited",
       "points": "150",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "4725",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "4725",
+        "problem": "pq-ratchets",
+        "returned_points": "945",
+        "total_award_budgets": "64680",
+        "total_awarded": "64680",
+        "total_impact_points": "0",
+        "total_initial_points": "64680",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12915",
+        "transferable": false
+      },
       "awardBudget": "150",
       "initialPaid": "120",
       "impactReserve": "30",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-297-cf0d3b4cb448-288788d34753.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48649375545",
-      "updatedAt": "2026-12-10T21:38:38.613Z",
+      "updatedAt": "2026-12-10T21:38:44.440Z",
       "commentId": 7600691920,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-293-21f64c05309b-3a4ac883c100",
