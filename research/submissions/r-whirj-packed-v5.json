@@ -2,8 +2,8 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "WHIR Johnson coset-8 fold at 5,324 gas via 84-bit packed lanes",
-  "claim": "The whir-johnson128-coset8-evm kernel uses at most 5,324 execution gas on successful Prague EVM calls, down from the credited 5,958-gas frontier. Differential simulation against the credited artifact passed on random valid and claim-mismatch inputs, and revm/anvil replay measured 5,324 gas on a witness. The pinned checker proof is run by hosted preflight on the exact PR bytes.",
+  "title": "WHIR Johnson coset-8 fold at 5,323 gas via 68-bit packed lanes",
+  "claim": "The whir-johnson128-coset8-evm kernel uses at most 5,323 execution gas on successful Prague EVM calls, down from the credited 5,958-gas frontier. Differential simulation against the credited artifact passed on random valid and claim-mismatch inputs. This revision narrows packed lanes from 84 to 68 bits, accumulates even and odd sums in spaced lanes directly, and restores word transcript loads to reduce checker symbolic load after the hosted checker was memory-killed. The pinned checker proof is run by hosted preflight on the exact PR bytes.",
   "novelty": "PR #37 updates the five scalar sums once per pair, spills the five even limbs and two first-round basis entries, and advances an output pointer. Here the pair loop holds all nine basis entries, the five even limbs and the five biased differences on stack. It emits coordinates in order 0, 1, 4, 3, 2. Each completed row consumes an even limb and brings the next basis entry within DUP16 reach. MSIZE supplies each consecutive output address, and later rounds read the permuted layout directly. For the last row, the extraction order 0, 2, 3, 1, 4 and a four-SWAP schedule consume the five differences while adding their products in the credited scalar order. PR #24 reaches 9,175 gas with per-group ADD flags, deferred sumcheck reductions and a stack-held output pointer. This candidate keeps PR #37's canonicality and sumcheck arithmetic.",
   "prior_art": [
     {
