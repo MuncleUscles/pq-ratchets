@@ -13,15 +13,16 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "ethfalcon-nttfw512-evm: 57,430 gas (-7,134 gas) via 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR and 5-SWAP L8+L9 kernel",
-      "status": "verifying",
+      "status": "rejected",
+      "reason": "previously rejected content cannot receive a fresh adjudication",
       "points": "0",
       "impact": null,
       "dependencies": [],
       "report": "reports/pr-264-5374cadacc13-618473f5e909.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48507471124",
-      "updatedAt": "2026-12-10T08:48:34.037Z",
+      "updatedAt": "2026-12-10T08:48:38.058Z",
       "commentId": 7580360409,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-263-605544be2a01-3d98745ef6c9",
