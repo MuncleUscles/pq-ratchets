@@ -15,6 +15,23 @@
       "title": "ethfalcon-core-evm: 286,111 gas via fused 4-lane T = 2^64 forward SWAR and 2-lane B = 120 inverse SWAR",
       "status": "credited",
       "points": "650",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "3575",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "3575",
+        "problem": "pq-ratchets",
+        "returned_points": "715",
+        "total_award_budgets": "63155",
+        "total_awarded": "63155",
+        "total_impact_points": "0",
+        "total_initial_points": "63155",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12610",
+        "transferable": false
+      },
       "awardBudget": "650",
       "initialPaid": "520",
       "impactReserve": "130",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-291-96d07043921c-85881f52f3cb.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48605793827",
-      "updatedAt": "2026-12-10T17:55:51.082Z",
+      "updatedAt": "2026-12-10T17:55:57.302Z",
       "commentId": 7594726540,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-288-e5256dafc7e2-18852672e4a7",
