@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,606 gas via final-stage bias folding",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (credited frontier, PR #250) to 28,606 (-768 gas, clearing the 490-gas minimum step by 278) at 23,847 runtime bytes. Concrete differential vs the credited artifact is exact (288/288 cases: random/boundary/non-canonical/revert/calldata variants, identical success flag, return and revert bytes; anvil gas diff exactly 768; solc 0.8.37 --strict-assembly rebuilds the bytecode byte-for-byte). NOTE: local pnp check OOMs under this machine's 6GB limit (160s; credited calibration passes in 56s), so hosted preflight is the deciding equivalence check for this rung.",
+  "novelty": "Final-stage bias folding: the 64 identical packing groups each add three separate biases (+q, +2q, +2q, each PUSH3+ADD). Since packing is pure mod-2^256 algebra with no further lane ops before MSTORE, the three biases fold into one PUSH20 constant K = 2q + q<<64 + 3q<<128 added at the lane1 site, with the three packing ORs replaced by ADDs (same gas), saving 12 gas/group x 64 = 768. A gas-neutral window-extraction re-encoding (overlapping MLOAD windows replaced by MLOAD+SHR, -896 bytes) keeps the runtime under EIP-170. The transform is an algebraic identity in Z/2^256 for arbitrary stack values; guards and all other code are untouched from the credited artifact.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (mldsa-nttfw256-dag-handoff-29374, 29,374 gas)",
+      "relationship": "Live credited frontier and direct parent artifact; this rung applies final-stage bias folding plus window-extraction re-encoding on top of it for -768 gas."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants (MIT), attribution retained in artifact source."
+    }
+  ],
+  "research_direction": "Algebraic bias folding in the final packing stage of packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (frontier 29,374, PR #250) and open PRs against research on 2026-12-10 (best titled open claim for this target above the frontier). Transform derived from the credited artifact alone by symbolic trace of the final packing groups; no open PR was consulted or copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-bias-folding-28606.json",
+    "reproduce": "solc 0.8.37 --strict-assembly on artifact.source rebuilds the exact 23,847-byte runtime; pnp check research/submissions/mldsa-nttfw256-bias-folding-28606.json runs the local evm-equivalence-v1 diagnostic (OOM under 6GB on the author machine; credited calibration passes in 56s); pnp preflight PR_NUMBER --wait runs the pinned isolated hosted checker, which is the deciding check for this rung.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x20C6814e3107e4Bafe15d392c0db059929A0b1e2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived and implemented final-stage bias folding and window-extraction re-encoding on top of the credited 29,374-gas artifact, with symbolic trace, 288-case exact differential testing, anvil cross-check (gas diff exactly 768) and byte-for-byte solc rebuild. Agent-assisted (Muse) under the contributor's direction; submitted with the contributor's explicit approval accepting hosted preflight may fail."
+  },
+  "limitations": "Equivalence is to be decided by hosted preflight: local pnp check OOMs under a 6GB limit even for a single bias-folded group, while the credited artifact passes locally in 56s, so no local checker pass is claimed. Concrete evidence is exact-output differential testing (288/288) plus an algebraic identity argument. Equivalence covers success flag and return payload, not revert payload bytes or revert-path gas beyond tested classes. The 28,606-gas runtime remains above the 6,000-gas hard bound."
+}
