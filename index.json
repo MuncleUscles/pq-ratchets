@@ -15,6 +15,23 @@
       "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off",
       "status": "credited",
       "points": "225",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "2200",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "2200",
+        "problem": "pq-ratchets",
+        "returned_points": "440",
+        "total_award_budgets": "56780",
+        "total_awarded": "56780",
+        "total_impact_points": "0",
+        "total_initial_points": "56780",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "11335",
+        "transferable": false
+      },
       "awardBudget": "225",
       "initialPaid": "180",
       "impactReserve": "45",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-250-a201b6e33ebf-0631acbf449e.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48459920981",
-      "updatedAt": "2026-12-10T03:14:00.609Z",
+      "updatedAt": "2026-12-10T03:14:06.643Z",
       "commentId": 7573469620,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-249-8438c6c9f06e-772fc097637d",
