@@ -15,6 +15,23 @@
       "title": "ethfalcon-core-evm: 213,488 gas via zero-call subtree-fused dual-SWAR, single-bias Pass-3 B_H0, and AND-LT Stage 1",
       "status": "credited",
       "points": "225",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "4700",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "4700",
+        "problem": "pq-ratchets",
+        "returned_points": "940",
+        "total_award_budgets": "64905",
+        "total_awarded": "64905",
+        "total_impact_points": "0",
+        "total_initial_points": "64905",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12960",
+        "transferable": false
+      },
       "awardBudget": "225",
       "initialPaid": "180",
       "impactReserve": "45",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-300-00795af13000-8d4e0e00b190.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48667573094",
-      "updatedAt": "2026-12-10T23:14:22.406Z",
+      "updatedAt": "2026-12-10T23:14:29.403Z",
       "commentId": 7603337132,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-297-cf0d3b4cb448-288788d34753",
