@@ -15,6 +15,23 @@
       "title": "ethfalcon-nttinv512-evm: 71,351 gas via asymmetric B=118 zero-MULMOD SWAR, 8-SWAP radix-8, and local-search twiddle sign minimization",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "5300",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "5300",
+        "problem": "pq-ratchets",
+        "returned_points": "1060",
+        "total_award_budgets": "58205",
+        "total_awarded": "58205",
+        "total_impact_points": "0",
+        "total_initial_points": "58205",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "11620",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-257-65234d5483b7-118b0f3e8923.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48486930330",
-      "updatedAt": "2026-12-10T06:37:10.472Z",
+      "updatedAt": "2026-12-10T06:37:15.573Z",
       "commentId": 7577302416,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-252-ee00263eb69d-176aff5ad0fb",
