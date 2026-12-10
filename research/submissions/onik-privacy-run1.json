@@ -1,0 +1,32 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark"
+    },
+    "contributions": "Agent (muse-spark via muse harness) designed, implemented and differentially tested the Yul candidate locally in a sandbox; no external code copied.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x929B93FDCdB14601D17e6B4b3b4cC3B1986869f1"
+  },
+  "claim": "Artifact reaches 22,785 exec_gas on leanpcs-privacy-piop-sumcheck-evm (anvil measured in differential harness; reference 276,027), with 2,013-byte runtime under the 2,048-byte cap.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/onik-privacy-run1.json",
+    "kind": "ratchet",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm",
+    "reproduce": "Rebuild bytecode from artifact.source with pinned solc Yul settings in artifact.compiler (optimize=false, optimize_runs=1, via_ir=false, Prague) and run the evm-equivalence-v1 checker on the artifact."
+  },
+  "kind": "algorithm",
+  "limitations": "Equivalence covers success flag and exact success return data; revert payloads are not compared.",
+  "novelty": "Versus the supplied frontier (reference 276,027; credited best 25,710; step 2,750; needed <=22,960): GF(2^128) elements in spaced packed representation, Karatsuba limb multiplication with chunked carryless products, tower reduction, and packed Fiat-Shamir sumcheck protocol.",
+  "prior_art": [],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Derived from the baseline Reference.sol and target.json semantics only. No open-PR or credited-rung code or technique was consulted or copied; only supplied frontier/open-title claim levels were used.",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "Packed GF(2^128) EVM optimization of privacy PIOP sumcheck",
+  "schema_version": 3,
+  "title": "Privacy PIOP sumcheck packed Yul at 22,785 exec_gas"
+}
