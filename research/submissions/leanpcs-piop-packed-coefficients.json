@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Evaluate leanPCS privacy sumcheck with dual-channel packed polynomial products",
+  "claim": "The pinned interpreter reports one successful path with 21,924 execution gas for the 1,348-byte Prague runtime. Independent revm replay reproduced that gas on all ten valid public vectors. This is 3,786 gas below the 25,710-gas accepted record. The candidate shares an integer product across the constant and cross channels of the binary tower and reduces both output coefficients in a single packed word. Full official equivalence is pending.",
+  "novelty": "The accepted PR 152 uses a role-flipped three-lane Karatsuba product with two-bit Horner tiles. This candidate adapts known carry-separated integer multiplication to the binary tower. Five residue classes and a 128-bit offset between limbs let one EVM MUL produce both the constant product and the sum of cross products. At most thirteen binary products contribute to any coefficient of one residue product, and at most twenty-six contribute to the cross channel, so five-bit slots isolate coefficient carries. An additional MUL supplies the high product. The two-lane field reduction follows PR 152.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+      "relationship": "Supplies the directly comparable accepted 25,710-gas incumbent and its dual-lane reduction. The candidate replaces the multiplication approach."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Defines the upstream six-round privacy sumcheck, transcript, field representation, and tower modulus."
+    },
+    {
+      "reference": "https://www.bearssl.org/constanttime.html#ghash-for-gcm",
+      "relationship": "Documents carry-separated integer multiplication for GHASH. This candidate packs two coefficient channels of a tower product into the same EVM MUL."
+    }
+  ],
+  "research_direction": "Efficient carryless field multiplication in the upstream-pinned leanPCS privacy sumcheck verifier.",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Reviewed the credited leanPCS verifier ladder, the current on-chain best and relevant open pull requests before implementing a coefficient-residue packing approach.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+        "title": "Accepted 25,710-gas leanPCS privacy sumcheck rung",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Supplies the directly comparable accepted 25,710-gas incumbent and its dual-lane reduction. The candidate replaces the multiplication approach.",
+        "priority_evidence": "Published implementation or documentation preceding this candidate."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "Pinned leanPCS draft EIP",
+        "authors": [
+          "leanPCS contributors"
+        ],
+        "relationship": "Defines the upstream six-round privacy sumcheck, transcript, field representation, and tower modulus.",
+        "priority_evidence": "Published implementation or documentation preceding this candidate."
+      },
+      {
+        "reference": "https://www.bearssl.org/constanttime.html#ghash-for-gcm",
+        "title": "BearSSL constant-time implementation notes",
+        "authors": [
+          "Thomas Pornin"
+        ],
+        "relationship": "Documents carry-separated integer multiplication for GHASH. This candidate packs two coefficient channels of a tower product into the same EVM MUL.",
+        "priority_evidence": "Published implementation or documentation preceding this candidate."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-packed-coefficients.json",
+    "reproduce": "Build artifact.source using pinned solc 0.8.37+commit.f401782d, strict assembly, Prague, optimizer on with 200 runs. The native checker uses the source-pinned upstream target and an independent revm replay. Run pnp check on the corresponding record, then pnp preflight against the exact PR head for production verification.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xdb49ECc12789b5FE6D796FfE8375ebbA8BaBC39d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the five-residue coefficient packing and the two-channel product, implemented it in Yul, and reproduced the results against the pinned implementation and an independent finite-field model."
+  },
+  "limitations": "Current gas is measured on public and independently generated vectors. The local component checks and measurements do not establish that the pinned full EVM equivalence checker accepts the artifact. The target compares success flags and output bytes, excluding revert payloads and failure-path gas."
+}
