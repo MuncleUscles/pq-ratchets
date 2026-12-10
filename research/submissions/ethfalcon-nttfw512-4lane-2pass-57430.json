@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttfw512-evm: 57,430 gas via 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR, 48-gas OR-SHR packer, and 5-SWAP L8+L9 kernel",
+  "claim": "Degree-512 packed ETHFALCON forward NTT kernel (ethfalcon-nttfw512-evm, nttFw(uint256[32]), selector 0xdf496439, q = 12289) executes in 57,430 worst-case Prague EVM execution gas with 2,145 bytes of MIT-licensed Yul runtime bytecode (<= 2,145-byte cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 7,134 gas (-11.05%, clearing the 5,550-gas min_step_delta by 1,584 gas) below the live 64,564-gas incumbent (PR #259), 12,843 gas (-18.28%) below PR #229 (70,273 gas), and 497,791 gas (-89.66%, 9.67x speedup) below the 555,221-gas baseline.",
+  "novelty": "Introduces six compounding architectural breakthroughs beyond PR #259 (64,564 gas): (1) 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR across L1..L7 with jointly scaled (S12, S34S, L567_OPT) satisfying S_tot[q] * 2^192 == 1 (mod 12289) and span < 2^63.90, eliminating the entire Pass-2 128-word memory round-trip and slashing peak memory from 0x2560 to 0x1620 (592 mem gas); (2) 48-gas reversed-lane OR-SHR packer (x1 = x | (x >> 80); x2 = x1 | (x1 >> 160); W = x2 & M16_4, 12 gas/element, 0 MULs, 0 SWAPs, saving 1,536 gas vs 60-gas packing); (3) 5-MUL all-positive Karatsuba L1+L2 and zero-NOT sign-absorbed 6-MUL radix-4 L3+L4 with zero-SWAP1 loop exits; (4) single block-root SDIV(171 << 42, c7_0) * Q_4 bias per Pass-2 block plus stack-pinned c7_0 and commutative negated-c56_5 L5+L6 (-464+ gas); (5) global 5-SWAP L8+L9 prefix-mask kernel on all 128 quads exploiting a8_even == +1479 * a8_odd (mod Q) with dual-Q placement and ADDMOD to eliminate every SWAP1 before MOD; and (6) zero-padded double PC alignment hitting both 0x1c0 and 0x5c7 = 1479 via 2-gas PC.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/259",
+      "relationship": "Live credited incumbent for ethfalcon-nttfw512-evm at 64,564 gas (3-pass 4-lane T = 2^64 nilpotent SWAR with 60-gas packer and reversed-lane Prefix-Mask L8+L9). This 2-pass (4+5) 4-lane design with 48-gas OR-SHR packer, block-root SDIV bias, 5-SWAP L8+L9 kernel, and double PC alignment cuts 7,134 gas (-11.05%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/229",
+      "relationship": "Prior 70,273-gas credited milestone (2-lane SWAR with MULMOD-free Layer 9); beaten here by 12,843 gas (-18.28%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/221",
+      "relationship": "Prior 76,209-gas credited milestone introducing 8-layer SWAR with MASK128 extraction for ethfalcon-nttfw512-evm; beaten here by 18,779 gas (-24.64%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttfw512-evm",
+      "relationship": "Pinned 555,221-gas ETHFALCON degree-512 packed forward NTT reference implementation (max_codesize 2,145 bytes)."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 forward NTT under the 2,145-byte cap via 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttfw512-evm",
+        "title": "Pinned ETHFALCON-512 packed forward NTT EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the degree-512, q = 12289 packed forward NTT ABI, 555,221-gas baseline, 5,550-gas min_step_delta, and 2,145-byte max_codesize cap.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/259",
+        "title": "ethfalcon-nttfw512-evm: 64,564 gas via 4-lane T = 2^64 nilpotent SWAR and reversed-lane Prefix-Mask L8/L9",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 64,564-gas 3-pass incumbent beaten by 7,134 gas (-11.05%) via 2-pass (4+5) 4-lane SWAR, 48-gas OR-SHR packer, block-root SDIV bias, and 5-SWAP L8+L9 kernel.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets open and merged PRs on research (incumbent PR #259 at 64,564 gas); zero open PRs target ethfalcon-nttfw512-evm or implement 2-pass (4+5) 4-lane T = 2^64 SWAR with 48-gas OR-SHR packing and 5-SWAP L8+L9 extraction."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttfw512-4lane-2pass-57430.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-nttfw512-4lane-2pass-57430.json with the pinned evm-equivalence-v1 checker (protocol b00539ab) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 2,145-byte runtime, symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 57,430 worst-case gas.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR ETHFALCON-512 forward NTT with 48-gas reversed-lane OR-SHR packing, 5-MUL Karatsuba L1+L2, zero-NOT sign-absorbed 6-MUL L3+L4, block-root SDIV bias, global 5-SWAP dual-Q ADDMOD L8+L9 prefix-mask kernel, double PC alignment (0x1c0 and 0x5c7 = 1479), and MIT-licensed Yul generator achieving 57,430 worst-case Prague gas in 2,145 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone degree-512, q = 12289 packed forward NTT frame (selector 0xdf496439) under the pinned Prague evm-equivalence-v1 frame gas metric and 2,145-byte max_codesize cap. Deployment cost, transaction calldata gas, inverse NTT, and full Falcon signature verification are out of scope."
+}
