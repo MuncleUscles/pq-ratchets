@@ -15,6 +15,23 @@
       "title": "ETHDILITHIUM forward NTT in 69,006 gas via stack-preloaded 15-root frames, continuation-threaded Pass 2, and backwards-searched DAG schedule",
       "status": "credited",
       "points": "150",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "475",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "475",
+        "problem": "pq-ratchets",
+        "returned_points": "95",
+        "total_award_budgets": "54580",
+        "total_awarded": "54580",
+        "total_impact_points": "0",
+        "total_initial_points": "54580",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "10895",
+        "transferable": false
+      },
       "awardBudget": "150",
       "initialPaid": "120",
       "impactReserve": "30",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-242-144ac7beade3-4ee1769975c0.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48439365223",
-      "updatedAt": "2026-12-10T00:35:38.163Z",
+      "updatedAt": "2026-12-10T00:35:43.613Z",
       "commentId": 7570442764,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-241-8612c0c0e8da-dd15cac5e400",
