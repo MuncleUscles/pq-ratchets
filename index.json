@@ -15,6 +15,23 @@
       "title": "ETHDILITHIUM forward NTT in 51,377 gas via 2-lane 128-bit lazy SWAR butterflies",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "2930",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "30",
+        "points": "2930",
+        "problem": "pq-ratchets",
+        "returned_points": "580",
+        "total_award_budgets": "61555",
+        "total_awarded": "61555",
+        "total_impact_points": "0",
+        "total_initial_points": "61555",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12290",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-283-df87635d275b-8f6080777539.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48589019391",
-      "updatedAt": "2026-12-10T16:44:47.351Z",
+      "updatedAt": "2026-12-10T16:44:53.113Z",
       "commentId": 7592284790,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-284-12953638cba0-03cc3d4053d6",
