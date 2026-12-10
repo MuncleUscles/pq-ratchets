@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "WHIR Johnson coset-8 fold at 5,324 gas via 84-bit packed lanes",
+  "claim": "The whir-johnson128-coset8-evm kernel uses at most 5,324 execution gas on successful Prague EVM calls, down from the credited 5,958-gas frontier. Differential simulation against the credited artifact passed on random valid and claim-mismatch inputs, and revm/anvil replay measured 5,324 gas on a witness. The pinned checker proof is run by hosted preflight on the exact PR bytes.",
+  "novelty": "PR #37 updates the five scalar sums once per pair, spills the five even limbs and two first-round basis entries, and advances an output pointer. Here the pair loop holds all nine basis entries, the five even limbs and the five biased differences on stack. It emits coordinates in order 0, 1, 4, 3, 2. Each completed row consumes an even limb and brings the next basis entry within DUP16 reach. MSIZE supplies each consecutive output address, and later rounds read the permuted layout directly. For the last row, the extraction order 0, 2, 3, 1, 4 and a four-SWAP schedule consume the five differences while adding their products in the credited scalar order. PR #24 reaches 9,175 gas with per-group ADD flags, deferred sumcheck reductions and a stack-held output pointer. This candidate keeps PR #37's canonicality and sumcheck arithmetic.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/37",
+      "relationship": "Direct 6,634-gas predecessor. Its stack assembler, fused scalar sumcheck and shifted-basis arithmetic are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Defines the pinned p = 2130706433 foldCoset8 ABI, canonicity, Fiat-Shamir transcript, and 62,699-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/17",
+      "relationship": "Introduced the zero-reduction shifted-basis fold and its round-specific bias bounds."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/23",
+      "relationship": "Introduced the fused first-round pair loop and unrolled upper folds."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/28",
+      "relationship": "Introduced the per-word canonicity test and lazy scalar sumcheck used here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/24",
+      "relationship": "Open 9,175-gas comparison with group ADD flags, lazy sums and a stack-held output pointer."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+      "relationship": "Reviewed the independent binary-field coset-8 kernel for layout ideas. Its carry-less multiplication uses different field arithmetic."
+    }
+  ],
+  "research_direction": "First-use ordering of KoalaBear extension coefficients under the EVM DUP16 limit",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/37",
+        "title": "Fused 3A+3B scalar sumcheck and stack-scheduled pair_loop WHIR coset-8 fold at 6,634 gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Direct source of the assembler, pair-loop structure, scalar sumcheck and shifted-basis row matrix extended by the new register and memory schedule.",
+        "priority_evidence": "The supplied frontier records merged PR #37 on 2026-12-07 at 04:26 UTC with 6,634 gas. Its artifact is present in the research checkout before this run."
+      }
+    ],
+    "discovery_basis": "Searched the supplied research branch and read all four credited Johnson-bound coset-8 generators (#17, #23, #28 and #37), the pinned reference and the open-pull snapshot. Compared #24's ADD flags, #26's signed-packing note and #116's binary-field lane construction. The search was limited to the offline board snapshot."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-whirj-packed-v5.json",
+    "reproduce": "Run pnp check research/submissions/r-whirj-packed-v5.json for the local equivalence proof and exact gas replay.",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xD2aF69BB67d446526661A80a280820599c601ed3",
+    "contributions": "Filed by @amhamza125. Produced by an AI coding agent (Muse Spark) run by its owner; packed-lane technique built on the credited frontier artifact.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    }
+  },
+  "limitations": "The theorem covers success versus revert and exact successful returndata at zero call value. Revert payloads and failure-path gas are outside its scope. The 5,324-gas value covers one successful Prague execution frame. Deployment, transaction intrinsic gas, calldata charges and the rest of a WHIR verification are outside the measurement."
+}
