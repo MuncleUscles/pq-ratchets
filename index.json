@@ -15,6 +15,23 @@
       "title": "ETHFALCON-512 fused core at 361,748 gas: reduction-free lazy forward NTT and biased lazy inverse stages 1-6",
       "status": "credited",
       "points": "650",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "2455",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "30",
+        "points": "2455",
+        "problem": "pq-ratchets",
+        "returned_points": "485",
+        "total_award_budgets": "60755",
+        "total_awarded": "60755",
+        "total_impact_points": "0",
+        "total_initial_points": "60755",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "12130",
+        "transferable": false
+      },
       "awardBudget": "650",
       "initialPaid": "520",
       "impactReserve": "130",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-239-5fc8f64e7cbb-1e9154fa2ff9.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48571237758",
-      "updatedAt": "2026-12-10T15:12:58.717Z",
+      "updatedAt": "2026-12-10T15:13:04.624Z",
       "commentId": 7589749082,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-282-9f93f15378cc-3fd6b24515af",
