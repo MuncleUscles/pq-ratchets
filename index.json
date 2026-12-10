@@ -15,6 +15,23 @@
       "title": "ETHDILITHIUM inverse NTT in 75,298 gas via shared radix-8 tail, preloaded root frames, backwards-searched scaled join, and SWAP16 XOR packing ring",
       "status": "credited",
       "points": "225",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "1175",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "1175",
+        "problem": "pq-ratchets",
+        "returned_points": "235",
+        "total_award_budgets": "55280",
+        "total_awarded": "55280",
+        "total_impact_points": "0",
+        "total_initial_points": "55280",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "11035",
+        "transferable": false
+      },
       "awardBudget": "225",
       "initialPaid": "180",
       "impactReserve": "45",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-245-6f764a7bd057-fa6ea0b28edc.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48449156601",
-      "updatedAt": "2026-12-10T01:42:37.784Z",
+      "updatedAt": "2026-12-10T01:42:43.187Z",
       "commentId": 7571778338,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-244-658784fda6f2-9cd7711bc5b2",
