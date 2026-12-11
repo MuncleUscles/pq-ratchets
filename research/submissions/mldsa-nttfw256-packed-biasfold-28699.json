@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,699 gas via folded output-assembly biases",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (live frontier) to 28,699 (-675 gas, clearing the 490-gas minimum step by 185 gas) at 24,559 runtime bytes. The 192 scalar bias additions in the 64 in-word output assemblies are folded into one packed bias constant per assembled word, and the packed mask constant is parked in a dead memory slot to stay under the 24,576-byte cap.",
+  "novelty": "In each output-word assembly the frontier adds three scalar biases (q, 2q, 2q) to individual lanes before shifting them into place (192 PUSH3+ADD pairs). This rung deletes those additions, changes the three assembly ORs to ADDs, and adds a single folded constant K = 3q<<192 | q<<128 | 2q<<64 per word, which is exactly the shifted sum of the removed biases; lane components stay within their 64-bit lanes so OR-assembly equals shifted-sum assembly. Net saving 768 gas, minus 93 gas to park the packed mask constant in dead slot 0xe0 (replacing the last 28 PUSH28 masks with MLOADs) so the runtime stays at 24,559 bytes under the EIP-170 cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttfw256-dag-handoff-29374.json",
+      "relationship": "Live credited frontier for mldsa-nttfw256-packed-evm at 29,374 gas (backwards DAG scheduling, on-stack hand-off, MSIZE synthesis). This rung extends that artifact's output assembly with folded biases, cutting a further 675 gas."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Folded packed-bias output assembly for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttfw256-dag-handoff-29374.json",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct live frontier extended here; its dataflow, scheduling and guard are preserved, only the output-assembly bias additions are folded.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      }
+    ],
+    "discovery_basis": "Checked merged rungs on research (live frontier 29,374 gas) and open PRs against research on 2026-12-11; the lowest open claims (~28,798) had failed or no hosted preflight. No credited or preflight-passing submission uses folded output-assembly biases."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-packed-biasfold-28699.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-packed-biasfold-28699.json rebuilds the exact 24,559-byte runtime from the verbatim Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local differential testing vs the frontier artifact: 448 cases (zero, all-q-1, random/edge valid, invalid lanes, short/extra calldata, wrong selector, nonzero value), 0 mismatches; gas by exact opcode accounting (28,493 static + 206 memory expansion).",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3e21156402992b47dbc1301d77585db449d9b457",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Designed the folded packed-bias output assembly (192 scalar bias additions replaced by 64 folded constants, OR-to-ADD assembly) and the dead-slot mask parking that keeps the runtime under the EIP-170 cap; verified by differential testing against the frontier artifact."
+  },
+  "limitations": "Equivalence covers success flag and return payload as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. Runtime is 24,559 bytes, 17 bytes under the EIP-170 cap, and remains above the 6,000-gas hard bound."
+}
