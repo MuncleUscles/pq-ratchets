@@ -15,6 +15,23 @@
       "title": "Compact ETHDILITHIUM inverse NTT in 35,999 gas with a reduction-free seven-layer core",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "5525",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "5525",
+        "problem": "pq-ratchets",
+        "returned_points": "1105",
+        "total_award_budgets": "66830",
+        "total_awarded": "66830",
+        "total_impact_points": "0",
+        "total_initial_points": "66830",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "13345",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-311-bac31e49299d-35d459904eef.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48711068204",
-      "updatedAt": "2026-12-11T04:19:42.307Z",
+      "updatedAt": "2026-12-11T04:19:46.957Z",
       "commentId": 7609505140,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-310-36733bc7a77c-5a0ffa64d9dc",
