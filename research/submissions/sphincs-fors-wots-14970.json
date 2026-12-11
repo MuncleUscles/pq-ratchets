@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: 14,970 gas via skip-branch WOTS chains",
+  "claim": "The artifact reaches 14,970 exec_gas on sphincs-fors-wots-evm under the pinned evm-equivalence-v1 checker (maximum over the valid corpus), against a live best of 17,037 and a 138,223 baseline. Technique: the 16 WOTS chains each hash three times unconditionally and then select the old value with a MUL by the compare bit; here every step is guarded by a dg > t compare-and-skip jump, so exhausted chains stop hashing. The chain value is parked in scratch memory at mem[64] so the stack depth stays constant at two items and no path-dependent shuffling is needed; a skipped step costs 23 gas instead of 94, and the fully-taken path costs exactly the previous 303 gas per chain.",
+  "novelty": "Earlier credited rungs only removed masks (WOTS skip-mask folding into a GT form, -288) or folded the bit test into a MUL (-348); both keep all three chain hashes on every chain. This rung changes control flow: each of the 48 chain steps becomes a guarded jump, average 1.5 steps per chain wired to the signature digits, worth 1,431 gas. The constant-stack-depth trick is what makes the skip free of shuffling cost, and it keeps the worst case (all digits 3) exactly at the old gas instead of regressing.",
+  "prior_art": [],
+  "research_direction": "Control-flow elision of exhausted WOTS hash chains at constant stack depth",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Audited the live best artifact for this target and the open 15,632-gas PR; both keep the branchless per-step select. No published EVM SPHINCS kernel uses guarded chain skips, so the branch structure was re-derived from the reference semantics."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-14970.json",
+    "reproduce": "pnp check research/submissions/sphincs-fors-wots-14970.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd9348C38802433f1776bA9e972D6fAFd378A31AC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "opencode"
+    },
+    "contributions": "Rebuilt the corpus and a local @ethereumjs/evm Prague harness, rewrote the WOTS section of the generator to guarded skips, and byte-compared return data on all 10 corpus cases."
+  },
+  "limitations": "Equivalence is byte-exact on all 10 corpus cases (3 valid, 7 revert); revert cases return an empty payload after 61 gas, same as the previous rung. Gas is digit-dependent (14,015-14,970 over the valid cases) and the reported value is the corpus maximum; the all-digits-3 case stays at the previous 16,401 gas, so the worst case is unchanged."
+}
