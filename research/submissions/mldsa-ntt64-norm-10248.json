@@ -18,8 +18,11 @@
       {
         "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/252",
         "title": "mldsa-ntt64-norm-evm 12,560 gas",
-        "authors": [],
-        "relationship": "Direct frontier source extended by this candidate."
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct frontier source extended by this candidate.",
+        "priority_evidence": "Credited frontier rung merged as PR #252 on branch research before this contribution."
       }
     ],
     "discovery_basis": "Inspected frontier artifact and reference, differential-tested candidate against frontier bytecode (300 random canonical, 100 constructed-valid, mutated, boundary and malformed cases, all matching success flag and returndata), local Prague EVM interpreter reproduces frontier 12,560 and candidate 10,248 gas. Pinned checker proof is via hosted preflight."
