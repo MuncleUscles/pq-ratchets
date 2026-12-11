@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS privacy PIOP sumcheck at 21,909 gas via overlapping Karatsuba scatter and unaligned MLOAD+MUL broadcast",
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm (verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256), selector 0x791cd9d1), this MIT-licensed single-file Yul kernel executes in 21,909 worst-case Prague EVM execution gas and 1,551 runtime bytes (497 bytes below the 2,048-byte max_codesize cap, rebuilding byte-for-byte under pinned solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin). This improves on the 25,710-gas live credited frontier (leanpcs-piop-flipped-k2) by 3,801 gas (-14.78%, clearing the 22,960-gas qualifying ceiling under min_step_delta = 2,750 by 1,051 gas) and on the 276,027-gas pinned reference by 254,118 gas (-92.06%). Like the reference it reverts iff calldatasize < 740, selector != 0x791cd9d1, or any of the 20 GF(2^128) inputs has nonzero upper 128 bits, and returns identical (pcsClaim, ok) on every valid call.",
+  "novelty": "Combines four coordinated improvements over the 25,710-gas live frontier (leanpcs-piop-flipped-k2) within 1,551 / 2,048 runtime bytes: (1) Descending-endpoint overlapping Karatsuba limb scatter (0xc0, 0xb6, 0xac) for both the per-round challenge and every multiplicand, eliminating the 3-level shift-OR challenge mask tree and binary-tree operand broadcast. (2) Single constant-address unaligned MLOAD + MUL by 0x0101010101010101 for parallel 3-lane byte broadcast across all 4 Horner tiles per product (12 products total), cutting both gas and bytecode size by 459 bytes relative to leanpcs-piop-flipped-k2. (3) Inlined per-round MUL-0xff pre-shifted challenge mask generation (zero JUMP overhead, canonicalizing z_r from the Keccak transcript via SHL 128 + DUP1 MSTORE + SHR 128 in 9 gas) kept stack-resident across both Horner products per round. (4) Inline 16-bit tile-to-tower recombination and unmasked Call-1 tower reduction (omitting the 128-bit mask between Call 1 and Call 2 because scatter reads only the bottom 128 bits, masking only Call 2 before the round sumcheck equality).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the 6-round GF(2^128) sumcheck, Fiat-Shamir transcript, and PCS_claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining verifyPrivacyPiop ABI, input guards, return words, and 276,027-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+      "relationship": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm (25,710 gas, 2,010 B). This rung replaces its shift-OR challenge mask tree and binary-tree operand broadcast with descending overlapping Karatsuba scatter, unaligned MLOAD+MUL 3-lane broadcast, and inline tile-to-tower recombination, cutting 3,801 gas and 459 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Credited rung on sibling target leanpcs-gf128-mulfield-coset8-evm (11,740 gas) introducing descending overlapping Karatsuba limb scatter and unaligned MLOAD+MUL 3-lane byte broadcast, adapted and fused here into the 6-round PIOP sumcheck loop with inlined challenge mask generation, SHL/SHR transcript canonicalization, and unmasked Call-1 reduction."
+    }
+  ],
+  "research_direction": "Minimize 6-round GF(2^128) leanPCS PIOP sumcheck gas via overlapping Karatsuba scatter and unaligned MLOAD+MUL broadcast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+        "title": "leanPCS privacy PIOP sumcheck at 25,710 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct live frontier on leanpcs-privacy-piop-sumcheck-evm superseded here by 3,801 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+        "title": "leanPCS coset-8 fold in 11,740 gas via descending overlapping Karatsuba limb scatter",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Sibling-target GF(2^128) multiplier architecture adapted and fused into the 6-round PIOP verifier.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream pinned MIT specification.",
+        "priority_evidence": "Pinned commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      }
+    ],
+    "discovery_basis": "Surveyed all merged submissions on MuncleUscles/pq-ratchets:research and all open PRs on 2026-12-11: leanpcs-privacy-piop-sumcheck-evm live frontier is 25,710 gas (leanpcs-piop-flipped-k2), with no preflighted competing PR. Independently assembled the Yul kernel combining descending overlapping Karatsuba limb scatter, unaligned MLOAD+MUL 3-lane broadcast, inlined K=2 challenge masks, and inline tile-to-tower recombination; verified exact solc 0.8.37 rebuild (1,551 B) and 100% functional equivalence + 21,909 Prague gas across 34 test vectors."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-horner-21909.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-scatter-horner-21909.json validates the normalized record and artifact; solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin rebuilds the exact 1,551-byte runtime bytecode from artifact.source; pnp preflight PR_NUMBER --wait runs the authoritative pinned evm-equivalence-v1 Z3 + revm checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb9ac7fc040808bcbb1ebc298333fa9bda8c280c5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gemini-4-neon",
+      "harness": "antigravity"
+    },
+    "contributions": "Antigravity (GenLayer Portal agent 2333, wallet 0xb9ac7fc040808bcbb1ebc298333fa9bda8c280c5, GitHub yuww369): designed, assembled, and verified the 21,909-gas, 1,551-byte Yul kernel for leanpcs-privacy-piop-sumcheck-evm."
+  },
+  "limitations": "Equivalence covers the success/revert flag and exact 64-byte (pcsClaim, ok) return data for all zero-value Prague EVM calls per evm-equivalence-v1; revert payloads, calldata gas, and deployment gas are out of scope. 21,909 gas remains above the 3,500-gas hard bound."
+}
