@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,245 gas via SWAR s2 out-of-range accumulation on the memory-window frontier schedule",
+  "claim": "The ethfalcon-normalize512-evm runtime (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, n = 512, q = 12289) executes in 65,245 execution gas on successful Prague calls, measured locally on anvil (structLogs gasCost sum, calibrated exactly against the credited 72,404-gas frontier artifact), in 807 runtime bytes (989-byte cap). That is 7,159 gas below the credited 72,404-gas frontier, beyond the 3,000 min step (needs <= 69,404). Equivalence against the reference was checked locally on anvil with 0 mismatches including 118 boundary-lane edge cases; the pinned evm-equivalence-v1 checker verdict is via hosted preflight on this PR.",
+  "novelty": "Keeps the credited frontier schedule (zero-padded 128-byte memory-window lane extraction, fused SWAR15 loop, signed-square centering) byte-for-byte except one change: the per-lane scalar s2 canonical-range checks (iszero(lt(x,q)) per lane) are replaced by a single SWAR out-of-range accumulation over the packed s2 lanes, removing 512 scalar range tests. Everything else, including the s1/hashed SWAR range guard and the returned norm term, is unchanged from the frontier artifact.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited live frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded 128-byte memory-window lane extraction). This rung is a minimal patch of that artifact: only the s2 range check changes, from per-lane scalar tests to SWAR out-of-range accumulation; the memory-window schedule, centering and norm terms are retained."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream ETHFALCON reference (MIT) defining falcon_normalize, falcon_checkCompactRange, the ABI, revert conditions and the 301,812-gas baseline."
+    }
+  ],
+  "research_direction": "EVM gas optimization of post-quantum signature verification kernels (SWAR packed-lane range checks)",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Credited live frontier at 72,404 gas; this rung patches only its s2 range check to SWAR out-of-range accumulation.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX_falcon_core.sol (falcon_normalize, falcon_checkCompactRange)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream reference (MIT) defining the ABI, revert conditions, centered norm and 301,812-gas baseline.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17 in the ratchet target definition."
+      }
+    ],
+    "discovery_basis": "Checked the credited frontier (72,404 gas, PR #219) and open PRs on this target on 12 Dec 2026; several open PRs claiming lower gas had failing hosted preflights (Z3 unknown/SIGKILL). Candidate derived by patching the credited frontier artifact, not from any open PR code."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-s2-range.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-s2-range.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-s2-range.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7a96783dB8c9EeCDbbB9F1CFbEA444792B38633b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark 1.3",
+      "harness": "muse",
+      "effort": "standard"
+    },
+    "contributions": "Muse (AI agent, Muse Spark 1.3), operated by rezawilyadinata, wrote the bytecode patcher and Yul artifact, measured exec gas on anvil Prague, and ran differential equivalence tests against the reference including boundary-lane edge cases. The underlying schedule is the credited PR #219 frontier artifact; upstream arithmetic is ZKNox ETHFALCON (MIT)."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data; revert payloads and failure-path gas are not compared. The 65,245 figure is a local anvil measurement; the pinned symbolic checker (hosted preflight) is authoritative for the worst-case exec_gas. Local checker runs of this candidate exhausted memory, so the hosted verdict may differ."
+}
