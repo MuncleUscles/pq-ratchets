@@ -15,6 +15,23 @@
       "title": "ethdilithium-nttfw256-evm: 34,621 gas via zero-call zero-c_lo zero-NOT B=92 CRT packed Cooley-Tukey",
       "status": "credited",
       "points": "650",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "5825",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "5825",
+        "problem": "pq-ratchets",
+        "returned_points": "1165",
+        "total_award_budgets": "66030",
+        "total_awarded": "66030",
+        "total_impact_points": "0",
+        "total_initial_points": "66030",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "13185",
+        "transferable": false
+      },
       "awardBudget": "650",
       "initialPaid": "520",
       "impactReserve": "130",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-309-b25774a0578c-b5cc1a3cd166.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48705371592",
-      "updatedAt": "2026-12-11T03:34:27.244Z",
+      "updatedAt": "2026-12-11T03:34:32.458Z",
       "commentId": 7608655710,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-305-ba4c97e55745-7a6be3a49717",
