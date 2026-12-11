@@ -15,6 +15,23 @@
       "title": "ML-DSA packed inverse NTT at 33,524 gas via single-inner ADDMOD elimination and MSIZE reorder",
       "status": "credited",
       "points": "150",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "150",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "150",
+        "problem": "pq-ratchets",
+        "returned_points": "30",
+        "total_award_budgets": "67355",
+        "total_awarded": "67355",
+        "total_impact_points": "0",
+        "total_initial_points": "67355",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "13450",
+        "transferable": false
+      },
       "awardBudget": "150",
       "initialPaid": "120",
       "impactReserve": "30",
@@ -35,9 +52,9 @@
       ],
       "report": "reports/pr-319-f5560f761c27-f205732f9264.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48767133182",
-      "updatedAt": "2026-12-11T11:17:06.430Z",
+      "updatedAt": "2026-12-11T11:17:12.684Z",
       "commentId": 7618081376,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-320-ea87ae123aa5-9c059d2aa4d9",
