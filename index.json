@@ -15,6 +15,23 @@
       "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "6225",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "6225",
+        "problem": "pq-ratchets",
+        "returned_points": "1245",
+        "total_award_budgets": "68055",
+        "total_awarded": "68055",
+        "total_impact_points": "0",
+        "total_initial_points": "68055",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "13590",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -35,9 +52,9 @@
       ],
       "report": "reports/pr-325-15ee59ad0769-efb366c6520c.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48825986336",
-      "updatedAt": "2026-12-11T16:44:32.524Z",
+      "updatedAt": "2026-12-11T16:44:38.049Z",
       "commentId": 7627285232,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-324-0d0f45aa5edf-633effef0ba6",
