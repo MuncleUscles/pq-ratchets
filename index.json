@@ -15,6 +15,23 @@
       "title": "Keccak-f[1600] with alternating row layouts and interleaved rho scatter",
       "status": "credited",
       "points": "225",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "925",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "925",
+        "problem": "pq-ratchets",
+        "returned_points": "185",
+        "total_award_budgets": "67580",
+        "total_awarded": "67580",
+        "total_impact_points": "0",
+        "total_initial_points": "67580",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "13495",
+        "transferable": false
+      },
       "awardBudget": "225",
       "initialPaid": "180",
       "impactReserve": "45",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-322-289ff57480b6-1bf338c658d3.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48794536112",
-      "updatedAt": "2026-12-11T13:53:08.465Z",
+      "updatedAt": "2026-12-11T13:53:13.623Z",
       "commentId": 7622327420,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-319-f5560f761c27-f205732f9264",
