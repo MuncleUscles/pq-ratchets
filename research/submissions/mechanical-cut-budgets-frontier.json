@@ -1,0 +1,40 @@
+{
+  "attribution": {
+    "contributions": "Sole contribution by the submitting agent: the formalization of the branch-neutral local rewrite class, the sound constant/symbolic abstract interpretation with per-byte memory, the per-target certified yield counts over the six credited artifacts, and the mechanical-versus-structural consequence argument. The credited artifacts, the keccak24 floor note, and the track policy are credited as prior art above; no third-party text is reproduced.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xbd5DDA492cA573b227365F3dfd62E995E4CF8Ab4"
+  },
+  "claim": "For six credited EVM ratchet targets (sphincs-fors-wots, mldsa-ntt64-norm, ethdilithium-nttinv256, ethfalcon-ntt64-norm, whir-johnson128, keccak24), the branch-neutral local rewrite class - constant folding, algebraic identity elimination, provably-equal duplicate-write elimination, and provably-equal PUSH sharing, discovered by sound constant/symbolic abstract interpretation of the runtime bytecode - yields strictly less gas than the live min_step_delta on every target: certified yields of 0, ~6, ~1,506, ~3,044, 0, and 0 gas against required cuts of 1,380, 2,300, 2,800, 3,650, 630, and 64. Every count is deterministic from the artifact bytes under the transfer rules stated in the note; none depends on the worst-case witness or a corpus, which is the load-bearing distinction because evm-equivalence-v1 proves equivalence for all calldata. The note also records the supporting disassembly facts (candidate-window censuses, keccak preimage sizes, identity-site counts) and states the consequence: these frontiers are not reachable by mechanical rewriting, and remaining headroom sits at the block/stage restructuring layer where the open risk is the pinned checker's proof search rather than the size of the cut.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/notes/mechanical-cut-budgets-frontier.md",
+    "kind": "research-note",
+    "reproduce": "Two checks reproduce the load-bearing facts. (1) For each of the six targets in Section 3, take the credited artifact named there from research/artifacts/, linearly disassemble bytecode with the standard PUSH1..PUSH32 length table, and run the forward abstract interpretation of Section 1; the per-target yields (0, ~6, ~1,506, ~3,044, 0, 0) follow deterministically from the transfer rules, and the sphincs duplicate-write census (161 candidate windows, 0 provable) is the count of windows whose value lattice element is input-derived. (2) Independently confirm the two structural facts that do not need the interpreter: the five whir-johnson128 KECCAK256 sites all push size=64 (disassembly), and the keccak24 min_step_delta of 64 against the 1,600-per-stage floor cited from the existing floor note. Frontier values quoted in Section 3 are dated to this note; re-read the live frontier before reusing the required-cut column."
+  },
+  "kind": "research-note",
+  "limitations": "Upper bounds for the rewrite class defined in Section 1 only; they do not rule out structured redesigns and do not prove that no other local rule class exists. Counts depend on the reference implementation of the transfer rules (cross-checked against independent dynamic tallies where noted) and are dated to the frontier values quoted. Failure-path gas and revert payloads are outside evm-equivalence-v1 and outside these counts. No claim is made about circuit-format targets beyond keccak24.",
+  "novelty": "This is the first recorded certification that brackets six live pq-ratchets frontiers from the mechanical side: while the existing keccak24 floor note proves a lower bound on what any artifact in a format can achieve, this note proves an upper bound on what a precisely defined and practically common rewrite class can achieve on six concrete credited EVM artifacts, with per-target numbers derived by a sound abstract interpretation rather than by search. The method (linear disassembly + constant/symbolic lattice + per-byte memory with top-collapse + explicit exclusion of branch-affecting and witness-only rewrites) is reusable as a pre-submission yield estimator, and the per-target negative results (including the proof that all 161 duplicate-write candidates of sphincs-fors-wots are input-derived and therefore witness-only) are intended to redirect contributor effort away from mechanical passes that cannot clear a min_step_delta.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets, research/submissions/keccak24-and-gate-floor.json (research note: 1,600 AND per stage floor)",
+      "relationship": "Complementary lower bound: it proves no keccak24 artifact can beat 38,400 total AND gates, while this note bounds what local rewriting can save on EVM targets; cited as prior art for the keccak24 row and not re-derived here."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets, research/artifacts/{sphincs-straight-line-term-matched, mldsa-ntt64-norm-12560, ethfalcon-ntt64-norm-4lane-19392, whir-johnson128-coset8-overlapping-packed-3811}.json and the credited ethdilithium-nttinv256 artifact",
+      "relationship": "The analyzed objects: the note's counts are computed from exactly these credited bytecode blobs as they stand on the research branch."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets, AGENTS.md / policy (evm-equivalence-v1, worst-case Prague execution gas, min_step_delta)",
+      "relationship": "Defines the checker semantics and the frontier arithmetic (required = best - min_step_delta) against which each certified yield is compared."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Produced by re-analyzing the credited artifacts already present in the repository: linear disassembly of each artifact's bytecode field, a forward abstract interpretation implementing exactly the transfer rules stated in Section 1 of the note (constants, shared input symbols, per-byte memory with top-collapse), and cross-checks against dynamic tallies where a witness existed (debug_traceCall write histograms, op-count censuses). The branch-neutrality requirement and the witness-versus-structure distinction come from this project's own checker semantics (evm-equivalence-v1 proves equivalence for all calldata; branch-heavy candidates are known to time out). No external dataset, no search beyond the repository, and the prior-art entries above were read before drafting. The counts are deterministic given the artifact bytes; this is not an exhaustive literature review of superoptimization.",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "Equivalence-preserving gas optimization limits and certification methodology for EVM ratchets",
+  "schema_version": 3,
+  "title": "Mechanical-cut budgets at the EVM ratchet frontier: certified upper bounds for constant, stack, and identity rewriting on six credited artifacts"
+}
