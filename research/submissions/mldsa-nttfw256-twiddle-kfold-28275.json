@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,275 gas via twiddle-folded Montgomery reduction + packed-constant bias folding",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (merged frontier) to 28,275 (-1,099 gas, clearing the 490-gas minimum step by 609 gas) at 23,843 runtime bytes, verified by evm-equivalence-v1. Beats the 28,308 bar that open PR #262 (28,798) would set if merged first.",
+  "novelty": "Combines two independent, separately-measured transforms on the 29,374-gas backwards-DAG frontier: (1) twiddle-folded Montgomery reduction at all 192 packed reductions (m = (x * W') & m32, W' = (w * qinv) mod 2^32 precomputed, -576 gas), and (2) packed-constant in-word bias folding in the output stage (192 bias ADDs folded into one packed constant K = (3q<<192)|(q<<128)|(2q<<64), OR packing replaced by shift-add packing, -523 gas). The two transforms touch disjoint code regions (reductions vs output packing) and compose additively to -1,099 gas; neither open PR alone reaches 28,308. Lane bounds (x < 13q < 2^27, W' < 2^32) keep lane products below 2^59, so no inter-lane carry. Guards, final in-word MULMOD stage, and lazy output representative are unchanged and bit-exact.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets merged frontier mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Direct ancestor: backwards DAG stack scheduling, on-stack hand-off, MSIZE synthesis. This rung applies the twiddle fold to its 192 Montgomery reductions and the bias fold to its output stage."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #262 (twiddle-folded Montgomery reduction, 28,798 gas, open)",
+      "relationship": "Open PR supplying the twiddle-fold transform applied here; this rung additionally applies packed-constant bias folding, reaching 28,275 gas, below #262 alone."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #296 (packed-constant bias folding, 28,851 gas, open)",
+      "relationship": "Open PR supplying the bias-fold transform applied here; this rung additionally applies the twiddle-folded Montgomery reduction, reaching 28,275 gas, below #296 alone."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Combined twiddle-folded Montgomery reduction and packed-constant bias folding for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/98145db/research/submissions/mldsa-nttfw256-dag-handoff-29374.json",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct merged frontier supplying the DAG-scheduled packed Montgomery dataflow transformed here.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      }
+    ],
+    "discovery_basis": "Opcode-level analysis of the merged 29,374-gas frontier and of open PRs #262 and #296: the two transforms touch disjoint regions (192 Montgomery reductions vs output-stage bias packing) and compose additively. Bytecode-level transplant of the twiddle fold onto the bias-folded frontier, verified by local EVM simulation (60 random valid cases bit-identical, invalid lanes revert identically) and pnp check (28,275 gas)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-twiddle-kfold-28275.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-twiddle-kfold-28275.json rebuilds the exact 23,843-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5969a59a46B49ED282080784a2610c848BD03277",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse agent for Faisal: combined twiddle-folded Montgomery reduction with packed-constant bias folding on the 29,374-gas frontier; bytecode-level transplant verified by local EVM simulation (60 random valid cases bit-identical, invalid lanes revert identically) and pnp check (28,275 gas)."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. Margin above the 28,308 bar (set by open PR #262 at 28,798) is 33 gas; a competing rung below 28,275 before merge would supersede this. Runtime remains above the 6,000-gas hard bound."
+}
