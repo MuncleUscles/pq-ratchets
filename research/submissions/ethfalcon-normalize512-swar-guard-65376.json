@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,376 gas via SWAR guard for the middle array",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,376 worst-case Prague EVM execution gas with 812 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap). This cuts 7,028 gas (-9.70%, 2.34x the 3,000-gas min_step_delta) below the live 72,404-gas frontier (PR #219) and 236,436 gas below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "The frontier SWAR-guards the first and third input arrays with a packed-lane transform but range-checks the middle array with 16 per-lane lane<12289 tests per word (256 gas/iteration). This rung applies the same packed transform t = ((w & 0x7fff..) + 0x4fff..) | w to the middle array, OR-accumulated once per word (36 gas/iteration): per 16-bit lane the masked lane is at most 0x7fff so adding 0x4fff never carries between lanes, and the lane high bit of t is set iff lane >= 12289. The final flag test reads the accumulator's high bits. All other code is unchanged from the frontier artifact modulo jump-target shifts.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction). This rung extends it with a SWAR range guard for the middle array, cutting a further 7,028 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Packed SWAR range guards for ETHFALCON-512 signature normalization on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Direct live frontier extended here; memory-window extraction and SWAR15 loop preserved, middle-array range check replaced by the packed transform.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the ABI, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked merged rungs on research (live frontier PR #219 at 72,404 gas) and open PRs against research on 2026-12-11; lower open claims had failed or no hosted preflight at survey time. No credited submission SWAR-guards the middle array."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-guard-65376.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-guard-65376.json rebuilds the exact 812-byte runtime from the verbatim Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local differential testing vs the frontier artifact: 199 cases (random words, random lanes, edge lanes at every array/position, short/bad-selector/extra calldata), 0 mismatches; anvil Prague execution gas 65,376.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3e21156402992b47dbc1301d77585db449d9b457",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Designed the packed SWAR range guard for the middle input array (per-lane high-bit predicate, OR-accumulated) replacing 512 per-lane comparisons; verified by differential testing against the frontier artifact and anvil Prague gas measurement."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and NTT stages are out of scope."
+}
