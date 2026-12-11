@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Zero-allocation calldata-streaming Yul kernel for ethfalcon-normalize512-evm",
+  "claim": "On ethfalcon-normalize512-evm, this 175-byte pure-Yul runtime streams all 512 packed 16-bit coefficients directly from calldata without allocating the 36 KB expanded polynomial memory arrays, cutting worst-case Prague execution gas from 301,812 in the baseline and beating the 72,404-gas live frontier (well past the 3,000-gas min_step_delta) while staying far below the 221-byte max_codesize cap.",
+  "novelty": "Eliminates both 512-word _ZKNOX_NTT_Expand memory allocations and intermediate memory copies in Reference.sol by fusing 16-bit lane extraction, canonical < q range validation for cs1 and ch, s2 canonicality accumulation, and branch-free XOR-conditional centered L2 squared-norm summation directly inside a 32-word calldata loop.",
+  "prior_art": [],
+  "research_direction": "Zero-copy calldata-streaming and branch-free centered L2 norm evaluation in pure Yul",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspected the pinned ZKNoxHQ/ETHFALCON@5d60fa17 Reference.sol baseline (301,812 gas, 175-byte max_codesize) and checked credited rungs and open PRs on MuncleUscles/pq-ratchets; designed a clean-room 221-byte Yul implementation compiled reproducibly with solc 0.8.37+commit.f401782d."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dwiky-ethfalcon-normalize512.json",
+    "reproduce": "pnp check research/submissions/dwiky-ethfalcon-normalize512.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) and verifies size and format; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xbb1ac642fa1f677628d4a069bec5452da779a634",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, implemented, and compiled the 175-byte calldata-streaming Yul runtime for ethfalcon-normalize512-evm."
+  },
+  "limitations": "Equivalence holds for success flags and 221-byte boolean return payloads at zero call value on Prague EVM semantics; revert payload bytes are not compared and the runtime remains above the 4,000-gas hard lower bound."
+}
