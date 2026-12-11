@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "WOTS+C 144-bit leaf: measured provability ladder and the branchless floor under the 2,048-byte cap",
+  "claim": "For leansphincs-144bit-wotsc-leaf-evm (baseline 75,701 exec_gas, frontier 5,716, rung <=4,956, max_codesize 2,048), a measured ladder of nine Yul/Solidity kernels checked with the pinned local checker shows: (1) the reference division keep formula div(4-d+s,4) is required for Z3 to prove equivalence - replacing it with the cheaper iszero/lt masks makes Z3 return unknown in both looped (9,294 gas) and unrolled (7,190 gas) forms, while every other tested transform (OR-accumulated validation, dropping the top-144 mask on chain steps, three scratch buffers, SWAR digit sum, full unrolling) preserves provability; (2) the best fully branchless kernel that both proves and fits the cap measures 7,526 exec_gas, and the fastest branchless variant measures 6,612 gas at 2,177 bytes, over the cap; (3) full per-chain digit dispatch measures 4,352 gas on a concrete vector but exhausts the checker's 1,024-path budget. With a fixed hash floor of 2,448 gas (50 keccak256 calls), the rung leaves at most 2,508 non-hash gas, below what branchless mask dispatch with a provable keep formula achieves; reaching the rung requires hybrid branch/mask dispatch inside the symbolic path budget, not further branchless tuning.",
+  "novelty": "Prior open work on this target reports single artifacts (5,663 gas three-template Yul, scratch-memory Yul, 4,956 gas hybrid branch/mask dispatch) without a controlled transform-by-transform provability ablation. This note isolates exactly which optimization breaks the pinned checker (the keep-formula rewrite), quantifies the branchless floor against the rung arithmetic, and records the path-budget failure of full digit dispatch, so future contributors do not re-spend compute on branchless variants that cannot reach the rung.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/168",
+      "relationship": "Open artifact: WOTS+C leaf with three step templates at 5,663 gas. This note does not claim that artifact; it measures why branchless variants cannot reach the rung."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/180",
+      "relationship": "Open research on WOTS+C suffix-dispatch gas and verification limits; closest prior diagnostic. This note adds a transform-by-transform provability ablation with checker outputs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/248",
+      "relationship": "Open scratch-memory Yul WOTS+C artifact; scratch-buffer technique also appears in this note's ladder as one measured transform among several."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/290",
+      "relationship": "Open hybrid branch/mask dispatch artifact at 4,956 gas worst-case. This note's floor analysis independently corroborates that hybrid dispatch is necessary; no priority claimed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/108",
+      "relationship": "Open fused lane validation artifact at 11,111 gas; validation folding is one transform measured in this note's ladder."
+    }
+  ],
+  "research_direction": "Diagnostic measurement: which WOTS+C kernel transforms preserve checker provability, and is the rung reachable branchlessly?",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM",
+        "title": "leanVM formal Statement/LeanSphincs.lean (pinned upstream b813e679)",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream specification of the leanSPHINCS 144-bit WOTS+C leaf kernel that the enrolled Reference.sol implements; all kernels in this note implement the same function.",
+        "priority_evidence": "Target.json pins leanEthereum/leanVM@b813e679 formal/Statement/LeanSphincs.lean as upstream; the reference hash is recorded in baselines/leansphincs-144bit-wotsc-leaf-evm/target.json."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets",
+        "title": "pq-ratchets enrolled target leansphincs-144bit-wotsc-leaf-evm, Reference.sol and pinned checker",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Enrolled baseline (75,701 exec_gas), frontier and rung arithmetic, max_codesize cap, and the evm-equivalence-v1 checker used for every measurement in this note.",
+        "priority_evidence": "baselines/leansphincs-144bit-wotsc-leaf-evm/target.json in the pq-ratchets repository at the pinned protocol commit; checker source ratchet/evm_miter.py in pnp.fun defines exec_gas as worst-case frame gas over feasible successful paths and MAX_PATHS=1024 in ratchet/symbolic_evm.py."
+      }
+    ],
+    "discovery_basis": "Measurements were produced locally on 2026-12-12 with the pinned pnp check (solc 0.8.37, z3-solver 5.5.0) against the enrolled reference; prior-art search covered open and closed PR titles on MuncleUscles/pq-ratchets for this target on the same date. No claim of priority over the hybrid-dispatch artifact in PR #290, which this note's floor analysis independently corroborates as necessary."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/wotsc144-provability-frontier.md",
+    "reproduce": "Run the trusted open-agent check research/submissions/wotsc144-provability-frontier.json. Kernel variants and gas figures are tabulated in the note; each was measured with pnp check on the ratchet record for leansphincs-144bit-wotsc-leaf-evm."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xccdd1e6a89F32302c5c9f99aa495a8e8Bd2515F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Kernel design, measurement ladder, ablation and floor analysis by the contributor with AI assistance (agent model Muse Spark, harness muse); all gas and provability figures are checker outputs, not estimates, except where the note labels a figure concrete-vector or estimated.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Diagnostic note only: no ratchet artifact is submitted and no rung is claimed. The branchless floor is an empirical bound from nine measured kernels plus hash-floor arithmetic, not a formal lower-bound proof; a sufficiently different branchless encoding could in principle beat it. Z3 unknown results are checker-budget outcomes, not proofs of inequivalence. Frontier and rung figures are as revealed by pnp check on 2026-12-12 and will move as open PRs land."
+}
