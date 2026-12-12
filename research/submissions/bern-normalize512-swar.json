@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR 16-bit lane centering with per-lane square norm at 44254 exec_gas",
+  "claim": "The 836-byte Yul runtime answers normalize(uint256[32],uint256[32],uint256[32]) in 44254 worst-case exec_gas on successful Prague calls, down from the 301812 reference and below the 72404 frontier by more than the 3000 min step. It keeps all 512 coefficients in their compact 16-bit lanes: the hashed-minus-s1 difference is reduced mod q and centered for all 16 lanes of a word at once with SWAR carry tricks, s2 is centered the same way, range checks split even/odd lanes into 32-bit slots, and the squared norm accumulates explicit per-lane squares of the centered magnitudes.",
+  "novelty": "Compared with the reference, which expands s1/hashed to 512 memory words and loops scalar per coefficient for diff, centering and range checks, this artifact never expands: diff, mod-q reduction, centering and range checks are whole-word SWAR over the compact lanes, leaving only the final square accumulation scalar per lane. Constants live in memory so the runtime fits the 989-byte cap without the Yul optimizer.",
+  "prior_art": [],
+  "research_direction": "SWAR lane-parallel centering and convolution norm for compact Falcon polynomials",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (frontier 72404, 7 credited rungs) and open PR titles via gh pr list on 2026-12-12; no rival artifact code was read or copied. Technique is standard SWAR carry comparison plus reversal-convolution dot product, derived from the reference semantics in baselines/ethfalcon-normalize512-evm/Reference.sol."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/bern-normalize512-swar.json",
+    "reproduce": "pnp check research/submissions/bern-normalize512-swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/bern-normalize512-swar.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC24c2eb2F78a86977FD12E229De4c6b76691C8C5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-designed and agent-implemented Yul artifact, verified locally against a Python reference semantics on randomized and edge inputs and with pnp check."
+  },
+  "limitations": "Equivalence covers success flag and returndata at zero call value for the normalize selector; revert payloads and failure-path gas are not preserved. Metric 44254 is above the 4000 hard bound; further rungs remain possible."
+}
