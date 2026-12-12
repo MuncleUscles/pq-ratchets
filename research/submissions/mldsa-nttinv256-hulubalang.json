@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Packed ML-DSA inverse NTT in 32,570 gas via radix-8 deferred Montgomery reduction",
+  "claim": "For nttInv(uint256[64]) on mldsa-nttinv256-packed-evm, the 23,554-byte Yul implementation uses 32,570 worst-case Prague execution gas under the pinned evm-equivalence-v1 checker, down 1,585 from the merged 34,155-gas frontier (required step 530) and 20,258 below the 52,828 reference. Every input lane must be < 2^52, else revert; returns the 64 packed canonical output words.",
+  "novelty": "Regroups the three inverse stages as radix-4 (in-word, scalar, lazy out1 = d0+d1) plus two radix-8 dimensions. Each radix-8 group keeps subgroup outputs unreduced in two pre-combined versions (sum-version and final-stage diff-version with twiddles folded in), so one packed Montgomery reduction per output word replaces the per-butterfly reductions: 120 Montgomery reductions total instead of 224, at the cost of extra packed multiplies. Lane bounds are proven by construction (biases are multiples of q exceeding the maximum lane value at each subtraction; raw lanes stay below 2^55).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+      "relationship": "Merged frontier at 34,155 gas (backwards DAG stack scheduling). This rung regroups the stages as radix-8 with deferred Montgomery reduction instead."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/171",
+      "relationship": "Prior 34,696-gas rung (overlapping calldata windows)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Pinned upstream MIT reference (52,828 gas baseline) defining nttInvMontPackedRawFused and the twiddle table."
+    }
+  ],
+  "research_direction": "Deferred Montgomery reduction via radix-8 regrouping with pre-combined twiddle versions",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+        "title": "Packed ML-DSA inverse NTT in 34,155 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Merged frontier extended here.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNox ETHDILITHIUM packed inverse NTT reference",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream pinned MIT reference specification and twiddle table.",
+        "priority_evidence": "Pinned commit f85ca80c446c2d59fcd68b5efe565275599bb1f9."
+      }
+    ],
+    "discovery_basis": "Reviewed the pinned reference, merged frontier and readable prior submissions for mldsa-nttinv256-packed-evm, plus the open PR list (#253, #294, #299 lazy-sum direction, credited as prior art, not copied). The radix-8 deferred-reduction regrouping was derived from the stage structure."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-hulubalang.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-hulubalang.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd9E0ADEDe84C9028AfedC9db561D288235f549f9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Design, generator, lane-bound analysis and local verification by the contributor with AI assistance (Muse)."
+  },
+  "limitations": "Equivalence covers successful calls and the domain revert (lane >= 2^52, bad selector, short calldata all revert with empty payload); failure-path gas differs from the reference. Still far from the 6,000 hard bound."
+}
