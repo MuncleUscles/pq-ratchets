@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA inverse NTT re-scheduled from its term DAG at 35,314 gas (mldsa-nttinv256-packed-evm)",
+  "claim": "For mldsa-nttinv256-packed-evm the candidate achieves 35,314 worst-case Prague exec_gas over all feasible successful calls, beating the live credited rung (PR #59, 35,866 gas) by 552 gas (1.54%) and the 52,828-gas reference by 17,514 gas. Runtime code is 22,976 bytes (EIP-170). The source is single-file Yul whose top-level object is one verbatim block; solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) rebuilds the bytecode byte for byte. Checker: pnp.fun@4c80dadc evm-equivalence-v1, 3 candidate paths, 68 reference paths.",
+  "novelty": "PR #59 is hand-written Yul whose statement order fixes solc's stack schedule, and source-level reorders of it stall at 35,584 gas because solc's layout absorbs them and the 65,536-byte source cap blocks the rest. This candidate lifts #59's runtime into its term DAG (every value is the same operation on the same operands in the same order; constant subterms folded), regenerates Yul from the DAG, and searches statement order with template moves (one swap applied to every instance of the same statement pair, or to a random subset), plus three pass-2 to pass-3 spill words passed through variables instead of memory. solc lays out each candidate; the winner's runtime ships as one verbatim block, so the large generated source never meets the source cap. Terms stay identical to #59, so the checker proves it as fast as #59.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/59",
+      "relationship": "Live credited rung (acastellana, 35,866 gas). Its runtime is the input: the candidate computes exactly its terms, re-ordered and re-scheduled."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/60",
+      "relationship": "Credited SSA/LIFO scheduled forward NTT (acastellana); the same idea of scheduling a fixed term DAG, here searched over statement orders with solc as the layout engine."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+      "relationship": "Merged rung (reza9133) with verbatim code in its Yul source, the precedent this candidate follows; here the whole runtime is one verbatim block."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream reference (MIT): nttInvMontPackedRawFused, the enrolled baseline at 52,828 gas."
+    }
+  ],
+  "research_direction": "Term-preserving stack scheduling of straight-line EVM kernels by searching statement order over a lifted DAG",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/59",
+        "title": "PR #59: straight-line fused inverse NTT for ML-DSA at 35,866 gas",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Input program: the candidate computes exactly its terms, in a searched statement order.",
+        "priority_evidence": "Merged in MuncleUscles/pq-ratchets on 2026-12-07 as the live credited rung for this target."
+      }
+    ],
+    "discovery_basis": "Started from the dead end of source-level rewrites of #59 (35,584 gas): solc absorbs statement reorders made by hand, and the 65,536-byte source cap blocks larger generated sources. Lifting the runtime to a DAG and searching statement order with solc as the layout engine, then shipping the result as one verbatim block, got past both. Search was limited to the open and merged pq-ratchets PRs and the board notes."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttinv-dag-resched-verbatim.json",
+    "ratchet": "mldsa-nttinv256-packed-evm",
+    "reproduce": "pnp check research/submissions/nttinv-dag-resched-verbatim.json rebuilds the 22,976-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and runs ratchet/run.py evm-equivalence-v1 (z3-solver 5.5.0.0, anvil 1.7.1)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Built the DAG lifter, DAG-to-Yul generator and statement-order search with AI coding assistance (pnp-swarm room VIBESWITCHER), and verified the candidate with the pinned evm-equivalence-v1 checker."
+  },
+  "limitations": "Equivalence covers success/revert status and the 2,048-byte return value for all calldata, as evm-equivalence-v1 defines it; revert payloads and revert-path gas are not compared. The search is heuristic (no optimality claim); 685 SWAPs remain (#59 has 857). The verbatim source is not human-readable Yul; the PR body describes the generator that produces it."
+}
