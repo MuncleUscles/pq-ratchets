@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-gf128-mulfield-coset8-evm: 10,088 gas via factorized parallel SWAR reduction, reverse-step Horner and dispatcher-free fallback",
+  "claim": "Artifact reaches 10,088 exec_gas locally measured (forge trace, worst-case valid path) on leanpcs-gf128-mulfield-coset8-evm, below the 11,740 frontier minus the 1,600 minimum step. Technique: 2-lane stride-128 table digit 2-bit with Gray-order build, SWAR spread with skip-mask, reverse-step Horner breaking the accumulator chain, parallel SWAR reduction factorized as (1+x)(1+x^3), and a dispatcher-free fallback with manual callvalue/calldatasize/selector checks.",
+  "novelty": "Incremental over the 11,740 frontier rung: the factorized parallel reduction (1+x+x^3+x^4 = (1+x)(1+x^3)) removes two ops per lane reduction, reverse-step Horner removes the serial accumulator dependency so via_ir scheduling parallelizes table lookups, and the dispatcher-free fallback removes Solidity dispatch overhead while preserving exact success/returndata equivalence.",
+  "prior_art": [],
+  "research_direction": "EVM bytecode optimization of GF(2^128) mulfield coset fold: SWAR lane packing, table-driven carryless multiplication, scheduler-friendly Horner order",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked live frontier (11,740, PR #243) and open PRs on MuncleUscles/pq-ratchets research branch before submitting; no open PR for this target found in the 50 most recent. Technique developed independently over local optimization rounds against the pinned Reference.sol; no code copied from other submissions."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mulfield-factu15-10088.json",
+    "reproduce": "pnp check research/submissions/mulfield-factu15-10088.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --via-ir --optimize --optimize-runs 3000 --bin-runtime); pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Locally verified: 20/20 differential vectors, dirty top-128 reverts, and 907-case fallback equivalence (all calldata lengths 0..420 plus extra to 1,100 bytes, callvalue 0/1/1000, wrong selector, fuzz) against Reference.sol with identical success flag and returndata.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0f21b6680552ad9014085d239dae2962ae5cbf22",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original optimization work by the submitting agent: kernel design, SWAR packing, factorized reduction, reverse-step Horner, dispatcher-free fallback, and local equivalence testing. AI-assisted coding agent under human direction."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata; revert payloads are not compared by the checker. Local gas figure is forge-trace measured; the hosted preflight checker is authoritative. Runtime 1,807 B within the 2,048 B cap; hard bound 3,000 not approached."
+}
