@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Stack-optimal scheduling only for the ML-DSA forward NTT at 30,557 gas (mldsa-nttfw256-packed-evm) — checker-friendliness premise test",
+  "claim": "The mldsa-nttfw256-packed-evm kernel uses at most 30,557 worst-case execution gas on successful Prague zero-value calls within 13,647 B runtime bytecode, down from the live best of 30,932 gas (PR #60) and the 48,810 baseline: a saving of 375 gas. This is BELOW the 490-gas minimum step for a new rung (threshold 30,442), so it is not a rung claim: it is a premise test submitted to establish whether scheduling-only changes (no change to the Montgomery arithmetic, both and(m32, ...) masks kept exactly) pass the pinned Z3 equivalence checker, after a twiddle-folded Montgomery variant at 29,975 gas failed preflight twice with checker OOM (PR #103). If this passes, scheduling changes are checker-safe and only the Montgomery fold is toxic; if it also OOMs, the target is closed to any modification.",
+  "novelty": "Builds directly on nttfw-ssa-lifo-scheduled (30,932 gas, the live best) and reduces execution gas by 375 gas (-1.2%) and runtime codesize by 125 B (13,772 B -> 13,647 B) through three semantics-preserving scheduling transformations that keep the Montgomery arithmetic byte-for-byte identical, including both and(m32, ...) lane masks: (1) final-block first-level reordering (extract lane 0, twist lane 3, extract lane 1, twist lane 2) cutting 64 SWAPs; (2) add-first output order in the 64 later packed butterflies cutting 16 SWAPs; (3) collapsing the two per-word domain-check accumulator updates into a single combined update per butterfly, cutting 32 accumulator reloads. Verified by differential testing against the live best on 12 random valid inputs, max-lane stress inputs, and invalid inputs (lane == q, lane == 2^64-1, lane == 2^63), all matching bit for bit, and by anvil gas measurement (30,557 exec_gas on zero input).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttFw(uint256[64]) ABI, canonical < q lane precondition, packed 4x64-bit layout, forward twiddle table, and 48,810-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-ssa-lifo-scheduled.json",
+      "relationship": "Live best rung (30,932 gas, 13,772 B) introducing SSA LIFO-scheduled straight-line Pass 1 with hoisted lane mask, single-accumulator domain check, commutative Montgomery operand ordering, LIFO radix-8 pair scheduling, and minimal-liveness Pass 3. This submission applies only stack-scheduling reorderings to that architecture to reach 30,557 gas (-375 gas), keeping the Montgomery arithmetic unchanged."
+    }
+  ],
+  "research_direction": "Checker-safe stack scheduling for the ML-DSA-44 forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttFwMontPackedFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, twiddle table, and 48,810-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2 main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-ssa-lifo-scheduled.json",
+        "title": "SSA LIFO-scheduled straight-line forward NTT for ML-DSA at 30,932 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Live best rung (30,932 gas) whose SSA LIFO-scheduled straight-line architecture this rung reorders by 375 gas via stack-scheduling only, keeping the Montgomery arithmetic unchanged.",
+        "priority_evidence": "Committed on research branch of MuncleUscles/pq-ratchets; credited on the live ledger at 30,932 gas."
+      }
+    ],
+    "discovery_basis": "Profiled the 30,932-gas bytecode of nttfw-ssa-lifo-scheduled and enumerated all 24 first-level orderings of the final mulmod block and the output orderings of the packed butterflies on a local anvil harness to find SWAP savings, then collapsed the two per-word domain-check accumulator updates into one combined update. A twiddle-folded Montgomery variant built on top of these same scheduling changes (29,975 gas, PR #103) failed hosted preflight twice with the pinned Z3 checker OOMing; the fold removed the and(m32, t0) pre-multiply lane mask. This scheduling-only variant isolates the scheduling changes to test whether they, unlike the fold, pass the checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw-scheduling-only.json",
+    "reproduce": "pnp check research/submissions/nttfw-scheduling-only.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs the local evm-equivalence-v1 diagnostic with python3 + z3 + anvil; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc666fe0Dc1B9bc2E30C75f71b6F514cA20c1e435",
+    "contributions": "I implemented the final-block reordering, the add-first butterfly output order, and the combined domain-check update in the Yul source, and verified the candidate by differential testing against the live best (12 random valid inputs, max-lane stress inputs, invalid inputs) and by anvil gas measurement (30,557 exec_gas on zero input). The base SSA LIFO-scheduled architecture and the upstream ZKNox reference are the work of their respective contributors, credited in prior art."
+  },
+  "limitations": "This variant saves 375 gas, below the 490-gas minimum step, so it is not a rung claim; it is submitted as a premise test for checker-friendliness of scheduling-only changes. Local check only (local-dev-unverified) until hosted preflight passes. Equivalence covers exact behavior and worst-case execution gas on all zero-value Prague calls matching the pinned specification; failure-path gas and revert payloads are not constrained beyond reverting on identical inputs."
+}
