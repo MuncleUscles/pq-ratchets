@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-44 unpackZ: fused eight-lane canonicalisation and two-sided norm",
+  "claim": "On the full-size pinned ZKNox ML-DSA-44 unpackZ decoder, the candidate measured 41,062 worst-case execution gas in local symbolic and revm replay using the experimental checker patch, versus 76,592 for the reference and 45,617 for the prior public PR #36 comparison. Runtime is 16,565 bytes. The separate wrapped-predicate experiment saved 384 gas in the norm-only comparison but zero in the fused build, and increased runtime by 895 bytes; this candidate retains two-sided bounds.",
+  "novelty": "Extends PR #36 with one concrete fused eight-lane implementation of canonicalisation and norm checking, preserving the original norm bounds. The PR #36 loader, fixed staging, and prior investigation of 32-bit pairing are credited; pairing alone is not a novelty claim. This contribution measures the full fused variant separately from the isolated norm-only alternative.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "MIT upstream lane spreading and canonical decoder."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/36",
+      "relationship": "Reuses the MIT loader, staging and loop layout from dc2732c8. PR #36 disclosed 32-bit pairing trials; pairing itself is not new."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/33",
+      "relationship": "Related earlier SWAR and direct-output optimization; no code reused from PR #33."
+    }
+  ],
+  "research_direction": "Reduce execution gas and code size of the full-size upstream ML-DSA-44 unpackZ decoder while preserving the pinned return ABI.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX_dilithium_core_packed.sol, unpackZPacked",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "MIT upstream lane spreading and canonical decoder.",
+        "priority_evidence": "Pinned upstream commit f85ca80c, enrolled by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/36",
+        "title": "Constant-address word-reversed decoder",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Reuses the MIT loader, staging and loop layout from dc2732c8. PR #36 disclosed 32-bit pairing trials; pairing itself is not new.",
+        "priority_evidence": "Public PR #36 predates this draft."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/33",
+        "title": "ratchet(mldsa-unpackz256): direct calldata-to-return 18-word unrolled SWAR at 49,579 gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Related earlier SWAR and direct-output optimization; no code reused from PR #33.",
+        "priority_evidence": "Opened 2026-12-07 03:27 UTC, before this pull request."
+      }
+    ],
+    "discovery_basis": "Reviewed published track PRs through #40 and public keyword results. The precise wrapped predicate was not found in that scope; this is not a global originality guarantee."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-fused-eight-lane.json",
+    "ratchet": "mldsa-unpackz256-packed-evm",
+    "reproduce": "Compile artifact.source with solc 0.8.37+commit.f401782d, Prague, via IR, optimizer disabled, 1000000 optimize runs, no CBOR or metadata hash. Compare runtime to artifact.bytecode. The hosted ratchet preflight checks the pinned reference, all successful outputs and exact worst-case successful execution gas."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x02f41adcbe38ec1268b44bbc2f84ade008cf0db7",
+    "contributions": "AI-assisted fused eight-lane canonicalisation/norm implementation, ablation, and local tests; ZKNOX and using-system credited for reused upstream code and prior loader and staging. See provenance."
+  },
+  "limitations": "Preflight only; no signed claim. Local evidence used an experimental partition proof tactic in checker PR #160; the hosted checker may not prove this bytecode. Worst-case gas measures the execution frame on successful zero-value calls, not transaction fees. PR #36 is a replay comparison, not a claim about the live frontier. No cryptographic security claim."
+}
