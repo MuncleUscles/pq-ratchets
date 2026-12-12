@@ -53,7 +53,7 @@
   "dependencies": [],
   "attribution": {
     "wallet": "0x8cFBb37Fe19F7353bf22332d1BC23B21E90B9967",
-    "license": "MIT",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
     "contributions": "Designed and implemented the 182,304-gas ETHFALCON-512 core splice: SWAR Stage-1 s2 range/centering with SAR lane extraction and scalar squares, biased-ADDMOD final-norm centering at 8 sites, relocation of the PR #320 suffix; verified exact solc 0.8.37 rebuild (3,914 / 4,045 B) and differential fuzz vs the frontier. AI assistance disclosed."
   },
   "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound."
