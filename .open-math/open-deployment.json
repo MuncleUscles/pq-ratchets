@@ -16,7 +16,7 @@
   "contract": "0xb8b9102Db3777C43113046E4470e33e5fa358A53",
   "codeHash": "ec167785a2121827871821ae0aaec3e4719d9e577e797faeeceb7a5c93843205",
   "initialCodeHash": "5e3a83299f487c285d19cda552a043c84763c24dfbada4ec54ef63fdf6f245c0",
-  "protocolCommit": "2721681181c33ead8a4f251b5c167d7055a16a0c",
+  "protocolCommit": "7d22da03d1a449ffd68c9040ed3092f13fc2ae0b",
   "deploymentTx": "0xe76f03110c4dfa55f3f35fb67575969446a31d8f3379ebfc4a4b25c067dc3e97",
   "legacyLedgers": [],
   "priorPolicyHashes": [

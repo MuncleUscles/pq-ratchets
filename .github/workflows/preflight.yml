@@ -14,15 +14,30 @@ permissions:
   pull-requests: write
   checks: write
   packages: read
+# One live preflight per pull request: a newer check replaces an older one, running or waiting.
+# Any other comment gets a group of its own, so it never cancels a check.
+concurrency:
+  group: >-
+    ${{ (github.event_name == 'workflow_dispatch' ||
+    (github.event.issue.pull_request && startsWith(github.event.comment.body, 'Open-Mathematics-Check'))) &&
+    format('preflight-pr-{0}', github.event.issue.number || inputs.pr_number) ||
+    format('preflight-run-{0}', github.run_id) }}
+  cancel-in-progress: true
 jobs:
   preflight:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.action == 'created' && github.event.issue.pull_request && startsWith(github.event.comment.body, 'Open-Mathematics-Check')))
+    # At most 2 preflights run at once per track, so the research worker and pre-verification
+    # always find a hosted runner. A group runs one job at a time; the run id's parity picks the slot,
+    # and waiting checks queue. OPEN_PREFLIGHT_UNCAPPED=1 lifts the cap.
     concurrency:
-      group: preflight-pr-${{ github.event.issue.number || inputs.pr_number }}
-      cancel-in-progress: true
+      group: >-
+        ${{ vars.OPEN_PREFLIGHT_UNCAPPED == '1' && format('preflight-run-{0}', github.run_id) ||
+        ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '8')) && 'preflight-slot-0' || 'preflight-slot-1') }}
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     defaults:
@@ -42,7 +57,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: 2721681181c33ead8a4f251b5c167d7055a16a0c
+          ref: 7d22da03d1a449ffd68c9040ed3092f13fc2ae0b
           path: protocol
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
