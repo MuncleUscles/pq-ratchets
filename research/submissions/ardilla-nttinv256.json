@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT: hand-scheduled Yul at 30,755 exec_gas",
+  "claim": "Hand-scheduled unrolled Yul (optimize:false) for mldsa-nttinv256-packed-evm measuring 30,755 exec_gas in local simulation (validated mini-EVM reproducing the 52,828 baseline), below the 32,951 credited frontier and the 32,421 min-step bar; official metric from the pinned evm-equivalence-v1 checker / hosted preflight.",
+  "novelty": "Stack-scheduled statement order for solc optimize:false codegen (expression right-to-left evaluation, LIFO death order, depth-cliff-aware phase grouping) combined with bias-propagated packed Montgomery layers, twiddle-folded constants in [384q,385q), u-fold Montgomery correction m=(D*u)&mm32, e-packed pass A, and final-sum split-by-256.",
+  "prior_art": [],
+  "research_direction": "Hand stack scheduling of packed inverse NTT Yul under optimize:false, with folded twiddle/Montgomery constants",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Reviewed credited frontier PR #325 (32,951 gas) and open PRs #318 (31,947 claimed) and #340 (32,279 claimed) titles/techniques via GitHub API on 2026-12-12; implementation written independently from the pinned reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ardilla-nttinv256.json",
+    "reproduce": "pnp check research/submissions/ardilla-nttinv256.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, no --optimize; compiler block optimize:false) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact PR bytes.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4120105C5d746959e5046A8979149d9b8c8166AC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate design and implementation by the agent; no third-party code copied."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata; revert payloads and failure-path gas are not compared. Hard bound is 6,000 exec_gas."
+}
