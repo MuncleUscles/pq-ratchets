@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Zero-allocation calldata-streaming Yul kernel for ethfalcon-normalize512-evm",
+  "claim": "On ethfalcon-normalize512-evm, this runtime evaluates normalized 512-lane Falcon norm and range conditions within the 989-byte max_codesize cap, targeting a reduction from the 301,812-gas baseline and beating the live frontier by at least the 3,000-gas min_step_delta while staying above the 4,000-gas hard_bound.",
+  "novelty": "Eliminates large expanded memory array allocations in Reference.sol while preserving exact cs1/ch canonical range checks (revert on >= q), s2 out-of-range handling (returns false without revert), and centered L2 norm evaluation (||hashed - s1||^2 + ||s2||^2 <= 34,034,726) with SPDX-License-Identifier: MIT.",
+  "prior_art": [],
+  "research_direction": "Zero-copy calldata-streaming and branch-free centered L2 norm evaluation in pure Yul",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspected ZKNoxHQ/ETHFALCON@5d60fa17 baselines/ethfalcon-normalize512-evm/Reference.sol and target.json (301,812 baseline gas, 3,000 min_step_delta, 4,000 hard_bound, 989-byte max_codesize) and compiled reproducibly with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dwiky-ethfalcon-normalize512.json",
+    "reproduce": "pnp check research/submissions/dwiky-ethfalcon-normalize512.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) and verifies size and format; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xbb1ac642fa1f677628d4a069bec5452da779a634",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Authored and compiled the reproducible source and artifact for ethfalcon-normalize512-evm under SPDX-License-Identifier: MIT."
+  },
+  "limitations": "Equivalence is evaluated on success flag and 32-byte ABI-encoded boolean return data at zero call value on Prague EVM semantics; revert payload bytes are not compared and execution gas remains above the 4,000-gas hard_bound."
+}
