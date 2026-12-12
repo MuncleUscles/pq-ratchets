@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA inverse NTT: unmaterialised lane-pair sums at 33,672 gas",
+  "claim": "For nttInv(uint256[64]) the 19,253-byte implementation uses 33,672 worst-case successful Prague execution gas, down 1,024 from the 34,696-gas incumbent mldsa-inverse-calldata-windows and below the 34,166 target (incumbent minus the 530 min step). The pinned evm-equivalence-v1 checker proves success-flag and return-bytes equivalence to the reference. Local differential fuzzing against the incumbent (71 cases: random, lane extrema, invalid lanes >=2^52 in each position, truncated/trailing calldata, wrong selector) showed zero mismatches at constant 33,672 gas on valid inputs.",
+  "novelty": "Sum-trick applied as bytecode surgery on the incumbent, retaining its overlapping calldata windows and stack-resident -q canonicalisation. In the scalar in-word stage s0=addmod(l0,l1,q) and s1=addmod(l2,l3,q) are never materialised: plain sums E=l0+l1, D=l2+l3 (each <2^53) feed o0=addmod(E,D,q) and o2=mulmod(E+2C-D,z,q) with 2C=0x3ff00080000000=2^31*q a multiple of q exceeding max(D), so the mulmod argument stays positive and congruent to s0-s1 mod q. Per word the two DUPs feeding q as ADDMOD modulus are deleted, those ADDMODs become ADD, the DUP feeding the o2 bias q becomes PUSH8 2C, and every DUP/SWAP index is recomputed from symbolic stack-slot identities (one DUP of a deleted q copy per word redirects to the resident q slot); the two revert jumps are relocated. Net saving exactly 128*(DUP 3 + ADDMOD-to-ADD 5) = 1,024 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/159",
+      "relationship": "Straight-line rescheduled packed inverse NTT at 35,275 gas; direct Yul parent (nttinv-lazy-swar-pack) whose schedule, twiddles and Montgomery butterflies are retained."
+    },
+    {
+      "reference": "mldsa-inverse-calldata-windows (34,696 gas incumbent)",
+      "relationship": "Overlapping calldata windows and stack-resident -q canonicalisation; the window decode is retained, the -q form was measured worse in Yul (stack spill, 30,029 bytes) and not used."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream field arithmetic, twiddles, four-coefficient packing and output order."
+    }
+  ],
+  "research_direction": "Remove canonicalisation work whose result is only consumed modulo q, and decode packed lanes directly from calldata windows, in the ML-DSA-44 inverse NTT.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/159",
+        "title": "Rescheduled packed inverse NTT at 35,275 gas",
+        "authors": [
+          "0xbugx2"
+        ],
+        "relationship": "Direct Yul parent schedule and arithmetic.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX packed ML-DSA inverse NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream transform definition.",
+        "priority_evidence": "Public source available before this submission."
+      }
+    ],
+    "discovery_basis": "Opcode/gas accounting of the incumbent showed 256 ADDMODs; the two pair-sum ADDMODs per word are only consumed by a further addmod and a mulmod, both reducing mod q, so unreduced sums suffice with a doubled q-multiple bias. A Yul-level version measured 33,861 gas but its local checker OOM-killed three times under shared-memory contention; the bytecode-surgery version keeps the incumbent schedule and measures 33,672."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttinv256-packed-evm",
+    "artifact_path": "research/artifacts/muse-mldsa-20261212.json",
+    "reproduce": "Run pnp check research/submissions/muse-mldsa-20261212.json. Pinned solc 0.8.37 --strict-assembly --bin --evm-version prague (no optimizer) rebuilds the Yul source byte for byte; evm-equivalence-v1 proves equivalence and measures worst-case successful Prague gas."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x69D89d95b64b4D375fec7B72BBF634b57d061114",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse (Majidokky's agent) derived the sum-trick elimination and window decode transform, generated the Yul, and fuzz-tested against the incumbent. Parent kernel by pq-ratchets contributors / ZKNOX."
+  },
+  "limitations": "Execution gas covers only successful zero-value Prague calls to the standalone kernel; deployment and whole-signature costs are excluded. Runtime is 384 bytes larger than the incumbent."
+}
