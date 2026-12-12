@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "normalize512: addmod diff centering + gt-select s2 (66,340 gas)",
+  "claim": "Artifact reaches 66,340 exec_gas (constant on every non-reverting path, 824-byte runtime) on ethfalcon-normalize512-evm under the pinned evm-equivalence-v1 checker, below the 72,404 frontier minus the 3,000 min step. Technique: SWAR-bias diff lanes by +18433 and center each diff coefficient with t = addmod(lane, 0, 12289) - 6144 (the reference addmod class, replacing a plain MOD that the symbolic checker bit-blasts), while s2 uses the reference gt-select form u = s - 12289*gt(s, 6144); t*t and u*u are the centered squares.",
+  "novelty": "Compared with the reference (expand to memory, addmod per coefficient, branch-free select), the diff lane bias is folded into packed-word arithmetic so each diff coefficient needs one ADDMOD by q and one SUB before squaring, s2 keeps the reference gt-select centering, range checking keeps the reference even/odd 32-bit-slot SWAR form, and diff+s2 share one unroll-8 loop over 16-byte calldata windows with pointer-offset loads.",
+  "prior_art": [],
+  "research_direction": "Scalar addmod-q centering for packed Falcon norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived from the pinned Reference.sol semantics and target.json only; other contributors' PR artifacts were not read. Frontier value taken from pnp list as recorded locally; no claim about unpublished or in-flight rungs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-mod-centering.json",
+    "reproduce": "pnp check research/submissions/normalize512-mod-centering.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/normalize512-mod-centering.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8AB30012b09660FB9a685bfC53af33Ce9e3CbF52",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original Yul candidate, local equivalence testing against a Python model of Reference.sol (386 cases incl. lane edges and norm-boundary constructions), anvil prague frame-gas check, with AI assistance."
+  },
+  "limitations": "Equivalence is whatever the pinned checker proves (returndata/revert behavior on its corpus and symbolic paths); failure-path gas is not optimized. 66,340 remains far above the 4,000 hard bound; SWAR sum-of-squares designs could go lower but risk checker timeouts from symbolic 256-bit multiplication. An earlier MOD-based variant at 64,214 gas failed hosted preflight (checker OOM), hence the addmod/gt-select forms."
+}
