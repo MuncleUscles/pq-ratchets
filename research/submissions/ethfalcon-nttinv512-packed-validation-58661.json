@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON inverse NTT in 58,661 gas via packed odd-field validation and final-region rescheduling",
+  "claim": "The artifact reaches 58,661 execution gas on ethfalcon-nttinv512-evm (pinned evm-equivalence-v1 checker), beating the live best 64,891 gas (pr-420, fourlane-64891) by 6,230 gas, above the 5,900 minimum step. Technique: ingress range validation reworked so all 16 lanes per word are checked with the packed add-trick (odd fields via a shift into the even-field mask, field 15 covered by the same shift), replacing 8 individual MLOAD checks per word, and the flag-byte mechanism dropped; final region rescheduled. Codesize 2,360 bytes (cap 2,378).",
+  "novelty": "Incremental technique vs the live best (fourlane-64891, 64,891 gas): the best artifact validated 16 lanes/word with a packed add-trick for the 8 even fields plus 8 individual MLOAD checks (186 gas/word) for the 8 odd fields. This artifact extends the packed trick to the odd fields (MASK_O = MASK_E << 16), keeping only one merged accumulator check, which is sound because a carry into a checked field is always 0 (proven by exact reasoning and 50,000-trial simulation with 0 mismatches) and drops the flag-byte mechanism, cutting validation from 213 to 45 gas/word (~5,375 gas total) plus ~64 bytes of codesize, with a final-region reschedule for the remainder.",
+  "prior_art": [
+    {
+      "reference": "pr-420 ethfalcon-nttinv512-fourlane-64891 (64,891 gas)",
+      "relationship": "Live best credited rung on this target; this artifact improves its ingress validation and final-region schedule to reach 58,661 gas."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@5d60fa17 src/ZKNOX_NTT_falcon.sol _ZKNOX_NTTINV_vectorized (reference, 590,382 gas baseline)",
+      "relationship": "Upstream MIT implementation the reference bytecode is compiled from; the baseline all rungs on this target are measured against."
+    }
+  ],
+  "research_direction": "EVM NTT optimization: cheaper ingress range validation via packed add-trick, stack scheduling in the final region",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read the live frontier (pnp list), credited rungs and open PRs on MuncleUscles/pq-ratchets; the target's 12 records are all credited with no open PR; the live best is pr-420 at 64,891 gas. Decoded the best artifact's gas breakdown on anvil (debug_traceCall) and measured per-component headroom before building."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-packed-validation-58661.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-packed-validation-58661.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-nttinv512-packed-validation-58661.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCFE39ceE06041E5d9DFE34735190885A0a619543",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Authored the optimized Yul/bytecode artifact (packed validation rework + final-region reschedule) and submission; local verification with the pinned checker and anvil (45/45 valid/edge match, 64/64 invalid-lane reverts match, gas 58,661)."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data; revert payloads are not compared. Metric is worst-case successful-path exec_gas; must stay >= 12,000 hard bound. Codesize 2,360 bytes vs 2,378 cap."
+}
