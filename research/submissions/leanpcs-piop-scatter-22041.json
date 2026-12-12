@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS privacy PIOP sumcheck at 22,041 gas: scatter/broadcast GF(2^128) engine with shared per-round challenge masks",
+  "claim": "The leanPCS 6-round GF(2^128) privacy PIOP sumcheck verifier (leanpcs-privacy-piop-sumcheck-evm, selector 0x791cd9d1) runs in 22,041 Prague execution gas and 1,662 runtime bytes under evm-equivalence-v1, versus the 25,710-gas live frontier (saving 3,669, clearing the 2,750 min_step_delta).",
+  "novelty": "Ports the coset-8 scatter-Horner multiplication engine to the PIOP verifier: descending overlapping Karatsuba limb scatter (0xc0/0xb6/0xac), unaligned 3-lane MUL byte broadcast, stack-resident pre-shifted odd challenge masks built once per round and shared by both Horner products, K=2 double-bit Horner tiles with inline recombination, and per-product tower reduction. Replaces the frontier's binary-tree mask/operand broadcast.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the 6-round sumcheck, GF(2^128) tower, Fiat-Shamir transcript, and PCS_claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+      "relationship": "Live frontier on this target at 25,710 gas (role-flipped K=2 Horner); entry guard, transcript layout and round structure followed."
+    }
+  ],
+  "research_direction": "Minimize GF(2^128) sumcheck PIOP gas via overlapping Karatsuba limb scatter, unaligned 3-lane MUL byte broadcast, and shared per-round challenge masks.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream specification pinned by target.json.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+        "title": "leanPCS privacy PIOP sumcheck at 25,710 gas",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live frontier superseded by this rung; round/transcript structure origin.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets",
+        "title": "leanPCS coset-8 fold in 11,740 gas via scatter/broadcast engine",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Origin of the scatter/broadcast multiplication engine ported here.",
+        "priority_evidence": "Credited rung on leanpcs-gf128-mulfield-coset8-evm in the research snapshot."
+      }
+    ],
+    "discovery_basis": "Reviewed all merged leanpcs-privacy-piop-sumcheck-evm rungs in the research snapshot (25,710-gas flipped-K2 frontier is live best; no open PRs on this target per task brief) and the sibling coset-8 scatter-Horner rung. Ported its scatter/broadcast engine to the PIOP round structure and verified output equivalence against the frontier artifact on simulated inputs before running the local checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-22041.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-scatter-22041.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-piop-scatter-22041.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x04e4C90B952BFb87a53CE52EF0E0F04EeBC0A058",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-assisted optimization: ported the scatter/broadcast GF(2^128) engine to the PIOP round structure, assembled hand-scheduled Yul verbatim bytecode, validated against the frontier artifact on simulated inputs, and ran the local checker.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Equivalence covers zero-value call success flag and canonical return data across all calldata under Prague; revert payloads and revert-path gas are not compared. Remaining gap to the 3,500-gas hard bound is 18,541 gas."
+}
