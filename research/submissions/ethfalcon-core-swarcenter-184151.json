@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 184,151 gas via SWAR s2 validity/centering, ADDMOD offset centering, MUL-magic gather, and packed counters",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 184,151 worst-case Prague EVM execution gas with 3,975 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 199,529-gas frontier (PR #320) by 15,378 gas (-7.71%, clearing the 186,529 qualifying ceiling under min_step_delta = 13,000 by 2,378 gas) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,121,839 gas (-85.90%). Locally verified: all 20 pinned corpus vectors match the reference exactly at 184,151 worst-case gas; 636 random inputs and 80 edge-lane inputs (arbitrary 16-bit s2/ntth lanes, ch < q and ch >= q, truncated/extended calldata, nonzero callvalue) match the credited frontier bytecode exactly. Every rewrite is exact for all inputs, including invalid s2 lanes: the s2 norm and validity values are bit-identical to the credited kernel, with scalar per-lane squares. Hosted pnp preflight is authoritative for symbolic equivalence.",
+  "novelty": "Five coordinated rewrites of the credited 199,529-gas kernel (PR #320), each exact for all inputs: (1) SWAR s2 lane-validity (-5,418 gas, -46 B): per-lane LT+AND groups replaced by per-word carry-free compare, bit15 of W|((W&0x7fff..)+0x4fff..) set iff a 16-bit lane is >= 12289, since (lane&0x7fff)+0x4fff <= 0xcffe never carries between lanes. (2) ADDMOD offset centering (-4,096 gas, -16 B): at 8 Pass-3 norm sites the lane operand is pre-offset by 6144 so 6144-((s+6144)%q) equals the negated centered value with identical square. (3) Exact SWAR s2 centering (-5,049 gas, -19 B): sharing S1=(W&0x7fff..)+0x4fff.. from (1), S2=S1+0x1800../lane, flags F=((W|S2)&0x8000..)>>15 have lanes [v>6144] (no inter-lane carry, lanes <= 0xeffe); D'=W+6144../lane-F*12289 has lanes t=v+6144 (v<=6144) or v-6145 (v>6144), always in [0,65535], so t-6144 equals the original centered value (v or v-12289) for every 16-bit lane v, valid or invalid. Norm squares remain scalar per lane. (4) MUL-magic gather (-631 gas net, +29 B): ((W>>192)*P>>48)&mask64 with P=2^240+2^160+2^80+1, product terms spaced 80 bits, never overlap. (5) Packed loop counters (-201 gas, -7 B): cd<<16|mem in one word, increment 0x200021, fields never carry. (6) Early s2-validity branch (+17 gas, +13 B): if any s2 lane is invalid, return the 32-byte zero result immediately after the norm loop instead of carrying the validity flag through the NTT phases; valid-path semantics unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas (16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, 3-swap Pass-3 egress). This rung rewrites that kernel's s2 validity/norm blocks, Pass-3 centering, gather, and counters for -13,923 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+      "relationship": "Earlier credited frontier at 213,488 gas (zero-call subtree-fused dual-SWAR, single-bias Pass-3, AND-LT Stage 1)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target."
+    }
+  ],
+  "research_direction": "Sub-185k ETHFALCON-512 core via exact SWAR s2 validity/centering and offset centering on the register-transpose kernel.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 199,529-gas frontier improved here by 13,923 gas (-6.98%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; credited bundle pr-320-ea87ae123aa5-9c059d2aa4d9."
+      }
+    ],
+    "discovery_basis": "Inspected credited frontier (199,529 gas, PR #320) and open PRs against research (only #198/#190 target ethfalcon-core-evm, at ~397k gas, not used). Designed five exact bytecode rewrites of the credited kernel, relocated absolute jump/CODECOPY targets, and verified locally: solc 0.8.37 rebuild, 20/20 corpus vectors vs reference, 352 random inputs vs credited bytecode, worst-case gas 185,606 by Prague EVM interpreter. Symbolic equivalence via hosted pnp preflight remains authoritative, in particular the SWAR s2 norm validity case split."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swarcenter-184151.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swarcenter-184151.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x44e2c68e1ee83acc7a14e49a574950839b9bc878",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Bytecode rewrites of the credited PR #320 kernel (SWAR s2 validity/norm, ADDMOD offset centering, MUL-magic gather, packed counters), relocator, and local verification, with Muse (Muse Spark) assistance. Upstream ZKNox ETHFALCON and credited frontier authors' work is built upon with attribution above."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. All rewrites are exact for all inputs including invalid s2 lanes; no validity-dependent garbage values. Above the 25,000-gas hard bound."
+}
