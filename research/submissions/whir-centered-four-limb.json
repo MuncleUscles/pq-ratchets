@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Tight 64-bit signed packing for four WHIR fold coordinates in one EVM word",
+  "claim": "For centered KoalaBear residues and the five shifted challenge columns, four dot products with five terms each can share a wrapping 256-bit accumulator. A fixed bias divisible by p removes signed carries from final extraction. A row attaining both extrema proves 64 bits necessary for this common-width fixed-bias representation on the field arithmetic domain.",
+  "novelty": "PR #7 describes lazy shifted challenge vectors and an attempted two-lane schedule. This note derives a four-lane centered representation, a removable field-multiple bias, and matching extremal witnesses for the required digit width.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/7",
+      "relationship": "Uses the shifted-column recurrence and compares against the credited lazy scalar schedule."
+    },
+    {
+      "reference": "baselines/whir-pcs-fold-evm/Reference.sol",
+      "relationship": "Defines the modulus, quotient relation, fold order and transcript for the enrolled target."
+    }
+  ],
+  "research_direction": "Certified arithmetic representations for the whir-pcs-fold-evm ratchet",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived the signed packing identity after testing a looser unsigned three-lane schedule. Checked the enrolled reference, the merged WHIR artifact and the public ratchet PR list. This is a target-specific application of radix packing; no general invention of coefficient packing is claimed."
+  },
+  "evidence": {
+    "artifact_path": "research/notes/whir-centered-four-limb.md",
+    "reproduce": "Run the self-contained Python block in the note. It checks both exact endpoints and compares 7168 packed pair-folds in 1024 three-round trials with independently reduced polynomial convolution. The inequalities and signed modular identity in the text prove the bounds.",
+    "kind": "research-note"
+  },
+  "dependencies": [
+    {
+      "use": "The matrix columns are the shifted challenge vectors used in PR #7. They are recentered for the packed integer dot products.",
+      "id": "pr-7-0ebc471aa553-0e93a51d0ab0",
+      "importance": "The shifted-column organization identifies the four output dot products evaluated simultaneously."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x6785294BB5AFD6c0302272d6469365ccf8BB3563",
+    "contributions": "PowerVANO directed the submission. OpenAI Codex derived the range certificate, matching endpoint witnesses and signed accumulator construction and wrote the differential check. The upstream shifted-column method is credited separately."
+  },
+  "limitations": "Arithmetic result for fixed input-independent bias and a common unsigned digit width. The extremal challenges range over field elements; no claim of chosen Fiat-Shamir preimages. No end-to-end bytecode, gas improvement, checker result or bound on other packing schemes is asserted."
+}
