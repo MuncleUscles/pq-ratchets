@@ -1,0 +1,61 @@
+{
+  "attribution": {
+    "contributions": "Lazy lane-1 inner sum with widened lane-1 biases, twiddle-folded row-pass Montgomery, radix-8 deferred column pass.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x19e595bDD5dDAd2C685Bf562EF6409e91fda2b7f"
+  },
+  "claim": "20,542-byte Yul runtime measures 30,703 Prague gas for mldsa-nttinv256-packed-evm (-2,248 vs credited 32,951 frontier PR #325; step 530, ceiling 32,421; also below best open claim 31,947 by more than one step). Byte-identical solc 0.8.37 rebuild. Differential-tested 460 cases vs pinned reference (random lanes below 2^52, canonical, edge, revert) with 0 mismatches. Hosted check is authoritative.",
+  "dependencies": [
+    {
+      "id": "pr-325-15ee59ad0769-efb366c6520c",
+      "importance": "Establishes the previous awarded gas record.",
+      "use": "Prior credited 32,951-gas frontier."
+    }
+  ],
+  "evidence": {
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazylane1-fold-radix8-30703.json",
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttinv256-packed-evm",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-lazylane1-fold-radix8-30703.json with pinned evm-equivalence-v1."
+  },
+  "kind": "algorithm",
+  "limitations": "Local differential and Prague gas evidence only; hosted certification is authoritative. Local pinned checker (6GB) OOMs on this artifact and on each technique in isolation, while the credited winner passes in 78s; hosted preflight must pass before any claim is signed.",
+  "novelty": "Three combined rewrites of the credited artifact, independently derived: (1) the ingress diff-branch inner sum becomes a lazy ADD (lane 1 below 2q) with lane-1 diff biases doubled through both packed passes; (2) row-pass Montgomery reductions use twiddle-folded constants K = w*(-q^-1) mod 2^32, exact because every diff lane is below 16q so diff*K cannot spill across 64-bit lanes; (3) the column pass is regrouped as radix-8 deferred reduction: each output word is one Montgomery reduction of a linear form in the subgroup differences (20 coefficient terms per column group, R^-1 factors folded into coefficients, q-multiple bias keeping every lane positive), followed by the usual canonicalisation.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier; starting artifact for this submission."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas candidate combining lazy sums and twiddle-folded Montgomery on an older frontier."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/340",
+      "relationship": "Open 32,279-gas candidate applying twiddle-folded Montgomery to the credited frontier."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/313",
+      "relationship": "Open 32,570-gas candidate using radix-8 deferred Montgomery reduction on an older frontier."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Lane-1 lazy sum frees the last ingress ADDMOD pair; twiddle folding removes one mask-and-multiply per row-pass reduction; radix-8 linear forms replace 16 column-pass reductions per group with 8.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "priority_evidence": "Merged frontier record predates this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "relationship": "Prior credited frontier record and comparison baseline; ingress and row-pass schedules retained with the rewrites described.",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE"
+      }
+    ]
+  },
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "schema_version": 3,
+  "title": "ML-DSA packed inverse NTT at 30,703 gas via lazy lane-1 sum, twiddle-folded Montgomery, and radix-8 deferred column pass"
+}
