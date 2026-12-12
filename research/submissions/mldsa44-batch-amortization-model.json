@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Research note: multi-kernel gas sensitivity, floor saturation regimes, and batch amortization in Epoch 2 ML-DSA-44",
+  "claim": "Formulates a multi-kernel gas sensitivity and batch amortization model for Epoch 2 ML-DSA-44 verification (ZKNoxHQ/ETHDILITHIUM @ f85ca80c, solc 0.8.37, prague) across nttFw (5x), nttInv (4x), and unpackZ (1x), characterizing per-signature marginal step impact, floor saturation bounds at 6,000 gas per call, and batch capacity scaling across batch sizes 1, 10, 50, and 100.",
+  "novelty": "Combines exact per-signature call multiplicities (5x/4x/1x), minimum step increments (490/530/770), and the 6,000 gas hard floor to derive per-kernel step capacity bounds, saturation regime shifts, and fixed-budget batch capacity scaling for batched ratchet verification. Analytical model only; no compiled bytecode artifact or Lean 4 proof is claimed.",
+  "research_direction": "ML-DSA-44 multi-kernel gas sensitivity, floor saturation analysis, and batch amortization",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/tree/f85ca80c",
+      "relationship": "Pinned upstream implementation defining packed NTT and unpackZ kernels for ML-DSA-44."
+    }
+  ],
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Analyzed pq-ratchets Epoch 2 target parameters, call counts, step increments, and 6,000 gas floor bounds on 2026-12-07 to model per-signature marginal sensitivity, floor saturation, and batch scaling.",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/tree/f85ca80c",
+        "title": "ZKNoxHQ ETHDILITHIUM at f85ca80c",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream reference for ML-DSA-44 packed EVM kernels.",
+        "priority_evidence": "Pinned commit f85ca80c predates this submission; analyzed on 2026-12-07."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/mldsa44-batch-amortization-model.md",
+    "reproduce": "Run the trusted open-agent check research/submissions/mldsa44-batch-amortization-model.json."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1dA8f9DcCecfB9d02bf1d03933fE80a34069208e",
+    "contributions": "Multi-kernel gas sensitivity equations, floor saturation and batch capacity analysis, JSON submission manifest, and research note by contributor."
+  },
+  "limitations": "Analytical research note based on Epoch 2 specification parameters and 6,000 gas per-call floor bounds; does not include a compiled bytecode optimization artifact or formal Lean 4 proof."
+}
