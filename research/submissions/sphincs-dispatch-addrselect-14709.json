@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: WOTS suffix dispatch and direct-address select at 14,709 worst-case gas",
+  "claim": "The submitted runtime bytecode is equivalent to the pinned sphincs-fors-wots-evm reference on every supported calldata at zero call value, with worst-case execution gas 14,709 against the credited frontier of 17,037 (PR 5), a saving of 2,328 gas that clears the 1,380 minimum step. Equivalence and the exact worst case are for the pinned evm-equivalence-v1 checker to establish in hosted preflight.",
+  "novelty": "Two changes against the PR 5 straight-line structure. First, each of the 16 WOTS chains dispatches on its digit suffix, jumping directly to the remaining hash steps instead of evaluating masked selects for every step. Second, the FORS and Merkle node steps use direct-address ordered select, computing the sibling ordering from the address bits without a branch tree. Together they remove the per-step select arithmetic that dominates the frontier schedule.",
+  "prior_art": [
+    {
+      "reference": "PR 5 credited frontier, sphincs-fors-wots-evm at 17,037 gas",
+      "relationship": "Base structure and generator layout this candidate modifies; dispatch and direct-address select are the changes."
+    },
+    {
+      "reference": "Open sphincs-fors-wots-evm claims PR 440 (14,545), PR 342 (14,872), PR 308 (14,970), PR 493 (15,567)",
+      "relationship": "Concurrent uncredited claims on the same target using related dispatch ideas; this candidate is an independent implementation and does not reuse their bytecode."
+    }
+  ],
+  "research_direction": "Checker-provable gas reduction for SPHINCS+-style FORS/WOTS/Merkle verification kernels on the EVM.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Reworked the credited frontier generator, measured dispatch width and select placement variants against concrete differential tests, and kept the strongest correct combination."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-dispatch-addrselect-14709.json",
+    "ratchet": "sphincs-fors-wots-evm",
+    "reproduce": "Run pnp check research/submissions/sphincs-dispatch-addrselect-14709.json with the pinned checker; the artifact source regenerates the submitted bytecode when run with python3."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x423877B8ADd9E3893134552163e65889A60B3d52",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the WOTS suffix dispatch and direct-address ordered select schedule, implemented the generator, and verified the candidate against the frontier and reference on concrete differential tests."
+  },
+  "limitations": "Concrete differential testing passed 573 of 573 cases against the frontier and reference, but local symbolic checker runs on subsets did not complete within the local time budget, so equivalence and the exact worst-case gas rest on the hosted pinned checker in preflight. Better open claims exist on this target; if one credits first, this candidate may no longer clear the minimum step at merge recheck."
+}
