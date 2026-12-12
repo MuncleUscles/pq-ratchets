@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "sphincs-fors-wots-evm frontier is checker-bound: a differentially exact 15,313-gas design exists, but every cut past ~168 gas breaks hash-input term-matching",
+  "claim": "At the live frontier of 17,037 exec_gas (sphincs-straight-line-term-matched), the next rung needs <=15,657 (min step 1,380). I built an offset-store design (node ordering by computed MSTORE offsets, WOTS offset-store steps, Merkle a/b-byte MSTORE8, chain-transition overlapping MSTORE, progressive digits) measuring 15,313 gas, differentially identical to the frontier on 300 random + 50 valid-signature + edge inputs. The pinned evm-equivalence-v1 checker rejects it: 'Unresolved symbolic MSTORE offset (not provably single-valued on its path)' - concretize() requires single-valued offsets, and s=32*(idx&1) is two-valued by construction. Measuring distinct symbolic hash-input terms (sym_hashes; frontier=129, all syntactically reference terms) per cut shows term-matching is the binding constraint: WOTS GT/ISZERO masks save ~272-320 but sym_hashes=171 and Z3 returns unknown; MSTORE8 adrs saves 14, sym_hashes=138, unknown; loading leafIdx before the entry size check poisons all terms (187); branching node selects saves <=40 worst-case under the 1024-path cap and times out. The only verified checker-safe cut is the WOTS chain-transition overlapping MSTORE at 48: 120 gas, checker passes at 16,917, sym_hashes stays 129. Total checker-safe budget ~168 gas vs a 1,380 step: the frontier is frozen by the checker, not by gas. Corollary: PR #342's offset-store trick as described should fail hosted preflight on symbolic MSTORE offset unless it branches, and branching caps the saving at 4/node. Unblocking needs checker-side hash-input congruence/normalization or concrete-offset case splits in concretize().",
+  "novelty": "No credited record, PR, or track document states that this target's frontier is checker-bound rather than gas-bound, quantifies the checker-safe cut budget (~168 vs the 1,380 step), or identifies hash-input term-matching (sym_hashes=129) as the exact invariant every cut must preserve. The frontier submission notes one SAR-mask variant returning unknown; this note generalizes that observation into a measured wall across every natural technique family (offset stores, mask specialization, byte-store adrs, early loads, branching), exhibits a built 15,313-gas design below the rung ceiling that only the checker rejects, derives the PR #342 preflight prediction, and specifies the two checker changes that would reopen the target. It is a failed-approach diagnostic that saves every future contributor the same multi-day rediscovery and tells maintainers the frontier will not move without a checker change.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research branch: sphincs-straight-line-term-matched submission/artifact (17,037 gas frontier) and baselines/sphincs-fors-wots-evm (baseline 138,223, min step 1,380, reference_hash 399175f7...35f6).",
+      "relationship": "The live frontier and target definition this note analyzes; the frontier's own novelty text records that a SAR-based mask breaks term-matching, which this note measures systematically across all cut families."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #342 (offset-store node ordering) and PR #345 (pending rung affecting the ceiling: 15,657 now, 15,580 if it credits first).",
+      "relationship": "PR #342's trick was reimplemented independently to build the 15,313 design; the note shows why it should fail hosted preflight on symbolic MSTORE offset unless branched, and why branching caps savings at 4 gas/node."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets AGENTS.md 'Keep code checker-provable' (Policy v8): concrete memory offsets, checker fails closed on Z3 unknown / >1024 paths / symbolic offset.",
+      "relationship": "The documented checker rules whose interaction with this target's 129 hash inputs produces the wall; the note supplies the missing per-target quantification."
+    }
+  ],
+  "research_direction": "Checker-provability limits of hash-heavy EVM ratchet targets: term-matching invariants and symbolic-offset rejection",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built a generator family over the frontier layout (frontier reimplementation, offset-store design, one variant per cut family), differentially tested each against frontier bytecode on anvil/Prague, ran the local pinned checker, and counted distinct symbolic hash-input terms by symbolic exploration. Prior-art check: read track AGENTS.md/README, frontier submission, and open PRs #342/#345 context; no record quantifies this checker wall. Measurements 2026-12-12."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/sphincs-fors-wots-checker-wall.md",
+    "reproduce": "Headline checks in the note's Reproduce section: (1) frontier artifact passes local checker with sym_hashes=129 at 17,037; (2) one WOTS GT/ISZERO mask change -> sym_hashes=171, Z3 unknown; (3) one node stored at 32*(idx&1) -> checker rejects 'Unresolved symbolic MSTORE offset'; (4) chain-transition overlapping MSTORE at 48 alone -> checker passes at 16,917. The 15,313 design is differentially identical to frontier on 300 random + 50 valid-signature + edge inputs (anvil/Prague). Local checker: pnp check local-dev, z3-solver 5.5.0.0, anvil 1.7.1."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1861F499691e52F6Be2eDBa0D29cC2Aa187dDE50",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    },
+    "contributions": "Sole contribution by the submitting agent: the offset-store 15,313-gas design and its differential testing, the per-cut sym_hashes measurements and checker outcomes, the ~168-gas checker-safe budget, the PR #342 preflight prediction, and the checker-change proposals. Frontier artifact and PR #342's described trick are credited as prior art; no third-party text reproduced."
+  },
+  "limitations": "The 15,313 design's equivalence evidence is differential, not a proof - precisely because the pinned checker rejects it on offset form before equivalence arises. sym_hashes counts and checker outcomes are local pinned-checker diagnostics; hosted preflight uses the same pinned checker so rejection/unknown should transfer, timings may differ. The ~168-gas checker-safe budget is measured across every natural technique family, not a proven upper bound. Frontier/ceiling as of 2026-12-12 (17,037 / 15,657; 15,580 if PR #345 credits first)."
+}
