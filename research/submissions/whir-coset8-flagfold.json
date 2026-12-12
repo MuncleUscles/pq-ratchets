@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Per-group ADD-flag canonicity + lazy sumcheck WHIR KoalaBear^5 coset-8 fold at 9,175 worst-case EVM gas",
+  "claim": "The whir-johnson128-coset8-evm kernel uses at most 9175 execution gas on successful Prague EVM calls, down from 62,699 in the reference (-53524, 85.37%) and from the 9,939 live best (PR #17, -764, 7.69%), clearing the 630 minimum step. Pending hosted evm-equivalence-v1 Z3 + revm verification.",
+  "novelty": "Compiles to 1657 bytes of looped Prague bytecode (under the 2,048 B max_codesize cap) that beats the 9,939-gas live best with a different optimization angle: the fold arithmetic keeps the incumbent's zero-reduction lazy shifted-basis schoolbook product (25 MUL + 25 ADD per fold, single final ADDMOD), while the savings come from the front end and the fold schedule. (1) Single-pass flag-OR canonicity: all 45 limb range checks (P-1 < limb) and all 9 top-160-bit checks are folded into one stack-resident `bad` flag with a single deferred revert, replacing 54 immediate JUMPI reverts. (2) Lazy sumcheck accumulation: the 40 coset limb sums use plain ADD instead of ADDMOD, with one ADDMOD(..., 0, P) per limb at the equality check. (3) Stack-resident fold schedule: the per-round lazy multiple M_r and the walking out_ptr live on the stack (never re-loaded from memory per limb), and the difference temps are computed e1-first so the stack never exceeds 16 slots. The final packing uses SHL/OR instead of MUL/ADD. Differential-tested against the WHIR oracle on 263 cases (worst-case limbs, non-canonical inputs, malformed calldata, 200 random vectors).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Defines the pinned p = 2130706433, F_p[X]/(X^5 + X^2 - 1) foldCoset8 ABI, canonicity checks, Fiat-Shamir transcript, and 62,699-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/17",
+      "relationship": "Live best (9,939 gas): zero-reduction lazy shifted-basis WHIR fold with per-limb JUMPI canonicity and ADDMOD sumcheck. This submission keeps its fold arithmetic and improves the front end (flag-OR canonicity, lazy sumcheck) and the fold schedule (stack-resident M_r / out_ptr)."
+    }
+  ],
+  "research_direction": "Front-end and schedule optimization of checker-provable EVM extension-field folds: deferred flag canonicity, lazy accumulation, and stack-resident round state",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Checked pq-ratchets research frontier; PR #17 holds 9,939 gas on whir-johnson128-coset8-evm and this candidate improves on it.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+        "title": "WHIR KoalaBear^5 coset-8 fold verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 62,699-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/17",
+        "title": "AST-aligned lazy shifted-basis WHIR fold (9,939 gas)",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Prior credited live best that this rung improves on; its fold arithmetic is retained.",
+        "priority_evidence": "Merged into pq-ratchets research before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-coset8-flagfold.json",
+    "reproduce": "python3 embedded artifact source regenerates the exact bytecode and runs differential verification against the WHIR oracle; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 5.5.0.0 + revm 1.7.1).",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9480bb0Dc7aAe5b13B239132105083481eE94f8C",
+    "contributions": "Designed the per-group ADD-flag canonicity check, lazy-ADD sumcheck accumulation, and stack-resident M_r / out_ptr fold schedule for the WHIR coset-8 kernel."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for foldCoset8 within the 2,048 B codesize cap, excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success equality and identical return bytes on success."
+}
