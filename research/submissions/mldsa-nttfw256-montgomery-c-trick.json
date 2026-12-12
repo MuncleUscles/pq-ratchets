@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas via Montgomery C-trick",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from the 29,374-gas live frontier to 28,798 (-576 gas, clearing the 490 min step).",
+  "novelty": "Montgomery C-trick: in all 192 packed butterflies, m = ((v*tw & M32)*QINV) & M32 is replaced by m = (v*C) & M32 with C = (tw*QINV) mod 2^32 precomputed per twiddle, saving 3 gas per butterfly. No other change from frontier.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Live frontier; this candidate builds on its Yul schedule and improves it by 1,091 execution gas with the techniques above."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #262 (28,798 gas claim) and PR #296 (28,851 gas claim)",
+      "relationship": "Open competing rungs checked 2026-12-12; this candidate is 515/568 gas below those claims."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c src/ZKNOX_NTT_dilithium_mont.sol nttFwMontPackedFused",
+      "relationship": "Upstream reference implementation (MIT), baseline 48,810 gas."
+    }
+  ],
+  "research_direction": "Constant-folded Montgomery reduction and overlapping-store output packing for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/mldsa-nttfw256-dag-handoff-29374.json",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off",
+        "authors": [
+          "prior contributor"
+        ],
+        "relationship": "Extends the 29,374-gas frontier Yul schedule with the Montgomery C-trick, overlapping-store final packing, and guard folding/combining.",
+        "priority_evidence": "Merged on the research branch before this contribution; live frontier on ethpq.org at 29,374 gas when checked 2026-12-12."
+      }
+    ],
+    "discovery_basis": "Checked live frontier on ethpq.org (29,374) and open PRs on 2026-12-12 (best claims 28,798 PR #262, 28,851 PR #296). Frontier Yul reproduced byte-for-byte with pinned solc and measured 29,374 on anvil before optimizing; each change measured separately."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-montgomery-c-trick.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-montgomery-c-trick.json rebuilds the exact 24,187-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) and runs evm-equivalence-v1. Local differential testing vs the compiled reference: 325 valid canonical cases identical output at constant 28,283 exec gas; 47 invalid/behavior cases matching revert status.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9239b5a3d30c3740749f2f119ff457f2d893d7ac",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Implemented the Montgomery C-trick across all 192 butterflies, overlapping-MSTORE final packing with segment pair swaps, guard folding and combined guard check on top of the frontier schedule; verified by differential testing against the reference on anvil."
+  },
+  "limitations": "Equivalence covers success flag and return payload on valid inputs as checked by evm-equivalence-v1; revert payload bytes and invalid-input gas are not compared (invalid inputs revert later than the frontier due to the combined guard, with matching revert status in local tests). Nonzero callvalue is accepted, as in the frontier artifact. 28,283 gas remains above the 6,000-gas hard bound."
+}
