@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 186,490 gas via SWAR Stage-1 range check and centering identity, ADDMOD-bias Pass-3 centering, and stack-carried Pass-2 pointers",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 186,490 worst-case Prague EVM execution gas with 4,038 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 199,529-gas frontier (PR #320) by 13,039 gas (-6.53%, clearing the 186,529 qualifying ceiling under min_step_delta = 13,000 by 39 gas).",
+  "novelty": "Localized, expression-preserving improvements over PR #320 (199,529 gas), keeping its 16-register Pass-1 transpose and 3-pass pipeline intact: (1) Stage-1 s2 norm/range stage rewritten with SWAR arithmetic: the 16 per-lane LT range checks become a carry-mask test (t = W + P*0xcfff, carry bits t^W^P*0xcfff masked by P = (2^256-1)/0xffff, plus t < W overflow), and per-lane centering/squaring becomes the identity sum c^2 = sum lane^2 - 2Q*sum(lane*gt) + Q^2*sum(gt) with SWAR gt mask (lane + 0x67ff high-bit test), packed popcount via (g*P)>>240, and a 4-step SWAR lane-sum tree; squares stay per-lane (DUP1 MUL ADD interleaved with unaligned-MLOAD extractions). (2) Pass-3 centering fused into the ADDMOD: c = ADDMOD(lane + 6144, b, Q) - 6144 replaces ADDMOD(lane, b, Q) - Q*(lane > 6144), saving 5 gas per lane. (3) Pass-2 calldata/table pointers stack-carried through the quad loop, removing per-iteration pointer reloads. (4) Windowed scheduling polish on Pass-1/Pass-2 bodies. All changes are localized to the Stage-1 loop, Pass-3 centering sites, and Pass-2 pointer handling; the remaining bytecode is the credited frontier code.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas (16-register Pass-1 transpose, MSIZE streaming, 3-swap Pass-3 egress). This rung achieves 186,490 gas (-13,039 gas) by rewriting only its Stage-1 norm/range loop with SWAR carry-mask range checks and the centering-squares identity, fusing Pass-3 centering into ADDMOD via a +6144 bias, stack-carrying Pass-2 pointers, and scheduling polish."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+      "relationship": "Earlier credited frontier (213,488 gas, zero-call subtree-fused dual-SWAR)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/297",
+      "relationship": "Earlier credited frontier (226,653 gas, register-resident reverse-scheduled inverse tiles)."
+    }
+  ],
+  "research_direction": "Sub-187k ETHFALCON-512 core via SWAR Stage-1 norm/range arithmetic and ADDMOD-bias Pass-3 centering on the PR #320 pipeline.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 199,529-gas frontier on ethfalcon-core-evm improved here by 13,039 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-11."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+        "title": "ethfalcon-core-evm: 213,488 gas via zero-call subtree-fused dual-SWAR, single-bias Pass-3 B_H0, and AND-LT Stage 1",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Earlier credited frontier on ethfalcon-core-evm.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/297",
+        "title": "ETHFALCON-512 verification core in 226,653 gas via register-resident reverse-scheduled inverse tile and literal MSIZE twiddles",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Earlier credited frontier on ethfalcon-core-evm.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09."
+      }
+    ],
+    "discovery_basis": "Inspected upstream/research (live frontier PR #320 at 199,529 gas) and the ethfalcon-core-evm ratchet history (PR #300, PR #297). Starting from the credited PR #320 bytecode, profiled per-segment gas, then designed and locally verified localized improvements: SWAR Stage-1 carry-mask range check and centering-squares identity, ADDMOD-bias Pass-3 centering, stack-carried Pass-2 pointers, and windowed scheduling polish, keeping the remaining frontier code byte-identical in structure."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swarstage1-186490.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swarstage1-186490.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcf5a3EF75A6AC801669282741Ff914C8AA9BD06c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 186,490-gas ETHFALCON-512 verification core improvements over PR #320: SWAR Stage-1 carry-mask range check and centering-squares identity (sum c^2 = sum lane^2 - 2Q*sum(lane*gt) + Q^2*sum(gt)), ADDMOD-bias Pass-3 centering, stack-carried Pass-2 pointers, and windowed scheduling polish; verified exact solc 0.8.37 rebuild (4,038 / 4,045 B) and all 20 corpus vectors plus randomized differential fuzzing against the frontier."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound."
+}
