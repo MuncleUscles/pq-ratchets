@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Fused Pass 2+3 direct-calldata zero-table SWAR ML-DSA forward NTT at 35,547 gas",
+  "claim": "The mldsa-nttfw256-packed-evm kernel uses at most 35547 execution gas on successful Prague zero-value calls within 12,144 B runtime bytecode, down from the 48,810-gas pinned baseline (-13263, 27.17%, required step 490) and below competing open PR #31 (47,349 gas). Eliminates _fwTableMont() memory allocation, uint256[](64) heap allocation, CALLDATACOPY/memory initialization, and mstore(0)/mload(0) scratch twiddle reloads; streams Pass 1 directly from CALLDATALOAD with a single accumulated _LANES23/<q revert check; and fuses Pass 2 + Pass 3 on stack across each 8-word block with inline twiddles (eliminating 64 intermediate MSTORE+MLOAD spills between Pass 2 and Pass 3). Reproducible from embedded Yul source under solc 0.8.37 (--evm-version prague). Pending hosted evm-equivalence-v1 verification.",
+  "novelty": "Compiles to 12,144 bytes of Prague bytecode combining four optimizations over ZKNox Reference.sol: (1) Zero-table inline twiddles: eliminates the 32-word _fwTableMont() memory array and ~200 runtime mstore(0)/mload(0) scratch twiddle reads by inlining exact Pass 2 and Pass 3 Montgomery/mulmod factors; (2) Fused Pass 2 + Pass 3 on-stack pipeline: since Pass 2 and Pass 3 both operate independently within each 8-word block (256*b + 0x00..0xe0), Pass 2 computes pairs in registers and streams them directly into Pass 3 without writing or reloading the 64 intermediate words in memory; (3) Direct calldata Pass 1 + batched precondition check: Pass 1 loads calldata[4..2052] directly via CALLDATALOAD while accumulating bad1 |= w and bad2 |= (w + _C23), executing one post-Pass-1 revert branch instead of 64 per-word checks plus array zero-init and CALLDATACOPY; (4) ConstantCodeCopy-free unrolled Yul (compiler.optimize=false) with hoisted loop registers.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttFw(uint256[64]) ABI, < q / 23-bit canonical lane precondition, packed 4x64-bit layout, lazy output bits, and 48,810-gas baseline."
+    }
+  ],
+  "research_direction": "Fused Pass 2+3 direct-calldata zero-table SWAR forward NTT for ML-DSA-44",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked pq-ratchets Epoch 2 frontier on mldsa-nttfw256-packed-evm (48,810-gas pinned baseline; competing open PR #31 at 47,349 gas).",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttFwMontPackedFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 48,810-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2 main."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-fused-yul.json",
+    "reproduce": "solc 0.8.37 (--standard-json with language=Yul, evmVersion=prague, optimizer.enabled=false) reproduces the exact 12,144-byte runtime bytecode; pnp check verifies source-to-bytecode rebuild and 20/20 corpus checks; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 + revm).",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the fused Pass 2+3 on-stack pipeline, direct calldata Pass 1 with accumulated _LANES23 check, inline twiddle specialization, and 70-case differential verifier."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for mldsa-nttfw256-packed-evm, excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success-flag equality and identical returndata on success."
+}
