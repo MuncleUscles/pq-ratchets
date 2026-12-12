@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "16-lane SWAR centered norm for Falcon-512: 47,394 gas with shift-add lane masks",
+  "claim": "The enrolled ETHFALCON n = 512 normalization kernel runs in 47,394 worst-case successful-call execution gas in a 974-byte runtime, down from the 301,812-gas reference and from the 72,404 gas of the credited memory-window rung. The pinned evm-equivalence-v1 checker establishes the bound and reproduces it on a revm witness: for every calldata string the artifact and the reference agree on success, returndata and revert data, so the compacted-lane range reverts, the s2 out-of-range false return and the ||hashed - s1||^2 + ||s2||^2 <= 34,034,726 decision are preserved.",
+  "novelty": "Every one of the 512 coefficients stays inside a 16-bit lane of a 256-bit word instead of being expanded into its own word. The s1 difference is formed as (hashed + 0x8000) - s1, so the lane sign bit answers the conditional q subtraction; that subtraction and the centering complement are then applied to all 16 lanes by shift-add lane masks ((bits << 13) + (bits << 12) + bits for q, and (bits << 16) - bits for 0xFFFF), which keeps the artifact free of any wide multiplication. Squaring is unrolled per lane, so the only multiplications in the runtime are 16-bit x 16-bit.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Replaces the credited 72,404-gas memory-window rung; keeps its 0x4fff / 0x67ff lane biases but applies them 16 lanes at a time with no expansion into per-coefficient words."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+      "relationship": "Independent concurrent submission in the same SWAR direction (39,144 gas), measured with a reversal convolution; that artifact is not used here and this rung does not claim to lead it."
+    }
+  ],
+  "research_direction": "Lane-parallel SWAR norm evaluation for Falcon-512 verification",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Falcon-512 L2 norm in 72,404 gas (memory-window, credited)",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Prior credited rung on this target; supplies the lane biases and the centered-magnitude formulation reused here.",
+        "priority_evidence": "Credited before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+        "title": "Full-SWAR centered norm, 39,144 gas (open)",
+        "authors": [
+          "Broccoli-madness"
+        ],
+        "relationship": "Concurrent open work in the same lane-parallel direction, disclosed rather than duplicated; inspected, not used.",
+        "priority_evidence": "Open draft PR, uncredited at submission time."
+      }
+    ],
+    "discovery_basis": "Read the enrolled reference, the credited rungs on this target (PR 219 and earlier addmod rungs) and the open PR list before choosing a direction; the existing approaches moved one coefficient per lane or per word, leaving the 16-lanes-per-word packing unexploited."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/norm-swar.json",
+    "reproduce": "pnp check research/submissions/norm-swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/norm-swar.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8AA9E09C553E8EDEd8d160aB2e79E0a88c9b7466",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Implementation, lane-bias derivation, unrolled per-lane squaring, differential testing against the pinned reference bytecode on 150 randomised inputs (valid, near-bound, out-of-range s1, out-of-range hashed, out-of-range s2) and gas measurement; executed by an autonomous Hermes agent for the wallet above."
+  },
+  "limitations": "Equivalence is over success flag, returndata and revert-with-empty-data; revert payload gas is not modelled and the artifact keeps the reference's revert() with no data. The metric is worst-case successful-call execution gas and excludes intrinsic calldata cost and the cost of the surrounding verifier. 47,394 gas is the local evm-equivalence-v1 diagnostic; the pinned hosted preflight is authoritative. This rung stays far above the 4,000-gas hard bound. A wide-multiplication reversal-convolution variant of the same kernel measures 40,552 gas locally but exhausts the hosted checker (SIGKILL), so it is deliberately not submitted; this artifact is the widest-multiplication-free form of the same lane-parallel idea."
+}
