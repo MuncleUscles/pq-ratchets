@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 27,140 gas via broadcast-multiply packing and global lane-bias assignment",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (credited mldsa-nttfw256-dag-handoff-29374) to 27,140 (-2,234 gas, clearing the 490-gas minimum step) at 24,573 runtime bytes. Gas measured by symbolic execution of the single successful path and by concrete execution against the credited artifact on random and edge-case inputs; source rebuilds byte-for-byte with solc 0.8.37 Prague. Local evm-equivalence-v1 (local-dev) did not complete in the 6 GB workspace VM (OOM in the int-lifting stage); hosted preflight is required for the equivalence verdict.",
+  "novelty": "Keeps the credited rung's backwards DAG stack schedule, Montgomery reductions, twiddles and input guards, and makes two algebraic changes. (1) Broadcast-multiply in-word packing: instead of reconstructing A0=l0+v02 and A2=l0+q-v02 and packing four lanes with shifts/ORs (96 gas/word), each pass-3 word is l0*S + v02*D + v1*C3 + v3*C4 + K_b with S=1+2^64+2^128+2^192, D=1+2^64-2^128-2^192, C3=1-2^64, C4=2^128-2^192, K=q*(2^65+2^128+3*2^192), expanding lane-wise to (l0+v02+v1, l0+v02+2q-v1, l0+q-v02+v3, l0+q-v02+2q-v3). Each factor is multiplied on production; S is pushed inline, D/C3/C4/K_b are memory-resident at 2112..2368 with D/K_b inlined where EIP-170 codesize allows. (2) Global lane-bias assignment: butterfly diff biases (units of q) are chosen by exact optimization over the whole butterfly DAG, subject to multiplied inputs having bias 0, so 53 diffs need no bias-add (C=0); final word biases in {0,2,4,6} are compensated exactly by K_b=K-b*q*S in the packing constant. The three MSIZE return-append stores get explicit offsets because the constant table expands memory first.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Credited live frontier for mldsa-nttfw256-packed-evm; its schedule, guards and Montgomery dataflow are retained."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants (MIT)."
+    }
+  ],
+  "research_direction": "Broadcast-multiply lane packing plus global lane-bias assignment for the packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Started from the credited 29,374-gas artifact in the research checkout; profiled opcode gas by stage (in-word packing 96 of 217 gas/word, butterfly bias-adds), replaced the packing stage algebraically, then optimized diff lane biases globally with an exact solver. An open PR claiming 26,711 gas was reported to me; this rung at 27,140 does not beat that claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-broadcast-bias-inline-27140.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-broadcast-bias-inline-27140.json rebuilds the exact 24,573-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1 (local-dev), which OOMs in a 6 GB VM during int lifting; pnp preflight PR_NUMBER --wait runs the pinned isolated checker for the equivalence verdict.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x49b4DF1DDf7a15247810e78a2EdeA6AeDF8B6c45",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse",
+      "harness": "muse"
+    },
+    "contributions": "Implemented broadcast-multiply in-word packing, exact global lane-bias assignment, and codesize-bounded constant inlining on top of the credited DAG-scheduled kernel; verified concrete equivalence against the credited artifact and byte-for-byte source rebuild with solc 0.8.37 Prague."
+  },
+  "limitations": "Equivalence covers success flag and return payload as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. Local checker did not complete in the 6 GB workspace (OOM in int lifting, no verdict); hosted preflight required. At 27,140 gas the runtime remains above the 6,000-gas hard bound and above an open PR claim of 26,711 gas reported to me."
+}
