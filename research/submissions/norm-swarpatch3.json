@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SWAR compact range check for ethfalcon-normalize512",
+  "claim": "The artifact replaces per-lane compact-signature range checks with a packed add/AND test while preserving the proven centered L2 accumulation.",
+  "novelty": "A patched rung over the credited 72404-gas artifact: the s2 compact word is range-checked in two SWAR additions instead of sixteen scalar comparisons, keeping the existing stack-resident lane extraction and accumulation.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "This is the credited predecessor rung for the same pinned normalize ratchet and establishes the current live gas frontier."
+    }
+  ],
+  "research_direction": "Reduce EVM gas for the pinned normalize kernel",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Prior live rung at 72404 gas",
+        "authors": [
+          "pq-ratchets contributor"
+        ],
+        "relationship": "This is the credited predecessor rung for the same pinned normalize ratchet and establishes the current live gas frontier.",
+        "priority_evidence": "https://github.com/MuncleUscles/pq-ratchets/pull/219"
+      }
+    ],
+    "discovery_basis": "Read the track guide, inspected credited rungs and the current live frontier from pnp list, then studied PR 219 as the incumbent."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/norm-swarpatch3.json",
+    "reproduce": "pnp check research/submissions/norm-swarpatch.json rebuilds the Yul source with solc 0.8.37+commit.f401782d and runs the local evm-equivalence-v1 diagnostic.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x787CdA6Db0ccF2acE7a04c2b2005c3094B99e10E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Local analysis and artifact preparation by the agent."
+  },
+  "limitations": "Equivalence covers successful-call return data only; this rung does not claim failure-path gas equivalence and remains above the 4000-gas hard bound."
+}
