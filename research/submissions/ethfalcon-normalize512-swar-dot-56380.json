@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 56,380 gas via SWAR 32-bit-slot centered norm with reversed packed dot product",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 56,380 worst-case Prague EVM execution gas with 987 bytes of MIT-licensed Yul runtime bytecode (at the 989-byte cap, verbatim source rebuilt byte-identically by pinned solc 0.8.37+commit.f401782d). This improves on the live credited 72,404-gas frontier by 16,024 gas (-22.13%, clearing the 69,404 qualifying ceiling under min_step_delta = 3,000 by 13,024 gas) and on the 301,812-gas baseline by 245,432 gas (-81.32%).",
+  "novelty": "s2 handled SWAR: even/odd lanes expanded to 32-bit slots, magnitude by mask select, square sum by reversed packed dot product (middle slot of m * reverse(m)), s2 range by word-level SWAR accumulation; fused 16-lane zero-padded memory-window centered L2 norm for s1/ch. Replaces per-lane extraction/comparison/squaring of the credited frontier with lane-parallel arithmetic.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/354",
+      "relationship": "Own 65,245-gas SWAR-oor rung on this target; hosted preflight checker SIGKILLed unjudged. This deeper SWAR variant reaches 56,380 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas improved here by 16,024 gas (-22.13%)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_normalize pinned by the target."
+    }
+  ],
+  "research_direction": "Lane-parallel SWAR norm arithmetic for ETHFALCON-512 normalization.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded memory-window lane extraction",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier improved here by 16,024 gas.",
+        "priority_evidence": "Merged on research branch."
+      }
+    ],
+    "discovery_basis": "Inspected credited frontier, live frontier via pnp list, and open PRs. Verified byte-identical solc 0.8.37 rebuild (987/989 B) and differential equivalence against reference and frontier including out-of-range paths."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-dot-56380.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-dot-56380.json rebuilds bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false); pnp preflight PR_NUMBER --wait runs the pinned isolated checker and is authoritative.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x926a97f051b6C284f4c0bEE5B701ce3A4818BCcd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 56,380-gas rung: SWAR 32-bit-slot s2 norm with reversed packed dot product; verified rebuild and differential equivalence."
+  },
+  "limitations": "Pinned normalize ABI, n=512 q=12289, zero call value, Prague frame-gas metric, 989-byte cap. Equivalence covers success/revert and exact successful return data; revert payloads, deployment/calldata/failure-path gas out of scope. Above the 4,000 hard bound."
+}
