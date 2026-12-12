@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 15,428 gas via affine SWAR correction-product norm spliced into PR #246 kernel",
+  "claim": "Enrolled target ethfalcon-ntt64-norm-evm: degree-64 ETHFALCON NTT and centered-norm verification kernel (verify(uint256[64],uint256[64],uint256[64],uint256[64]), selector 0x71a98004, q = 12289) executes in 15,428 worst-case Prague EVM execution gas with 12,046 bytes of runtime bytecode. This cuts 3,964 gas (-20.44%, clearing the 3,650-gas min_step_delta by 314 gas) below the live 19,392-gas frontier (PR #246) and 349,840 gas below the 365,268-gas baseline. This updates PR #358's earlier 15,600-gas attempt, whose hosted preflight checker was SIGKILLed; the norm form is redesigned affine (no centered-representative transform on the packed operand) for checker tractability.",
+  "novelty": "Affine correction-product SWAR norm: per group of 8 coefficients, Pv (32-bit lanes v_i) times R (lanes v_{7-i} - 24578*h_{7-i}, h_i = [v_i>=6145] from guard-bit extraction on the reversed pack). Slot 7 of Pv*R is sum v_i^2 - 24578*sum(v_i*h_i), and centered norm = slot7 + q^2*sum(h_i) by (v-q*h)^2 = v^2 - 24578*v*h + q^2*h. Segment extraction per group with bias centering (lower-slot width 0.4922*2^224), sum(h) extracted at tail from accumulated packed H word. No ITE centered transform on either packed operand. Plus PUSH9 2^64;MUL -> PUSH1 64;SHL (96 sites), norm accumulator carried on stack, tail LT bound check. NTT packing, canonical guards and projection are credited PR #246 code unchanged. Differential-tested locally 883 cases, 0 mismatches; official equivalence/metric verdict left to hosted preflight.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/246",
+      "relationship": "Live credited frontier for ethfalcon-ntt64-norm-evm at 19,392 gas; candidate splices new norm section into that runtime, NTT/projection unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/358",
+      "relationship": "Own earlier 15,600-gas SWAR reversal-convolution attempt on this PR; hosted preflight checker SIGKILLed (OOM), no claim signed. This commit supersedes it with the affine form."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/355",
+      "relationship": "Competing 15,496-gas SWAR centered-norm claim; hosted preflight failed Z3 unknown, no claim signed as of 2026-12-12."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-64 NTT and norm verification via affine SWAR correction-product norm designed for checker tractability.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/246",
+        "title": "ethfalcon-ntt64-norm-evm: 19,392 gas via 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Credited frontier runtime whose norm section this candidate replaces.",
+        "priority_evidence": "Merged PR #246 on MuncleUscles/pq-ratchets:research; frontier confirmed live 2026-12-12 via pnp list (174 records, 154 credited)."
+      }
+    ],
+    "discovery_basis": "Checked live frontier and open PRs 2026-12-12: frontier 19,392 (PR #246), bar 15,742; below-bar open claims #355 15,496 and #360 15,600 both failed hosted preflight with no signed claim; own #358 15,600 SIGKILLed. Local checker simulation (pinned z3-solver 5.5.0.0, Int lifting) shows packed ITE-transform products OOM; affine form chosen to reduce that expansion."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-15428.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-ntt64-norm-15428.json with pinned evm-equivalence-v1 checker; locally Prague EVM interpreter validated exact on frontier (19,392) measures 15,428 on every successful path, differential tests vs frontier runtime and independent Reference.sol model pass 883 cases (random/edge/non-canonical/malformed/constructed-true/norm-boundary).",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7F9209A83496552c5A4194D0Bd6e4f38e36401e6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed affine SWAR correction-product norm section and rest splices into PR #246 kernel with AI assistance (Muse) under human direction."
+  },
+  "limitations": "Covers standalone degree-64 q=12289 verify(uint256[64],uint256[64],uint256[64],uint256[64]) frame (selector 0x71a98004) under pinned Prague evm-equivalence-v1 frame gas metric. Local verification is differential testing plus checker simulation; pinned checker verdict comes from hosted preflight. Deployment and calldata gas out of scope."
+}
