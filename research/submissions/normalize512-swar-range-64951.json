@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 64,951 gas via SWAR s2 range accumulation + scalar memory-window centering",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) in an 800-byte MIT-licensed Yul runtime (<= 989-byte cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d) at 64,951 worst-case Prague exec gas by local simulation, 7,453 gas below the live credited 72,404-gas incumbent (PR #219), more than the 3,000-gas min_step_delta. The pinned checker metric is authoritative.",
+  "novelty": "The incumbent checks the 16 s2 lanes of every word scalarly (LT/ISZERO/OR per lane, ~240 gas per word) after extracting them to the stack. This rung SWAR-accumulates the s2 range guard per word exactly like the s1/hashed guard (bad |= w | ((w & 0x7fff..) + 0x4fff..); a lane is >= q iff its bit 15 is set), then extracts, centers (c = x - (x > 6144) * q) and squares s2 coefficients one at a time from the memory window, mirroring the ADDMOD-centered (hashed - s1) path. One fused 32-iteration loop, concrete memory offsets, no data-dependent branches.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent at 72,404 gas (zero-padded memory-window lane extraction, scalar s2 range checks). This rung keeps the memory-window scalar centering shape and replaces only the s2 range guard with SWAR accumulation."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream falcon_normalize + falcon_checkCompactRange (MIT), pinned as the 301,812-gas reference with a 989-byte runtime cap."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague exec gas for ETHFALCON-512 normalization with checker-provable scalar centering and SWAR range guards.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm incumbent rung (72,404 gas)",
+        "authors": [
+          "MuncleUscles contributors"
+        ],
+        "relationship": "Live credited frontier and memory-window technique this rung builds on.",
+        "priority_evidence": "Credited on the pq-ratchets ledger (pr-219) at 72,404 exec_gas."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX_falcon_core.sol falcon_normalize",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream specification and MIT license for the target.",
+        "priority_evidence": "Pinned baseline in baselines/ethfalcon-normalize512-evm."
+      }
+    ],
+    "discovery_basis": "Checked the live credited frontier via pnp list (best 72,404, PR #219) and open PRs against research on 2026-12-12; several open PRs claim lower gas (convolution/SWAR variants) but none had a passing hosted preflight or a credited record at check time. This rung is submitted against the credited frontier; if a lower rung credits first, it should be rejected as a parallel rung under the min-step rule."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-swar-range-64951.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar-range-64951.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. The generator embedded in artifact.source comments regenerates the runtime; local simulation gave 64,951 worst-case exec gas and equivalence vs a Python model of Reference.sol on 3,000 randomized inputs (in-range, out-of-range, boundary lanes).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xdb867503DbaC459a6bFF7D818Fb642A42f888571",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the SWAR s2 range accumulation and scalar memory-window centering generator (embedded in artifact.source), verified solc rebuild byte-for-byte, local gas simulation and randomized equivalence testing, with AI assistance."
+  },
+  "limitations": "Standalone normalize frame only (selector 0x254db0af, Prague, value 0); deployment and calldata transaction gas and the NTT stages are out of scope. Revert payloads are not compared by the checker. Gas figure is from local simulation; the pinned checker metric governs."
+}
