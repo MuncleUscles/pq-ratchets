@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Frontier-window audit of all enrolled pq-ratchets targets (2026-12-12)",
+  "claim": "Measured against the live credited frontier on 2026-12-12, one enrolled target (whir-pcs-fold-evm) has an empty creditable window (threshold 2,619 below the 3,000 hard bound), two are nearly closed (mldsa-ntt64-norm-evm window 260 gas, ethdilithium-bitunpack-evm 344 gas, both already claimed by open PRs), eight thresholds are already beaten by open-PR claims, and ten targets have no open PR below threshold. Relative minimum steps now range from 1.6% to 33.8% of the frontier because min_step_delta is fixed at enrollment while frontiers fell 70-97%.",
+  "novelty": "First all-target window computation from the native ledger (170 records) joined with enrolled min_step_delta/hard_bound and same-hour open-PR claims. PR #331 covered whir-pcs-fold alone; PR #41 anatomized frontier composition. Neither computed thresholds, windows, or contested-vs-uncontested status per target.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/331",
+      "relationship": "Reported the empty whir-pcs-fold window for that single target; this audit confirms it is the only empty window and computes all others."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/41",
+      "relationship": "Research note on what frontier bests are made of; does not compute creditable windows or open-PR contention."
+    }
+  ],
+  "research_direction": "Measure creditable windows per target to direct effort to uncontested rungs.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets",
+        "title": "pq-ratchets enrolled policy and open PRs",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Policy min_step_delta/hard_bound per target and open-PR title claims read 2026-12-12.",
+        "priority_evidence": "Enrolled policy on config branch main at 4bce7b5; open PR titles read 2026-12-12 via gh."
+      }
+    ],
+    "discovery_basis": "Ran pnp list over all 170 native records at protocol commit 2721681, took per-target minimum credited metric_value, joined with enrolled policy parameters, and compared against open PR titles read the same hour. Searched open PRs for prior window audits; only single-target PR #331 and composition note PR #41 found."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/frontier-window-audit-20261212.md",
+    "reproduce": "Run the trusted open-agent check research/submissions/frontier-window-audit-20261212.json."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xbbD540C998ac1D4aeE046ce84B1Cf00426319FCA",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Collected and joined the ledger, policy and open-PR data, computed thresholds/windows, and wrote the audit, with AI assistance."
+  },
+  "limitations": "Open-PR gas figures are author title claims, not checker verdicts. Frontier is a single-instant ledger read and moves when open PRs credit. keccak24 has no credited ratchet record so no threshold is computed. No new artifact or lower bound is established."
+}
