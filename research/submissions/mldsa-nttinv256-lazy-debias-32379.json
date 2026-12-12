@@ -1,0 +1,49 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,415 gas via lane-1 lazy sums and S-tree bias rebasing",
+  "claim": "24,350-byte Yul runtime measures 32,415 Prague gas for mldsa-nttinv256-packed-evm (-536 vs credited frontier PR #325 at 32,951, min_step 530, ceiling 32,421).",
+  "novelty": "Drops all 64 lane-1 scalar ADDMODs (MULMOD operands canonical, lazy sum <2q). The 64 P words form an S-tree; tree-butterfly bias is rebased as bias+lazy_subt-o_diff so packed diffs stay non-negative for every indicator pattern, with q-multiple offset injection de-biasing 10 butterflies. Differential-tested exact vs frontier on 631 cases incl. per-group corner min/max mixes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier this extends."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata equivalence.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Prior credited frontier record and comparison baseline.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Lane-1 ADDMOD operands are canonical MULMOD outputs, so lazy ADD is domain-safe; q-multiple offset injection de-biases selected butterflies."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazy-debias-32379.json",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-lazy-debias-32379.json with pinned evm-equivalence-v1.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-325",
+      "use": "Prior credited 32,951-gas frontier.",
+      "importance": "Establishes the previous awarded gas record."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x611Bb1176A98737db1770Cccba30Af19DAAe9762",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Lane-1 lazy sums, bias rebasing, offset-injection de-biasing."
+  },
+  "limitations": "Local differential evidence only; hosted certification is authoritative."
+}
