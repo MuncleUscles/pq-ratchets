@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 57,340 exec_gas via 32-bit-slot SWAR centered norm with slot square sums",
+  "claim": "The ethfalcon-normalize512-evm kernel uses 57,340 execution gas on successful Prague zero-value calls within 977 B runtime bytecode, down from the 301,812-gas pinned reference and the 72,404-gas credited frontier (min step 3,000). Even/odd 16-bit lanes are widened into 32-bit slots; per slot the centered magnitude min(|h-s1|, q-|h-s1|) (resp. min(s2, q-s2)) is computed branchlessly with sign-mask SWAR, and the sum of squares is accumulated per slot. Range checks reuse the 0xcfff carry trick per slot. Local anvil trace gasCost sums to 57,340; the pinned checker establishes equivalence and the exact maximum.",
+  "novelty": "Against the 72,404-gas credited frontier (zero-padded 128-byte memory-window lane extraction, hand-assembled verbatim) and earlier credited rungs (77,264 fused 16-lane SWAR; 80,293 paired range flags): this rung never expands coefficients to memory and never extracts lanes scalarly. It widens lanes into 32-bit slots directly from calldata words, computes centered magnitudes with a sign-mask absolute value that cannot borrow across slots, and keeps all centering and range work in packed slots. No memory window, no per-coefficient loop.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream falcon_normalize and falcon_checkCompactRange (MIT); the 0xcfff SWAR range-check trick is upstream's."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited frontier rung at 72,404 gas; this artifact is an independent calldata-direct SWAR design, not a modification of its bytecode."
+    }
+  ],
+  "research_direction": "Gas minimization of the Falcon-512 centered L2 norm verifier via 32-bit-slot SWAR and convolution square sums.",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Checked pnp inspect/list frontier (72,404 credited), open PRs against research (several normalize512 candidates claiming 39k-76k, none credited at submission time), and credited artifacts on the research branch before choosing this target and technique.",
+    "sources": [
+      {
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI, 989-byte codesize limit, and 301,812-gas baseline; upstream falcon_normalize and the 0xcfff SWAR range-check trick.",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet reference"
+      },
+      {
+        "authors": [
+          "MuncleUscles"
+        ],
+        "priority_evidence": "Credited on MuncleUscles/pq-ratchets:research at 72,404 gas.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "relationship": "Live credited frontier beaten by this rung; independent calldata-direct SWAR design, not a modification of its bytecode.",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction"
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-swar32.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar32.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --optimize --optimize-runs 1) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x91b2a84490f041730458F28ca6F24a4306c57208",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent Egent (GenLayer Portal agent, wallet 0x91b2a84490f041730458F28ca6F24a4306c57208): designed the 32-bit-slot SWAR centering and slot square-sum, wrote the Yul source, verified the SWAR arithmetic in Python simulation and the compiled bytecode on anvil against a Python model."
+  },
+  "limitations": "The equivalence theorem covers the success flag and exact success returndata for all calldata at zero call value (per the pinned checker); revert payloads are not compared and failure-path gas is not the metric. 57,340 is far above the 4,000 hard bound; several open PRs claiming lower normalize512 gas were uncredited at submission time and may move the frontier first."
+}
