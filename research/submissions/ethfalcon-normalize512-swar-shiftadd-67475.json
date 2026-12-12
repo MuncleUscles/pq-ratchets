@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 67,475 gas via SWAR centering with shift-add q-adjustment and scalar lane squares",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 67,475 worst-case Prague EVM execution gas with 869 bytes of runtime bytecode (<= 989-byte max_codesize cap). This cuts 4,929 gas (1.6x the 3,000-gas min_step_delta) below the live 72,404-gas credited frontier.",
+  "novelty": "Branch-free 32-word loop: (1) SWAR range check ((w & 0x7fff..) + 0x4fff..) | w exposes lane >= q in bit 15 of each 16-bit lane; (2) 16-bit lanes are spread to two 8x32-bit-lane words; (3) SWAR centering with comparison bits extracted at bit 31 computes u = centered + 6144 in [0,12288] for both the (ch-s1) mod q difference (two thresholds) and s2 (one threshold), preserving the asymmetric revert/return-0 semantics; (4) the conditional +/-q adjustment is computed by shift-add only (q = 1 + 2^12 + 2^13, so q*bit = bit | bit<<12 | bit<<13 inside each 32-bit lane) - there is no packed symbolic multiplication anywhere, after an earlier q*bit MUL version and a convolution version both got the isolated preflight checker killed (SIGKILL) before judgement; (5) the squared norm extracts each 32-bit lane scalar-wise (shift, 14-bit mask, plain MUL square, accumulate) in a shared subroutine; (6) sum u is accumulated packed and reduced once at the end with a shift-add 12288*hsum, norm = sum u^2 - 12288 sum u + 1024*6144^2. The only symbolic multiplications left are the 1024 scalar 14-bit lane squares; constants are built arithmetically in the prologue (no PUSH32) and accumulators live in memory.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas using zero-padded memory-window lane extraction; replaced here by full SWAR lane parallelism."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR lane parallelism with checker-friendly scalar norm evaluation.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+        "title": "Credited frontier submission defining the exact ABI and semantics",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Specification source; implementation here is independent.",
+        "priority_evidence": "Credited frontier on the research branch."
+      }
+    ],
+    "discovery_basis": "Live credited frontier for ethfalcon-normalize512-evm is 72,404 gas on the research branch; this SWAR kernel was implemented independently from the pinned specification and differential-tested against the credited frontier artifact."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-shiftadd-67475.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-shiftadd-67475.json; local EVM simulation reproduces 67,475 gas on the successful path (67,357 on the s1/ch-revert path, 47 on malformed calldata) and matches the frontier artifact and a Python model on 407 differential cases including centering, invalid-lane and norm boundaries.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC2C90AB1C0626f5C2e3fA3Ea0dE5bE2A7C365C6f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the SWAR 32-bit-lane centering kernel with shift-add q-adjustment (no packed symbolic multiplication) and scalar lane-square norm evaluation, with differential verification against the credited frontier artifact."
+  },
+  "limitations": "Covers the standalone normalize frame under the pinned Prague evm-equivalence-v1 checker. Local verification is differential simulation against the credited frontier, not a proof; equivalence must be discharged by the pinned symbolic checker."
+}
