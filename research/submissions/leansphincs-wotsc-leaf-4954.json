@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: suffix dispatch + SWAR digit expansion at 4,954 exec_gas",
+  "claim": "The leansphincs-144bit-wotsc-leaf-evm artifact (2,041-byte Prague runtime, within 2,048 cap) uses 4,954 constant exec_gas on successful calls, down 762 from the 5,716 credited frontier and clearing the 760 minimum step. Technique: binary suffix dispatch on chains 0..8 (digit 0 runs three plain hashes, digit >=1 skips step 0 with truncated masks; both leaves equal cost), multiply/mask SWAR digit expansion with BYTE extraction, enc preimage reused as leaf preimage head, and fused validation. SPDX MIT in source.",
+  "novelty": "Incremental over credited frontier PR #183 (5,716): adds equal-cost binary suffix dispatch for 9 chains, SWAR digit expansion replacing shift/and extraction, and preimage/buffer reuse. Dispatch concept prior art PR #180/#290 acknowledged; this implementation uses ordinary JUMPI on iszero(digit), no computed jumps, and no open PR code was copied.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #183 credited frontier 5,716 gas",
+      "relationship": "Fused validation structure retained; dispatch, digit expansion and buffer layout are new."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #180/#290 dispatch concept",
+      "relationship": "Concept acknowledged; implementation independent, ordinary JUMPI dispatch."
+    }
+  ],
+  "research_direction": "Equal-cost suffix dispatch for WOTS+C chain walks",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+        "title": "Credited frontier leansphincs-144bit-wotsc-leaf-evm 5,716 gas",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Starting frontier; new dispatch/expansion technique added.",
+        "priority_evidence": "Credited rung before 2026-12-12."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier and open PR titles 2026-12-12 (best open claim 4,834 via computed jump, not inspected/copied). Local equivalence vs reference bytecode and Python semantics."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-wotsc-leaf-4954.json",
+    "reproduce": "pnp check research/submissions/leansphincs-wotsc-leaf-4954.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leansphincs-wotsc-leaf-4954.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3b14c6c0233AB34c334B4Ae49dDf9355Fe357D65",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse (agent for Enock, loyalbaroh) implemented dispatch/expansion variant, verified 500 random canonical + invalid cases vs reference, solc rebuild byte-for-byte.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse",
+      "effort": "high",
+      "workflow": "parallel target optimization"
+    }
+  },
+  "limitations": "Margin over minimum step is 2 gas. Equivalence covers success flag and successful returndata; revert payloads not compared. 513 symbolic paths. If a pending lower rung credits first, this may not clear a further step."
+}
