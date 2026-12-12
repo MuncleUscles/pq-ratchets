@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: scatter/broadcast GF(2^128) schedule at 22,503 gas",
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm (6-round GF(2^128) sumcheck PIOP, Keccak-256 Fiat-Shamir, PCS_claim), the candidate uses 22,503 worst-case successful Prague execution gas in 1,422 bytes of runtime code. This saves 3,207 gas against the credited 25,710-gas frontier, more than the 2,750-gas required step (rung <= 22,960). Verified locally against the incumbent bytecode: 120 random canonical inputs, all-zero/all-max edges, nonzero upper halves in all 20 field inputs, short/empty/bad-selector and long calldata, and constructed valid sumcheck transcripts (ok=1) with mutations (ok=0), all matching return/revert behavior; the pinned checker proves equivalence and measures worst-case gas.",
+  "novelty": "Challenge masks are built by MUL-broadcast: the round challenge is packed into three 80-bit Karatsuba lanes and each bit-plane mask is scattered with one multiplication instead of a shift/mask tree. The mulfield operand is staged with descending overlapping stores and its byte chunks are broadcast to all lanes with a single 0x0101..01 multiplication read through unaligned loads. The flipped K=2 double-bit Horner schedule of the incumbent is retained with operand consume-on-last-use, the tile fold accumulates at 16-bit stride, wd ^= wd<<128 folds p0^p1 into the high limb, and the tower reduction runs in parallel. Codesize drops from 2,010 to 1,422 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+      "relationship": "Credited 25,710-gas incumbent: flipped K=2 Horner schedule and three-lane Karatsuba arithmetic retained; mask construction and operand broadcast replaced."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the sumcheck, tower field, Fiat-Shamir transcript and PCS_claim semantics."
+    }
+  ],
+  "research_direction": "Reduce mask-construction and operand-broadcast cost in GF(2^128) tower multiplication for leanPCS sumcheck verification.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+        "title": "leanPCS privacy PIOP sumcheck at 25,710 gas",
+        "authors": [
+          "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f"
+        ],
+        "relationship": "Credited incumbent whose flipped Horner schedule is extended here.",
+        "priority_evidence": "Public credited source before this submission."
+      }
+    ],
+    "discovery_basis": "Replaced per-round mask trees and operand byte expansion with MUL-broadcast scatter, measured against incumbent bytecode in a local EVM simulator reproducing 25,710 exactly."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm",
+    "artifact_path": "research/artifacts/muse-piop-20261212.json",
+    "reproduce": "Run pnp check research/submissions/muse-piop-20261212.json. The artifact source contains the exact Yul runtime with SPDX MIT; solc rebuilds it and the pinned evm-equivalence-v1 checker proves equivalence and measures worst-case successful gas at 22,503."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x69D89d95b64b4D375fec7B72BBF634b57d061114",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the MUL-broadcast mask/operand scatter schedule, wrote the generator and assembler, fuzzed against the incumbent bytecode including constructed valid sumcheck transcripts. Work done by an AI coding agent (Muse) operated by the account holder."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone kernel on Prague. Deployment and whole-verifier integration costs are excluded."
+}
