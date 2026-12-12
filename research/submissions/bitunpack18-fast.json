@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "bitunpack18: straight-line 18-byte window slicing cuts exec_gas 3.7x (142,586 -> 38,503)",
+  "claim": "This artifact computes the exact same bitUnpack18(bytes32[18]) result as the pinned ZKNox reference (256 x 18-bit ML-DSA-44 z coefficients from a 576-byte payload, returned in the 32-word / 8-lane compact layout) at exec_gas 142,586 -> 38,503 under the pinned evm-equivalence-v1 checker, a 3.70x reduction (104,083 gas removed, 72x the 1,450 min_step). Technique: the reference is a generic bitUnpackAtOffset loop (per-coefficient bounds checks, four byte(0,mload) loads per coefficient, a 256-word scratch array, then a second 256-element compact pass over 8 KiB of fresh memory). Because coeffBits=18, numCoeffs=256 and startBitOffset=0 are fixed here, coefficient 8j lands at bit 144j, i.e. exactly byte 18j, so every output word is one byte-aligned 18-byte window: the artifact reads that window with eight 32-byte CALDATALOADs, rebuilds each 18-bit field from its four-byte little-endian tail with byte/shift/and, and mstores the packed word directly, with no scratch array, no per-coefficient bounds branch and no compact pass.",
+  "novelty": "Prior rungs on this target and its neighbours optimise inside the upstream generic unpacker (loop unrolling, bounds-check hoisting, word-level compaction). This is a shape specialisation: the deployed call is always (coeffBits=18, startBitOffset=0, numCoeffs=256), so the bit layout is statically 144 bits per output word and every field offset/bit remainder is a compile-time constant, which removes the generic 4-way byte assembly, the 8 KiB scratch array and the whole compact pass instead of making them cheaper.",
+  "prior_art": [],
+  "research_direction": "fixed-shape bit-slicing of ML-DSA coefficient unpackers (bitUnpackAtOffset family)",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_dilithium_utils.sol",
+        "title": "ETHDILITHIUM src/ZKNOX_dilithium_utils.sol at f9f4fe1d (bitUnpackAtOffset, compact)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream source of the generic bitUnpackAtOffset loop and the compact pass that the reference wrapper calls; MIT.",
+        "priority_evidence": "Supplies the exact semantics (little-endian 18-bit fields, 32-word compact layout) that this artifact must reproduce bit for bit."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethdilithium-bitunpack-evm/Reference.sol",
+        "title": "pq-ratchets baseline Reference.sol for ethdilithium-bitunpack-evm",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the pinned reference wrapper bitUnpack18(bytes32[18]) whose compiled runtime sets the 142,586 exec_gas baseline and the equivalence target.",
+        "priority_evidence": "Its reference.hex reproduces exactly 142,586 gas locally, so this artifact is measured against the enrolled baseline rather than an estimate."
+      }
+    ],
+    "discovery_basis": "Read the target descriptor, the upstream function and its only caller (ZKNOX_dilithium_core.sol:115 unpackZ: four byte-aligned 576-byte slices of 256 x 18-bit coefficients, coeffBits=18, startBitOffset=4608*i). Checked the neighbouring packed targets (mldsa-unpackz256-packed-evm, mldsa-nttfw256-packed-evm) to confirm the call shape is fixed. Limit: the search covered this repository and upstream ETHDILITHIUM only; open PRs on this target were not exhaustively audited for identical shape specialisations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/bitunpack18-fast.json",
+    "reproduce": "pnp check research/submissions/bitunpack18-fast.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/bitunpack18-fast.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethdilithium-bitunpack-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xBaae70E899C5434BFfc4f4f2650abD3096c69aFB",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Shape specialisation, implementation, local gas measurement and equivalence testing against the pinned reference runtime."
+  },
+  "limitations": "Covers only the pinned ABI bitUnpack18(bytes32[18]) at its deployed call shape (coeffBits=18, startBitOffset=0, numCoeffs=256, 576-byte payload); the generic bitUnpackAtOffset for other widths/offsets is untouched. Revert payloads and failure-path gas are out of scope because every 576-byte payload succeeds; the artifact is 700 bytes of runtime code against the 1,153-byte cap and is 15x above the 2,500 hard bound, so further rungs can still move this frontier."
+}
