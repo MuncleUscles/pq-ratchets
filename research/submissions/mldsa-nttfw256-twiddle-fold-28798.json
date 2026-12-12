@@ -1,0 +1,49 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas via twiddle-folded Montgomery constants",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (merged frontier mldsa-nttfw256-dag-handoff-29374) to 28,798 (-576 gas, clearing the 490-gas minimum step) at 24,383 runtime bytes; equivalence is exact by the lane-wise identity ((a*zeta & laneMask)*C) & laneMask = (a*((zeta*C) mod 2^32)) & laneMask and was spot-checked on 200 random inputs against the merged frontier.",
+  "novelty": "Clean-room reimplementation from the merged frontier artifact: at each of 192 Montgomery reduction sites, the motif ((a*zeta & laneMask)*C) & laneMask is rewritten as (a*((zeta*C) mod 2^32)) & laneMask, folding the twiddle into the Montgomery constant and removing one DUP/AND pair per site (3 gas x 192 = 576). No other arithmetic, twiddle, or control-flow change.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets merged frontier mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Base artifact built upon; improved by 576 gas via the twiddle-folded Montgomery constant rewrite."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants (MIT)."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets open PR #314 (selective twiddle-folded Montgomery)",
+      "relationship": "Related technique explored in an open PR (title noted for prior art). This submission was re-implemented clean-room from the merged frontier; no code was copied from PR #314."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets open PR #463 (egress fold, 26,711 gas)",
+      "relationship": "Related fold technique explored in an open PR (title/metric noted for prior art). No code was copied from PR #463; this artifact derives only from the merged frontier."
+    }
+  ],
+  "research_direction": "Twiddle-folded Montgomery constants for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built only from the merged frontier artifact mldsa-nttfw256-dag-handoff-29374 by a bytecode transformer matching the Montgomery reduction motif at 192 sites. Open PR #314 and #463 titles/metrics noted for prior art; no open-PR code read or copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-twiddle-fold-28798.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-twiddle-fold-28798.json rebuilds the exact 24,383-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Locally, random equivalence vs the frontier bytecode passed 200 cases (canonical, zero, q-1, and over-q lanes) plus bad-selector/short-calldata cases, with interpreter gas 28,798 vs frontier 29,374.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9958f19A3A2cD4141c6eC3dB87fCcf532fBb0164",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Implemented bytecode transformer folding twiddles into Montgomery constants at 192 sites, verified equivalence on 200 random inputs vs the merged frontier and measured 28,798 execution gas.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Equivalence covers success flag and return payload as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. Runtime remains above the 6,000-gas hard bound."
+}
