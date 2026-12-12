@@ -1,0 +1,49 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,183 gas via lazy inner products",
+  "claim": "24,397-byte Yul runtime measures 32,183 Prague gas for mldsa-nttinv256-packed-evm (-768 vs credited PR #325 at 32,951; ceiling 32,421). Differential-tested 121/121 vs the credited runtime. Hosted check is authoritative.",
+  "novelty": "Both scalar inner products per packed word (M163, M189) drop their MULMOD reduction: their only consumers (lane1 ADDMOD, lane3 MULMOD) already reduce mod q, so plain MUL suffices. A q-multiple ingress bias boost (per-block q-multiple Delta on the M163 argument) keeps the lane3 difference argument positive so it never wraps mod 2^256. Combine stage unchanged from PR #325.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier; this submission extends its ingress."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas via lazy ingress inner products consumed by mod-q reductions.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Prior credited frontier record and comparison baseline; combine stage reused unchanged.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Consumer analysis of PR #325 ingress: both inner MULMOD results feed only mod-q reductions, so the reductions are redundant; a q-multiple bias boost prevents 2^256 wrap in the lane3 difference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazyinner2-32183.json",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-lazyinner2-32183.json with pinned evm-equivalence-v1.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-325-15ee59ad0769-efb366c6520c",
+      "use": "Prior credited 32,951-gas frontier.",
+      "importance": "Establishes the previous awarded gas record."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x001F6527251924996A63B10A1Cf951f7781a6a8E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Lazy inner products with q-multiple bias boost on PR #325 ingress."
+  },
+  "limitations": "Local differential testing and Prague gas measurement only; hosted certification is authoritative."
+}
