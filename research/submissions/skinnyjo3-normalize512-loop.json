@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: offset-centered s1 difference at 63,950 gas",
+  "claim": "On the pinned ethfalcon-normalize512-evm target the 928-byte Prague runtime uses 63,950 worst-case execution gas on successful calls, down 8,454 gas from the 72,404 live frontier and past the 3,000 minimum step. The pinned evm-equivalence-v1 checker proves the same success flag and, on success, the same boolean returndata as the reference for every supported calldata string at zero call value.",
+  "novelty": "The credited frontier computes x=(h-a) mod q per s1 lane and then centers it branchlessly with a GT/MUL/ADD sequence. This rung folds the centering into the modular difference: x=(h-a+6144) mod q in the same single ADDMOD, after which c=6144-x has exactly the square of the centered difference, removing the per-lane comparison and multiplication. s1/hashed keep the frontier SWAR range test; s2 lanes are extracted in two stack batches of eight, range-checked scalarly (lane > 12288), and centered as c=b-(b>6144)*q. No packed-lane multiplication is used.",
+  "prior_art": [
+    {
+      "reference": "pq-ratchets PR #219 (72,404 gas frontier)",
+      "relationship": "Memory-window scalar norm with SWAR s1/hashed range checks and GT/MUL centering; this rung folds s1 centering into the ADDMOD offset and reschedules s2 range checks."
+    },
+    {
+      "reference": "pq-ratchets open SWAR normalize PRs #327/#332/#344",
+      "relationship": "Full-SWAR centering designs claim lower gas but their hosted preflight checker was killed (SIGKILL) without a result; this rung deliberately avoids packed multiplication and SWAR s2 range accumulation."
+    }
+  ],
+  "research_direction": "Checker-friendly scalar EVM kernels: word-level SWAR guards with scalar lane arithmetic",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared against the live research frontier table (72,404 gas, PR #219), all 127 open pq-ratchets PR titles on 2026-12-12, and the preflight outcomes of open SWAR normalize PRs. Not a comprehensive literature search."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/skinnyjo3-normalize512-loop.json",
+    "reproduce": "pnp check research/submissions/skinnyjo3-normalize512-loop.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/skinnyjo3-normalize512-loop.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x28349B2f2F393DD4c5acd11b62e4e584d91be7c9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the offset-centered s1 difference and batch s2 schedule, wrote the assembly generator, and verified gas and semantics locally. AI-assisted (Muse) under the contributor's direction."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value, as pinned by the checker; revert payloads are empty in both. The 63,950 gas is above the 4,000 hard bound; full-SWAR designs are cheaper in gas but currently checker-blocked."
+}
