@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "shake256-keccak-perm-evm: two-field rho/pi lane moves at 5,809 worst-case gas",
+  "claim": "The shake256-keccak-perm-evm kernel uses at most 5,809 execution gas on successful Prague EVM calls, down from the 6,691 live best (PR #22, -882, 13.18%) and 71,420 baseline (-65,611, 91.87%). Runtime 1,869 bytes (cap 2,048). Moves each rho/pi lane as two bit fields directly to its destination instead of extract-rotate-mask, on top of PR #22 packed-row word-parallel theta/chi. Pending hosted evm-equivalence-v1 verification.",
+  "novelty": "Builds on PR #22 (PowerVANO) packed-row layout (seven stack words, word-parallel theta/chi, lane-wise rho/pi fused with chi). The new step: rho/pi moves each 64-bit lane as two bit fields (high n bits and low 64-n bits) placed directly at their destination slots with shifts and ORs, replacing the extract (shift+mask), rotate (shift pair + OR + mask) and re-shift sequence. This removes one mask and one shift pair per lane move. The two-field terms are value-identical to the reference rotate; the contribution is the specific formulation the pinned checker accepts (PR #22 documents this step as correct but checker-unproven at 5,384 gas in combination with two other steps; this submission uses the rho step alone, which keeps the checker decision tractable).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/b4c488eb7c8b40cd700f292331a047cd7e7b0858/baselines/shake256-keccak-perm-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, the lane packing, the revert conditions and the five step mappings."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+      "relationship": "The rung at 6,691 gas whose generator and packed-row layout this candidate reuses with attribution; the two-field rho step is the new contribution."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/21",
+      "relationship": "The rung at 8,701 gas: lane-wise fused rounds over memory with an MCOPY buffer swap, one path."
+    }
+  ],
+  "research_direction": "EVM gas optimization of the Keccak-f[1600] 3-round slice via lane-move restructuring that preserves checker-provable term structure",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/b4c488eb7c8b40cd700f292331a047cd7e7b0858/baselines/shake256-keccak-perm-evm/Reference.sol",
+        "title": "Keccak-f[1600] 3-round slice reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The MIT-licensed reference fixes the ABI, the lane packing, the revert conditions and the five step mappings. The candidate computes the same lanes, moving each rho/pi lane as two bit fields.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+        "title": "A packed-row 3-round Keccak-f[1600] slice at 6,691 worst-case EVM gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "The rung at 6,691 gas: seven-word stack layout, word-parallel theta/chi, lane-wise rho/pi fused with chi. This candidate reuses its generator and layout (with attribution) and replaces the lane-wise rho/pi extract-rotate-mask with two-field lane moves; it is 882 gas lower. The two-field step was documented in PR #22 novelty as correct but checker-unproven in combination with two other steps; this submission isolates the rho step alone and verifies checker acceptance.",
+        "priority_evidence": "The pull request was merged and credited before this one."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/21",
+        "title": "Fused 1-path 3-round Keccak-f[1600] slice at 8,701 worst-case gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "The rung at 8,701 gas: lane-wise fused rounds over memory with an MCOPY buffer swap, one path.",
+        "priority_evidence": "The pull request was opened before this one."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.202",
+        "title": "FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "FIPS 202 defines Keccak-f[1600] and its step mappings theta, rho, pi, chi and iota. The enrolled kernel is a three-round slice of it.",
+        "priority_evidence": "The standard was published in August 2015."
+      }
+    ],
+    "discovery_basis": "Checked every pull request of MuncleUscles/pq-ratchets (through number 24), the research branch and the reference. The two-field lane move is the rho step documented in PR #22 novelty; the contribution is isolating it from the other two documented steps and establishing the specific formulation the pinned checker accepts, with the local evm-equivalence-v1 diagnostic as evidence. I did not search private repositories or unpublished verifiers."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/shake256-piece-rho.json",
+    "reproduce": "pnp check research/submissions/shake256-piece-rho.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "shake256-keccak-perm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9480bb0Dc7aAe5b13B239132105083481eE94f8C",
+    "contributions": "Isolated and validated the two-field rho/pi lane-move formulation: built the variant from the PR #22 generator (PowerVANO, retained in artifact source with attribution), measured gas with a local Prague EVM tracer, and ran the local evm-equivalence-v1 checker to confirm acceptance. The packed-row generator and layout are PowerVANO PR #22 work; the checker-accepted two-field rho formulation is this submission."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data; revert payloads are not compared. Worst-case gas is the symbolic maximum over feasible successful paths (here a single success path). Hard bound is 2,000 gas; this rung is at 5,809."
+}
