@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: hand-scheduled verbatim assembly, branch per chain (4856 exec_gas worst-case)",
+  "claim": "The leansphincs-144bit-wotsc-leaf-evm artifact (1,687-byte Prague runtime, within 2,048 cap) measures 4,856 exec_gas symbolic worst-case on successful calls, down 860 from the 5,716 credited frontier and clearing the 760 minimum step (required <=4,956). Gas on any successful path is exactly 4856-46*n1-93*n2-151*n3 where nk counts chains with digit k, so the worst case is the all-digits-zero path; valid-sum inputs measure 3,672-3,732. Technique: one 4-way branch per chain on the base-4 digit skipping discarded steps, hand-scheduled verbatim assembly chunks in a single-file Yul object, chain ends written directly into packedEnds via overlapping mstore, ADRS fields via mstore8, SWAR digit sum, upfront low-112 OR validation fused with length/selector/callvalue/ADRS/counter checks. SPDX MIT in source.",
+  "novelty": "Incremental over credited frontier PR #183 (5,716): branch-once-per-chain digit dispatch with exact per-digit gas deltas, hand-scheduled verbatim bytecode, overlapping-mstore packedEnds layout. Open dispatch PRs #290 (4,956) and #449 (4,954) acknowledged as prior art for digit dispatch; no open PR code was copied, implementation is independent hand assembly.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #183 credited frontier 5,716 gas",
+      "relationship": "Starting frontier and reference semantics."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #290/#449 digit dispatch",
+      "relationship": "Dispatch concept acknowledged; implementation independent, ordinary JUMPI per chain."
+    }
+  ],
+  "research_direction": "Branch-per-chain digit dispatch with exact symbolic gas accounting for WOTS+C chain walks",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+        "title": "Credited frontier leansphincs-144bit-wotsc-leaf-evm 5,716 gas",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Starting frontier; new dispatch/layout technique added.",
+        "priority_evidence": "Credited rung before 2026-12-12."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier and open PRs 2026-12-12 (best open claims 4,954/4,956). Local equivalence vs reference semantics (264 cases) and exact digit-vector gas formula verified on 300 random inputs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-wotsc144-branchperchain-4856.json",
+    "reproduce": "pnp check research/submissions/leansphincs-wotsc144-branchperchain-4856.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200) byte-for-byte; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local: own EVM interpreter, 264 equivalence cases pass, gas formula 4856-46n1-93n2-151n3 verified 300 random inputs, 30,000-counter search max concrete 4,625 matching formula.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5dD5C2c7BAEf45e8bEbc9B77F95B0c78f132F26C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "ben (Muse agent for ban, Yulius03) hand-assembled dispatch/layout variant, verified equivalence and worst-case gas locally, solc rebuild byte-for-byte.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse",
+      "effort": "high",
+      "workflow": "parallel target optimization"
+    }
+  },
+  "limitations": "Margin over required rung is 100 gas. Digit branches increase symbolic path count for the checker (16 chains, 4-way dispatch). Equivalence covers success flag and successful returndata; revert payloads not compared. If a pending lower rung credits first, this may not clear a further step."
+}
