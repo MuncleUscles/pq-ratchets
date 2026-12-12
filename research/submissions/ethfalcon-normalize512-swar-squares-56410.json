@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: branchless SWAR centering + explicit per-lane squares at 56,410 gas",
+  "claim": "The ethfalcon-normalize512-evm kernel (ZKNox ETHFALCON falcon_normalize, n=512, q=12289) runs in 56,410 exec_gas on every successful Prague call, down from the 301,812 reference and the 72,404 credited frontier, in 692 runtime bytes (cap 989). Even/odd 16-bit lanes are split into 32-bit SWAR slots; range checks are carry bits of slot+0xcfff; (hashed-s1) mod q and centering min(d,q-d) are mask-selected branchless slot arithmetic; the norm then accumulates explicit per-lane squares a*a of the centered magnitudes (a <= 6144), interleaved even/odd so terms are added in exactly the reference lane order (512 diff lanes, then 512 s2 lanes). This replaces a reversal-convolution norm (one symbolic 256-bit MUL per 8 lanes) that the local checker could not judge, with small 13-bit squares pairwise corresponding to reference summands. Execution is branchless, so worst-case gas equals every successful call. Equivalence (success flag and returndata for all calldata at zero value, including revert precedence s1/hashed over s2-false) is for the pinned evm-equivalence-v1 checker to prove; locally 159 edge/random/boundary cases matched the reference with 0 mismatches at constant 56,410 gas (py-evm Prague).",
+  "novelty": "Against the upstream reference, this replaces per-lane expand/loop arithmetic with 32-bit-slot SWAR: carry-bit range flags and mask-selected modular difference and centering, followed by explicit unrolled per-lane square accumulation in reference term order. Against the credited frontier rung (72,404) it is 15,994 gas lower (5.3x the 3,000 min step). It is an original design derived from the pinned reference semantics; no open-PR implementation was copied. Compiled as flat Yul WITHOUT the solc optimizer, whose constant rematerialization is far more expensive for this source; sequential single-op statements and stack-resident constants keep the unoptimized stack allocator lean.",
+  "prior_art": [],
+  "research_direction": "SWAR slot arithmetic with checker-friendly explicit square accumulation for packed-lane PQ verifier kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize + falcon_checkCompactRange (pinned upstream, MIT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 301,812-gas reference semantics this kernel is proven equivalent to.",
+        "priority_evidence": "Pinned Epoch 3 upstream commit 5d60fa17 in the pq-ratchets target enrollment."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Credited frontier rung for ethfalcon-normalize512-evm (72,404 exec_gas)",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "The live credited best this rung improves on by 15,994 gas; technique here (32-bit SWAR slots + explicit per-lane squares, unoptimized Yul) was derived from the reference semantics, not from that rung's code.",
+        "priority_evidence": "Credited on the pq-ratchets ledger as pr-219-3d2781a20643-8c345de32925."
+      }
+    ],
+    "discovery_basis": "Checked the credited frontier via pnp list and open PRs on MuncleUscles/pq-ratchets (research base) on 2026-12-12 before choosing the target; several open PRs claim lower gas for this target and this rung does not beat the best of those, but it clears the credited frontier by 5.3x the min step. Prior-art search was limited to the track ledger, open PR titles, and the pinned upstream reference; no open-PR code was read or reused."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-squares-56410.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-squares-56410.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d as flat Yul WITHOUT optimizer (--strict-assembly --evm-version prague; compiler block optimize:false) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC25C6D0D971D09e33a5852e6E81baAB04F9b7704",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the SWAR Yul kernel, proved the slot identities in the source comments, and equivalence-tested it against the pinned reference on 159 edge/random/boundary calldata cases (0 mismatches; constant 56,410 gas on py-evm Prague). AI-assisted (Muse Spark via Muse harness); the contributor wallet and GitHub account are the submitter's."
+  },
+  "limitations": "Equivalence covers success flag and success returndata at zero call value; revert payloads and failure-path gas are not compared (both revert with empty data here). Gas is constant 56,410 on success, still far above the 4,000 hard bound; a cheaper reversal-convolution variant exists but the local checker returned Z3 unknown for it, so this rung trades gas for provability. If a better open PR for this target credits first, this rung may no longer clear the frontier by the min step."
+}
