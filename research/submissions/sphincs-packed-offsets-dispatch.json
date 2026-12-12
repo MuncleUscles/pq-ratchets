@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: packed pair offsets and bounded WOTS digit dispatch at 15,458 worst-case exec_gas",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,458 execution gas on successful Prague EVM calls, down from the credited frontier of 17,037 and the reference 138,223. The worst case is the path where the first four WOTS digits are all zero; it was measured with an exact local EVM gas simulator over 3,000 random inputs (maximum 15,458, attained at digit pattern 0,0,0,0) and equivalence of success flag and returndata against the credited frontier runtime was checked on 300 random inputs plus edge cases (short, empty, bad selector, leafIdx 255/256, extra trailing calldata, zeros, 3,139 bytes). The pinned evm-equivalence-v1 checker via pnp preflight is the authoritative proof and metric. Of the total, 6,750 gas is the KECCAK256 opcode cost of the 129 tweakable hashes.",
+  "novelty": "Two changes over the credited straight-line rung. (1) FORS authentication-path pair offsets are packed into one word P whose byte j is 64+32*bit_j(idx), built by a multiply bit-deposit P = 0x404040404040 + ((idx * M) & 0x202020202020) with M = sum_j 2^(7j+5); for a 6-bit idx all product term positions are distinct, so no carry reaches a masked position. Each level then extracts its offset with one BYTE, derives the sibling offset as off^32, and stores the ordered pair directly, replacing the XOR ordered-pair swap network. (2) The first four WOTS chains use full 4-way digit dispatch (digit 0 checked first, so the worst path pays the cheapest dispatch), skipping the branchless select on dispatched steps; the remaining twelve chains stay branchless with y += keep*(next-y). Total symbolic paths are 1 (combined revert) + 4^4 = 257, inside the checker path budget. Address words use MSTORE8 byte-field updates for the WOTS chain/step fields. Merkle pair offsets come from w2 = leafIdx<<5 shifted right per level.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/5",
+      "relationship": "Credited frontier rung (17,037 gas, straight-line term-matched). This candidate keeps its hash-input layout (seed at 0, adrs at 32, message at 64, wide roots/ends region at 128) and combined revert condition, and replaces its XOR pair swap network and branchless-only WOTS selects. Implementation is independently written; no code copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/440",
+      "relationship": "Open uncredited claim of about 14,545 gas with WOTS digit dispatch. Compared only at title level; not copied. If it credits first, this rung may no longer clear the min step."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/342",
+      "relationship": "Open uncredited claim of 14,872 gas, hand-assembled unrolled FORS/WOTS/Merkle. Not copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/308",
+      "relationship": "Open uncredited claim of 14,970 gas via skip-branch WOTS chains. Not copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/345",
+      "relationship": "Open uncredited straight-line branchless claim at 16,960 gas, above the rung threshold. This candidate's branchless variant measures 15,662; dispatch brings the worst case to 15,458."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+      "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree with tweakable hashes over an address. The enrolled kernel is a reduced fixed-shape variant over Keccak."
+    }
+  ],
+  "research_direction": "Straight-line hash-based signature verification on the Prague EVM: packed memory offsets and path-budgeted digit dispatch",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/5",
+        "title": "Credited sphincs-fors-wots-evm frontier rung",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Frontier artifact and submission record on the research branch; layout and checker term-matching approach.",
+        "priority_evidence": "Credited before this contribution; frontier 17,037 in pnp list."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+        "title": "FIPS 205, Stateless Hash-Based Digital Signature Standard",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "Defines FORS/WOTS+/hypertree structure.",
+        "priority_evidence": "Published August 13, 2024."
+      }
+    ],
+    "discovery_basis": "Checked pnp list frontier (17,037 credited, one rung) and open PRs against research for this target (440, 342, 308, 345, 448 research note) on 2026-12-12. Packed-offset multiply deposit and bounded dispatch are standard techniques; the contribution is the complete schedule and its exact worst case for this kernel."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-packed-offsets-dispatch.json",
+    "reproduce": "Artifact source is the Python generator: python3 gen_sphincs.py out.json writes the same runtime bytecode. pnp check on the submission record runs static checks; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker on the exact artifact bytes and reports the authoritative metric.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0a8771508d6EA1BD8fCf9d1819dfDBB0B8bfdA72",
+    "contributions": "Designed, generated and tested by an AI agent (Muse) operated by the contributor: packed-offset schedule, bounded digit dispatch, generator, and local equivalence/gas measurement.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Equivalence covers success flag and success returndata at zero call value; revert payloads differ (empty vs Solidity error data). Gas figure is a local exact-simulator measurement until hosted preflight confirms it. Reduced parameters; not a secure SLH-DSA parameter set. Open PRs 440/342/308 claim lower gas; if one credits first this rung may fail the min-step rule at finalize."
+}
