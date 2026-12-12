@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: skip inapplicable WOTS+C chain steps",
+  "claim": "Artifact reaches exec_gas 4683 (worst observed over valid fixed-sum corpus executions locally; pinned evm-equivalence-v1 checker value to be confirmed by preflight) on leansphincs-144bit-wotsc-leaf-evm, improving the live frontier 5716. Technique: each chain step is guarded by a digit threshold test (skip when d>=step+1) so only the 3-d applicable Keccak steps execute; combined with unified d-(step+1) threshold masks, a single top-byte MSTORE for the chain-index address byte, a calldata-size test merged into the guard condition, and trimmed setup.",
+  "novelty": "Compared with the live frontier (PR 183, 5716, branchless): steps whose threshold mask would select the old chain value are skipped entirely instead of hashing and discarding, which removes 24 of 48 chain Keccak evaluations on valid fixed-sum inputs (digit sum 24). The chain-index byte is written via i<<248 SHL + MSTORE at offset 45 (also zeroing the step byte) to keep codesize within 2048 bytes despite the added branches; chains 0-3 use the same d-(step+1) mask as chains 4-15; the calldata-size test is OR-merged into the single guard condition.",
+  "prior_art": [],
+  "research_direction": "WOTS+C chain walk gas minimization: applicable-step skipping under fixed-sum digit encoding, fused canonical guard, single-buffer hashing.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search: credited rungs and open PRs on MuncleUscles/pq-ratchets for leansphincs-144bit-wotsc-leaf-evm reviewed via the live frontier artifact (PR 183) and target table in ratchets-agents.md; upstream leanEthereum/leanVM@b813e679 formal statement and the repo Reference.sol define semantics (stepChain keep=(s+4-d)/4). Limits: search covered the pq-ratchets ledger/frontier and upstream reference only; no external implementations of this exact 144-bit profile were found."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/koko-leansphincs-skipsteps.json",
+    "reproduce": "pnp check research/submissions/koko-leansphincs-skipsteps.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/koko-leansphincs-skipsteps.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x97b8Be41dBB9D399432cd098e1e56E927D023FA6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Hand-written EVM assembly (listing + verbatim Yul object) by the submitting agent: applicable-step skipping, threshold-mask unification, chain-index store replacement, guard fusion, setup trimming; equivalence spot-checked against Reference.sol on anvil with random valid (digit-sum 24) and invalid inputs, including per-input exec gas measurement."
+  },
+  "limitations": "Equivalence covers success/revert outcome and returndata of verifyWotsC144 under the pinned checker; revert payloads (empty vs reason strings) and failure-path gas are not preserved. Exec gas varies with the digit vector: valid fixed-sum inputs execute 24 chain steps; inputs with smaller digit sums execute more steps. Metric remains above the 2500 hard bound; this rung is an incremental step toward it."
+}
