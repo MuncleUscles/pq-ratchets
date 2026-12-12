@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,420 gas via lazy lane-1 inner sum, guard fold and MSIZE spill stores",
+  "claim": "Packed four-lane ML-DSA inverse NTT (256 coefficients, q = 8380417, selector 0xb67233f5) in a 24,460-byte Yul runtime. Local symbolic-gas accounting and anvil (Cancun) differential measurement against the credited 32,951-gas dual-lazy kernel show a uniform 531-gas reduction on every case tested, implying 32,420 worst-case Prague execution gas, below the 32,421 qualifying ceiling (32,951 - 530 min step). The pinned evm-equivalence-v1 checker result is the authoritative metric.",
+  "novelty": "Incremental techniques over the credited 32,951-gas dual-lazy/MSIZE kernel: (1) the remaining lane-1 inner-sum ADDMODs are made lazy (plain ADD of the two packed differences), with every downstream butterfly bias constant doubled (packed k*q -> 2k*q for k in 1,2,4,8,16,32) so the extra q-multiple is absorbed by the final canonical reduction; (2) the entry guard flag is folded into the validation accumulator instead of a separate branch sequence; (3) spill-slot addresses are reassigned so 14 spill stores land exactly at the current MSIZE frontier and use the 2-gas MSIZE opcode as their address operand. Butterfly structure, twiddle constants, Montgomery dataflow and output canonicalization are otherwise unchanged from the credited kernel.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/319",
+      "relationship": "Live credited frontier mldsa-nttinv256-duallazy-msize-32951 at 32,951 gas in the research branch; this rung is a direct incremental modification of its packed inverse NTT kernel."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for packed ML-DSA inverse NTT via lazy inner sums and MSIZE-addressed spill stores.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/319",
+        "title": "Pinned ML-DSA packed inverse NTT ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines ABI, q = 8380417 and 52,828-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Surveyed credited rungs via pnp list (live frontier 32,951, min step 530) and open PRs against research on 2026-12-12. Candidate derived by patching the credited kernel instruction stream and validated by differential testing against the frontier on 85+ random/boundary/invalid inputs in a local EVM interpreter and on anvil."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazy-lane1-msize-32420.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazy-lane1-msize-32420.json rebuilds the 24,460-byte runtime from artifact.source with solc 0.8.37+commit.f401782d and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact PR bytes.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xD16553cbE10cc34f8a19f3EA31193eD60be970BC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-authored incremental optimization of the credited public dual-lazy kernel construction; prior rung credited in novelty and prior_art. Differential-tested locally against the frontier kernel on random, boundary and invalid inputs."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. Hard bound is 6,000 gas; this rung is far above it. Local delta is a diagnostic; hosted checker metric is authoritative. Margin over the qualifying ceiling is 1 gas by local accounting."
+}
