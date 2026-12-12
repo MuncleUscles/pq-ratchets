@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: hand-assembled FORS/WOTS/Merkle, linear mask selects, 257 paths, 15,635 worst-case exec_gas",
+  "claim": "Artifact reaches 15,635 worst-case exec_gas on sphincs-fors-wots-evm (exact path-gas model validated on 80 traced anvil cases), below the 17,037 credited frontier by more than the 1,380 minimum step. Technique: hand-assembled straight-line bytecode, branchless unrolled FORS/WOTS/Merkle with linear mask ordered-pair selects, hybrid WOTS digit handling on 8 chains (257 symbolic paths), concrete memory offsets and concrete RETURN/REVERT sizes on every path.",
+  "novelty": "Versus the 138,223-gas Solidity reference and the 17,037 credited rung: hand-scheduled stack code, no loops, almost no data-dependent branches; FORS roots and WOTS chain ends at fixed memory slots, ADRS words byte-patched in place, one combined entry revert condition.",
+  "prior_art": [],
+  "research_direction": "Hand-assembled branchless EVM kernels for hash-based signature verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs and open PRs on MuncleUscles/pq-ratchets research branch (merged frontier 17,037 via PR #5; open PRs #308/#342/#345 at 14,872-16,960) and the track AGENTS.md target table before choosing this target. No published implementation was copied; the artifact was generated and fuzz-tested locally against the pinned reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-dispatch.json",
+    "reproduce": "pnp check research/submissions/sphincs-fors-wots-dispatch.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1D7c06D0fc77c2f82Db68499EEA8530b1Df6d3dE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Agent-authored optimization: reference analysis, Yul code generation, gas measurement on anvil, and 1,000-case equivalence fuzzing against the reference (0 mismatches), directed and reviewed by the account owner."
+  },
+  "limitations": "Equivalence covers success flag and exact return data; revert payloads were also matched empirically but are not compared by the checker. Worst-case gas is by path arithmetic over the dispatch tree; the pinned checker measures the symbolic worst case. Result stays above the 8,000 hard bound."
+}
