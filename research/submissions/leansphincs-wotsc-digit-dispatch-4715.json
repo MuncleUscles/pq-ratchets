@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: binary digit dispatch on 10 chains within path budget, 4,928 worst-case exec_gas",
+  "claim": "On the pinned leansphincs-144bit-wotsc-leaf-evm target the 2,045-byte Prague runtime uses at most 4,928 worst-case execution gas on a successful call, down from the 5,716 frontier and the 75,701 reference baseline. Worst case: chain 2 digit 0, other dispatched chains digit >= 1 (per-chain maxima: dispatched 252, chain 2 at digit 0 259, masked 309, base 547). The pinned evm-equivalence-v1 checker proves the same success flag and, on success, the same returndata as the reference for every calldata string at zero call value.",
+  "novelty": "The frontier rung runs all 48 chain hashes branchlessly with masks. This rung dispatches chains 0-9 on digit zero vs nonzero (symbolic path product 2^10 = 1,024, within the checker path budget): digit 0 runs three unmasked hashes, digit >= 1 runs only the two masked final hashes, so discarded chain hashes are skipped. Chains 10-15 stay branchless masked. A fused guard folds selector/size/ADRS/counter and dirty-bit checks into one accumulator; one 68-byte seed||ADRS||y hash buffer and a forward-order leaf preimage avoid extra copies. No MUL opcodes. This cuts 788 gas (13.8%) from the frontier, above the 760 minimum step.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+      "relationship": "Direct live frontier (5,716 gas) with branchless masked chain hashes. This rung replaces masked always-run chains with per-chain digit dispatch that skips discarded hashes, cutting 1,001 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/290",
+      "relationship": "Open hybrid branch/mask dispatch claim at 4,956 gas worst-case within symbolic path budget; this rung uses binary digit dispatch on 10 chains plus base-cost cuts and measures 4,928 worst-case."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+      "relationship": "Pinned upstream MIT specification (75,701 gas baseline) for the 144-bit WOTS+C leaf."
+    }
+  ],
+  "research_direction": "Per-chain digit dispatch skipping discarded WOTS chain hashes",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (frontier 5,716 from PR #183) and open PRs via gh on 2026-12-12 (open hybrid claim PR #290 at 4,956). Technique derived from profiling the frontier artifact; no third-party code copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-wotsc-digit-dispatch-4715.json",
+    "reproduce": "pnp check research/submissions/leansphincs-wotsc-digit-dispatch-4715.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leansphincs-wotsc-digit-dispatch-4715.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA26a4AbE8b9494267DE77432d19eD8910D465160",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-designed and agent-implemented: binary digit-dispatch chain schedule within the checker path budget, fused guard, Yul generator, equivalence testing against the reference runtime (243 cases), and exact worst-case gas derivation."
+  },
+  "limitations": "Equivalence covers the success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. Worst-case gas 4,928; all-digit-0 measures 4,919 and all-digit-1 measures 4,921. The rung remains 2,428 gas above the 2,500 hard bound."
+}
