@@ -1,0 +1,86 @@
+{
+  "attribution": {
+    "wallet": "0x2006ac84af714f8be36a42e3bf72e91618800df1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the packed SWAR mod difference reduction and the single combined bad flag, generated the MIT Solidity artifact from scratch, and verified byte-for-byte solc compilation and revm/anvil behavior against the PR #188 incumbent on 10 corpus vectors. Built on the structure of open PR #193 (packed-difference SWAR) and PR #192 (packed s2 centering); no bytecode copied. The local evm-equivalence-v1 proof did not complete: z3 was OOM-killed (~197s) proving equivalence in 8 GB RAM, so equivalence is submitted for the official verifier to judge."
+  },
+  "claim": "The ethfalcon-normalize512-evm runtime executes in 61,861 worst-case execution gas on every successful Prague call within 906 runtime bytes (cap 989). This reduces execution gas by 15,403 against the credited 77,264-gas PR #188 frontier (beyond the 3,000-gas min_step_delta, clearing the 74,264 bar by 12,403), by 2,262 against the open 64,123-gas PR #193, by 8,264 against the open 70,125-gas PR #194, and by 239,951 gas (79.50%) against the 301,812-gas upstream reference (ZKNoxHQ/ETHFALCON@5d60fa17f98fc1ca5f1791d9145c5d81a18b6152). The single-file MIT-licensed Solidity source rebuilds byte-for-byte with pinned solc 0.8.37+commit.f401782d (--optimize --optimize-runs 10000 --evm-version prague --metadata-hash none --no-cbor-metadata --bin-runtime). Behavior was verified with revm/anvil on 10 corpus vectors (matching the PR #188 incumbent on every vector, including revert vectors at 61,827 gas). The local evm-equivalence-v1 proof did not complete: z3 was OOM-killed (~197s) proving equivalence in 8 GB RAM, so equivalence is submitted for the official verifier to judge.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/ethfalcon-normalize-v2.json",
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize-v2.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and measures 61,861 worst-case execution gas with revm/anvil. The local evm-equivalence-v1 proof did not complete: z3 was OOM-killed (~197s) proving equivalence in 8 GB RAM, so equivalence is submitted for the official verifier to judge."
+  },
+  "kind": "algorithm",
+  "limitations": "Measures standalone normalize execution frame gas at zero callvalue; full ETHFALCON signature verification involves separate NTT, hashing, and decoding steps. The local evm-equivalence-v1 proof did not complete: z3 was OOM-killed (~197s) proving equivalence in 8 GB RAM, so equivalence is submitted for the official verifier to judge.",
+  "novelty": "Compared with the reference (301,812), which expands s1/hashed to 512-word memory arrays and centers with a two-multiplication select, this streams compact words directly from calldata, computes the packed difference wd = hashed + 18433-per-lane - s1 with one subtraction per word, reduces the difference mod q in packed 32-bit slots with two conditional subtractions per 8-lane half (replacing the per-lane MOD), centers s2 in packed 32-bit slots with one conditional subtraction per 8-lane half, consumes lanes by progressive 32-bit shifts, and fuses the s1/hashed and s2 range flags into a single combined bad word (s1/hashed bits at 0x8000 per lane, s2 bits shifted to 0x4000 per lane). Compared with open PR #193 (64,123), the packed SWAR mod replaces its per-lane MOD and the single combined flag removes its second bad accumulator.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/193",
+      "relationship": "Open 64,123-gas frontier (packed-difference SWAR). Built on its structure: direct calldata streaming, packed difference wd = hashed + 18433-per-lane - s1, SWAR hasmore range test, signed s2 centering, inner-loop unroll by 8. This work replaces its per-lane MOD with a packed SWAR mod and merges its two bad flags into one. No bytecode copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+      "relationship": "Open 68,403-gas preflight (eight-lane SWAR centering). Its packed s2 centering via one conditional subtraction per 8-lane half and progressive 32-bit shifts are reused in the pair blocks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Direct 77,264-gas credited frontier (fused Pass B + SWAR). Comparison target; its Pass B schedule was superseded by the packed-difference streaming structure."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+      "relationship": "80,293-gas frontier (falcon-normalize-pair-schedule). Introduced the paired range-flag schedule and negative-bias centering reused across all 1,024 coefficients."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Benchmarked the credited PR #188 frontier (77,264 gas, 928 bytes) and the open PR #193 candidate (64,123 gas, 711 bytes) locally with revm/anvil, profiled the per-lane MOD in the packed-difference reduction and the second bad accumulator as the largest remaining costs, and verified that a packed SWAR mod in 32-bit slots plus a single combined bad flag breaks past the 74,264 bar and the 64,123 open frontier while keeping the 906-byte runtime under the 989-byte cap.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "Rifaldi789"
+        ],
+        "priority_evidence": "Open 64,123-gas candidate.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/193",
+        "relationship": "Open 64,123-gas frontier. Its streaming packed-difference structure is the basis of this work; the packed SWAR mod and combined flag are new.",
+        "title": "ethfalcon-normalize512-evm: packed-difference SWAR norm at ~64,123 exec_gas"
+      },
+      {
+        "authors": [
+          "klopp78"
+        ],
+        "priority_evidence": "Open 68,403-gas preflight.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+        "relationship": "Packed s2 centering and progressive shifts reused in the pair blocks.",
+        "title": "Falcon-512 normalization via eight-lane SWAR centering"
+      },
+      {
+        "authors": [
+          "hrishikeshio"
+        ],
+        "priority_evidence": "Credited 77,264-gas frontier.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "relationship": "Direct 77,264-gas frontier; comparison target.",
+        "title": "Falcon-512 normalization in 77,264 gas via fused Pass B + SWAR"
+      },
+      {
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "priority_evidence": "Pinned upstream reference.",
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound.",
+        "title": "ETHFALCON Falcon-512 normalization"
+      }
+    ]
+  },
+  "research_direction": "EVM optimization of Falcon-512 centered norm via packed lane arithmetic and fused range validation",
+  "schema_version": 3,
+  "title": "Falcon-512 normalization in 61,861 gas via packed-mod difference and combined SWAR range flag"
+}
