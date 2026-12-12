@@ -1,0 +1,90 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Canonicalize eight ML-DSA response coefficients using replicated borrow bits",
+  "claim": "The packed ML-DSA-44 unpackZ decoder runs in 24,442 Prague execution gas on successful calls. It saves 1,408 gas (5.45%) from the 25,850-gas PR 191 and uses 9,738 runtime bytes, down from 10,098. The required gas step is 770.",
+  "novelty": "For an 18-bit field f let d = 2^17 - f and w = 2^31 + d. Bits 18 through 30 of w are all set exactly when d is negative. Right shifting by 18 and masking 13 bits therefore yields c = 8191 for negative d and 0 otherwise. The low 23 bits of w-c are d modulo q because q = 2^23 - 8191. Neither subtraction borrows across the 32-bit lane boundaries. Extract alternating sets of low 23 bits directly at the two staggered stores. The same w tests both signed norm endpoints using the high bits of w + 130993 and 2^32 + 130993 - w. A control that kept a separate low-23-bit cleanup before splitting outputs took 25,594 gas. Fusing cleanup into the writes reaches 24,442.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/191",
+      "relationship": "Direct base for input decoding. Uses conditional multiplication by q, then isolates the second output via XOR. This submission preserves its calldata gather."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/184",
+      "relationship": "Direct implementation base. Supplies the 78-bit spacing, extraction masks, reading schedule and paired scalar layout. Its low window uses an ordinary product plus a separate right shift and join."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/179",
+      "relationship": "Supplies the staggered output stores and XOR isolation used after canonicalization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+      "relationship": "Supplies the shared arithmetic for the eight coefficients and strict norm check."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream decoder ABI semantics, field arithmetic and strict norm bound. The pinned standalone reference is linked below."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bd4223d86f59926be31e04a90db13e4316aad227/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+      "relationship": "Defines the 2,304-byte input region, returned 257 words, and exact norm-flag boundary."
+    }
+  ],
+  "research_direction": "Exploit the form of the ML-DSA modulus to fuse canonical coefficient reduction with widening stores.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/191",
+        "title": "Cyclic gather for both packed ML-DSA windows",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Direct base for input decoding. Uses conditional multiplication by q, then isolates the second output via XOR. This submission preserves its calldata gather.",
+        "priority_evidence": "Merged before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/184",
+        "title": "Direct-calldata dual-window gather",
+        "authors": [
+          "tf7846"
+        ],
+        "relationship": "Direct implementation base. Supplies the 78-bit spacing, extraction masks, reading schedule and paired scalar layout. Its low window uses an ordinary product plus a separate right shift and join.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/179",
+        "title": "Overlapping stores for the ML-DSA-44 response decoder",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Supplies the staggered output stores and XOR isolation used after canonicalization.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX ML-DSA packed response decoding",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream decoder ABI semantics, field arithmetic and strict norm bound. The pinned standalone reference is linked below.",
+        "priority_evidence": "Public source before this submission."
+      }
+    ],
+    "discovery_basis": "Wrote the centered input around the 2^31 boundary to obtain a replicated sign field, derived the 8191 correction from the modulus and measured the effect of extracting residues at the stores."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz-borrow-fold.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-unpackz-borrow-fold.json. The MIT-licensed Yul includes a Python generator. The EVM equivalence checker proves matching outputs and revert behavior, and replays the worst-case witness on Prague revm.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex derived the replicated-borrow correction, implemented the paired range bounds and fused residue extraction with the widening stores. Input gathering and the output address layout are credited in prior_art."
+  },
+  "limitations": "Gas covers a successful standalone unpackZ call on Prague. It excludes deployment, transaction intrinsic gas and the rest of ML-DSA signature verification."
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Spread the high ML-DSA response window with a shifted modulus and fold both norm bounds into one masked compare",
+  "claim": "The packed ML-DSA-44 unpackZ decoder runs in 23,296 worst-case Prague execution gas on successful calls, saving 1,146 gas (4.69%) from the 24,442-gas live best (PR 217, mldsa-unpackz-borrow-fold), and shrinks the runtime from 9,738 to 9,328 bytes. The required step is 770 gas.",
+  "novelty": "Two per-pair cuts on top of the borrow-fold decoder. (1) The high 72-bit window needs its cyclic spread shifted left by 32, which PR 217 does with a separate SHL after the mask. Here mulmod(x, M3 << 32, (2^234 - 1) << 22) returns 2^22 * ((x * M3 * 2^10) mod (2^234 - 1)): the cyclic product rotated by 10 bits and shifted by 22, which equals the old spread << 32 on every bit below 2^224; the ten bits that wrap land at 22..31, outside the mask D0123 << 32. The modulus fits in 256 bits, so the shift costs nothing. (2) The strict norm bound 79 <= f <= 262065 is a cyclic interval: it holds iff ((f + 78) mod 2^18) >= 157. With w = 2^31 + 2^17 - f in 32-bit lanes, (TK - w) & (2^18 - 1) + (2^31 - 157) puts that predicate in bit 31 of every lane without cross-lane carries, replacing the two-sided pair of comparisons and its DUP/SWAP. Each of the 128 pairs drops from 183 to 174 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/217",
+      "relationship": "Direct base (mldsa-unpackz-borrow-fold, evgk): calldata gather, delta swap, borrow-fold canonicalization and staggered stores are kept unchanged; the high-window shift and the norm test are replaced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/191",
+      "relationship": "Cyclic mulmod gather modulo 2^234 - 1 that the shifted modulus extends."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/179",
+      "relationship": "Staggered output stores, retained."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream decoder semantics, field arithmetic and strict norm bound."
+    }
+  ],
+  "research_direction": "Fold fixed bit shifts into the modulus of the cyclic spread, and express two-sided range checks as one masked cyclic compare.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/217",
+        "title": "Canonicalize eight ML-DSA response coefficients using replicated borrow bits",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Direct base; its Python listing is extended and its source header retained.",
+        "priority_evidence": "Merged before this submission."
+      }
+    ],
+    "discovery_basis": "Read the merged unpackZ rungs (PRs 179, 184, 191, 217) and the open PRs for this target (178, 121, 45, all far above the live best). Counted gas per output pair, mapped every input bit through the gather and delta swap, and proved the top-lane field needs bits above 2^234, which led to multiplying the modulus by 2^22."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz-shifted-modulus.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-unpackz-shifted-modulus.json. The Yul object embeds a Python generator that regenerates the verbatim runtime byte for byte; the evm-equivalence-v1 checker proves all 256 output words and the norm flag per 18-byte block and replays the worst-case witness on Prague revm.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "openclaw"
+    },
+    "contributions": "Lane unz (claude-opus-5-5 via OpenClaw) found the shifted-modulus spread for the high window and the single masked cyclic norm compare, and verified them with a bit-position map, concrete differential tests and the partitioned equivalence check. All other structure is credited in prior_art."
+  },
+  "limitations": "Gas covers a successful standalone unpackZ call on Prague (CALLVALUE fixed at 0); revert payloads and failure-path gas are not compared. It excludes deployment, intrinsic transaction gas and the rest of ML-DSA verification. 23,296 is far above the 6,000 hard bound."
+}

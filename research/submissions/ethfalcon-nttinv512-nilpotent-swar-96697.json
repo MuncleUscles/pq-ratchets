@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 96,697 gas via 7-layer 2-lane nilpotent-epsilon lazy SWAR",
+  "claim": "Full n = 512, q = 12289 ETHFALCON inverse NTT (nttInv(uint256[32]), selector 0xd477f5cb) executes in 96,697 worst-case Prague EVM execution gas with 2,292 bytes of MIT-licensed Yul runtime bytecode (<= 2,378-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 72,043 gas (-42.69%) below the live 168,740-gas incumbent (PR #128) and 493,685 gas (-83.62%) below the 590,382-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Replaces the scalar 1-coefficient-per-word MULMOD/ADDMOD inverse NTT (168,740 gas in PR #128) with a 2-lane nilpotent-epsilon lazy SWAR architecture (eps = 4407 << 128, where 4407 * 2^128 = 1 mod 12289 and eps^2 = 0 mod 2^256) running Gentleman-Sande layers 3..9 in 2-lane packed SWAR with zero MULMOD across all 9 layers and zero ADDMOD across layers 2..9 with peak msize = 9,600 bytes (0x2580, including an 8 KiB 256-word working buffer). Combines: (1) 4x unrolled verbatim SWAR compact-range input guard; (2) Layer 1 ADDMOD(a_even, SUB(Q, a_odd), Q) atom-matched extraction with 2x unrolled 6-swap Layer 2 + SWAR packing and 1-SWAP3 Layer 3 MSIZE; MSTORE; (3) stack-scheduled Pass 2/3 lazy SWAR butterflies; and (4) folded N^-1 = 12265 == -24 (mod 12289) scaling directly into Layer 9 (Y_lo = B_FINAL - 24*(u+v), Y_hi = B_FINAL + 1371*(u-v), 1371 = (12265*1479) mod 12289) with pre-pushed-Q final MOD unpacking and 7 Prague MCOPY instructions compacting 8 padded 160-byte staging groups.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+      "relationship": "Live credited incumbent for ethfalcon-nttinv512-evm at 168,740 gas (scalar 1-lane MULMOD/ADDMOD Gentleman-Sande NTT with folded final difference multiplier). This 7-layer 2-lane nilpotent-epsilon lazy SWAR construction cuts 72,043 gas (-42.69%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/214",
+      "relationship": "Twin 7-layer 2-lane nilpotent-epsilon lazy SWAR forward NTT (ethfalcon-nttfw512-evm at 87,014 gas); this submission adapts the nilpotent-epsilon SWAR framework to Gentleman-Sande inverse NTT with folded N^-1 = -24 scaling and Prague MCOPY output compaction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-nttinv512-evm",
+      "relationship": "Pinned 590,382-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 2,378-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 inverse NTT via 2-lane nilpotent-epsilon lazy SWAR.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-nttinv512-evm",
+        "title": "Pinned ETHFALCON-512 inverse NTT EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 inverse NTT ABI (nttInv(uint256[32])), 2,378-byte codesize limit, and 590,382-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+        "title": "ETHFALCON 512-point inverse NTT with a folded final difference multiplier at 168,740 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Live 168,740-gas scalar incumbent beaten by 72,043 gas (-42.69%) via 2-lane nilpotent-epsilon lazy SWAR.",
+        "priority_evidence": "Merged commit 29e35960 on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets open and merged PRs on research (incumbent PR #128 at 168,740 gas; open PR #215 at 146,468 gas); no merged or open PR approaches 96,697 gas or implements a nilpotent-epsilon lazy SWAR architecture for ethfalcon-nttinv512-evm."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-nilpotent-swar-96697.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-nttinv512-nilpotent-swar-96697.json with the pinned evm-equivalence-v1 checker (protocol 18e5ad97) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 2,292-byte runtime (<= 2,378 B), symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 96,697 worst-case gas.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the clean-room 7-layer 2-lane nilpotent-epsilon lazy SWAR ETHFALCON-512 inverse NTT (eps = 4407 << 128, zero MULMOD across all 9 layers, zero ADDMOD across layers 2..9), folded N^-1 = -24 (mod 12289) Layer 9 scaling, atom-matched Layer 1 extraction, stack-scheduled Pass 2/3 lazy SWAR butterflies, Prague MCOPY output compaction, and MIT-licensed Yul bytecode generator achieving 96,697 worst-case Prague gas in 2,292 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone nttInv(uint256[32]) inverse NTT frame for n = 512, q = 12289 (selector 0xd477f5cb, 16-bit packed input/output words) under the pinned Prague evm-equivalence-v1 frame gas metric and 2,378-byte runtime cap. Deployment cost, transaction calldata gas, forward NTT, pointwise multiplication, and signature norm checking are out of scope."
+}

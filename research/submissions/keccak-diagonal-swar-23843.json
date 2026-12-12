@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] in 23,843 gas via zero-dead-stack 7-word diagonal-packed 4-lane SWAR",
+  "claim": "Full 24-round Keccak-f[1600] executes in 23,843 worst-case Prague EVM execution gas on the pinned 800-byte clean-lane interface (160 gas entry, 1,163 gas R00, 22 x 961 = 21,142 gas steady-state R01..R22, 1,374 gas R23, and 4 gas exit). This reduces worst-case execution gas by 2,967 gas (-11.07%) below the live 26,810-gas incumbent (PR #201) and by 17,105 gas (-41.77%) below the pinned 40,948-gas reference. Straight-line runtime bytecode is 23,849 bytes (<= 24,576 B EIP-170 cap), peak memory is 864 bytes (27 words), peak stack depth is 16 words, and all 604 constant MUL immediates have popcount 2.",
+  "novelty": "Replaces the 1-lane / paired double-copy memory-backed family (26,810 gas in PR #201) with a clean-room 7-word diagonal-packed 4-lane SWAR architecture kept entirely on the EVM stack across cuts (zero dead stack growth, peak stack 16). Packs 4 x 64-bit lanes per 256-bit word along Keccak's m = 1 diagonals W_k = [A[(k+y)%5, y] for y in 0..3] plus E_PACK and E_0_q3, exploiting the unique algebraic alignment pi((k+y)%5, y) = (y, 2k % 5) so all 4 lanes of W_k write at the same ascending 8-byte sublane offset across NEW_W_0..4 via overlapping MSTORE packing. Combines: (1) Horner-shared 4-way SIMD theta with a constant-zero cut guard word at mem[736] enabling 6-gas unaligned MLOAD(744) C_0 extraction and a single-mask 4-lane rotl1 MUX; (2) alternating-lane M_02 unpacking with popcount-2 MUL rotations and a multi-target per-round uniform cut-rotation schedule ROUND_DELTAS = (0, 2x21, 50, 36) guaranteeing an r = 0 fast path in all 24 rounds; (3) split C-ring (768..839, C-ring+32 = CALLDATASIZE = 800), D-ring (72..143), and E-ring (0..71, PUSH0) with early B4 pre-store eliminating cross-phase SWAP1; and (4) 100%-consuming 14-stack-op (10 DUP, 4 SWAP) SWAP-burying 4-way SIMD W-chi interleaved with memory-only E-chi so each round outputs its 7 live words in exact top-to-bottom LIFO consumption order of the next round.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/201",
+      "relationship": "Live credited incumbent for keccak-f1600-24r-evm at 26,810 gas (11-lane stack carry with time-varying lane complementation on the 3-round paired double-copy memory layout). This clean-room 7-word diagonal-packed 4-lane SWAR construction cuts 2,967 gas (-11.07%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/3370f1c7577a7b8a20011f847656868e7090ba76/research/submissions/keccak-paired-column-corrections.json",
+      "relationship": "Prior 27,236-gas credited milestone using paired column corrections and CALLDATASIZE/PC/MSIZE literal matching on the 3-round cascade."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/keccak-f1600-24r-evm",
+      "relationship": "Pinned 40,948-gas reference implementation and 800-byte clean-lane frame specification for keccak-f1600-24r-evm."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for 24-round Keccak-f[1600] via 7-word diagonal-packed 4-lane SWAR.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/keccak-f1600-24r-evm",
+        "title": "Pinned 24-round Keccak-f[1600] EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the 24-round Keccak-f[1600] permutation, 800-byte clean-lane ABI, and 40,948-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/201",
+        "title": "Keccak-f[1600] in 26,810 gas with 11-lane carry and time-varying lane complementation",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 26,810-gas incumbent beaten cleanly by 2,967 gas (-11.07%) with an independent clean-room 7-word diagonal 4-lane SWAR generator.",
+        "priority_evidence": "Merged commit a37d649 on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets open and merged PRs on research (including PR #201 at 26,810 gas); zero open PRs target keccak-f1600-24r-evm and no merged submission uses a 7-word diagonal-packed 4-lane SWAR stack-resident architecture."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-diagonal-swar-23843.json",
+    "reproduce": "Run pnp check research/submissions/keccak-diagonal-swar-23843.json with the pinned evm-staged-keccak-v1 checker to regenerate the 23,849-byte runtime from the embedded zero-import Python3 generator, symbolically prove entry, all 24 one-round stages, and exit under dual CaDiCaL 1.9.5 + Z3 5.5.0, and verify concrete Prague execution at 23,843 gas.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the clean-room 7-word diagonal-packed 4-lane SWAR Keccak-f[1600] EVM architecture, zero-dead-stack LIFO cut-frame interleaving, constant-zero guard-word C_0 load, single-mask rotl1 MUX, multi-target magic-delta rotation schedule, and zero-import Python3 bytecode and cut-invariant generator achieving 23,843 worst-case Prague gas with AI assistance."
+  },
+  "limitations": "Covers clean 64-bit lanes packed into 25 consecutive 32-byte ABI words (800-byte calldata input and 800-byte return output) for the full 24-round Keccak-f[1600] permutation under the pinned Prague evm-staged-keccak-v1 frame metric. Deployment cost, transaction calldata gas, caller overhead, and sponge absorption/squeezing logic outside the permutation frame are out of scope."
+}

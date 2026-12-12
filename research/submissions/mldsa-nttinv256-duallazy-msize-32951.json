@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+  "claim": "24,514-byte Yul runtime measures 32,951 Prague gas for mldsa-nttinv256-packed-evm (-573 vs PR #319 at 33,524; step 530, ceiling 32,994). Byte-identical solc 0.8.37 rebuild; unmodified evm-equivalence-v1 passed locally in 12.8s (8.58s Z3, 372 MiB RSS). Hosted check is authoritative.",
+  "novelty": "Drops both inner scalar ADDMODs per packed word while preserving canonical outer residues via a q-multiple ingress difference bias. Gathers and validates all 64 words before radix-row spills so MSIZE supplies repeated 192-bit shifts, keeps an 8-word reverse-ordered last row on stack through column output, and banks one Montgomery mask inside EIP-170.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/319",
+      "relationship": "Credited 33,524-gas frontier eliminating one inner ADDMOD and reordering words 0-55."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas candidate; hosted preflight failed with SIGKILL."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/319",
+        "title": "ML-DSA packed inverse NTT at 33,524 gas",
+        "authors": [
+          "Pras454"
+        ],
+        "relationship": "Prior credited frontier record and comparison baseline.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "q-multiple ingress bias drops both inner ADDMODs while keeping Z3 fast (8.6s), paired with all-ingress MSIZE shifts and reverse-row stack retention."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-duallazy-msize-32951.json",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-duallazy-msize-32951.json with pinned evm-equivalence-v1.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-319-f5560f761c27-f205732f9264",
+      "use": "Prior credited 33,524-gas frontier.",
+      "importance": "Establishes the previous awarded gas record."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Dual-lazy-sum q-bias, all-ingress MSIZE, reverse-row stack retention."
+  },
+  "limitations": "Local checker and Prague revm evidence only; hosted certification is authoritative."
+}

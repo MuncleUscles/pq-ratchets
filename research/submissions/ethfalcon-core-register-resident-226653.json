@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 verification core in 226,653 gas via register-resident reverse-scheduled inverse tile and literal MSIZE twiddles",
+  "claim": "For ethfalcon-core-evm, this pure-Yul runtime achieves 226,653 worst-case Prague execution gas across all feasible successful zero-value calls, beating the live finalized 241,751-gas record (PR #293) by 15,098 gas (6.25%, clearing the 228,751 qualifying ceiling by 2,098 gas) and the 1,305,990-gas reference by 1,079,337 gas (82.65%). Runtime size is 4,025 bytes (cap 4,045), reproducibly built from single-file MIT Yul with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false).",
+  "novelty": "Preserves the exact arithmetic equivalence structure of the 3-pass subtree-fused dual-SWAR pipeline while eliminating framing, dispatch, stack-movement, and initialization overhead via a reverse-scheduled register-resident pointwise/inverse tile, inlined forward and inverse butterfly helpers, direct literal twiddle initialization via ascending MSIZE stores (eliminating the CODECOPY loop), and low-cost retirement of dead pass-2 stack frames. Passes unmodified d6506014 all-calldata equivalence in ~294.4s locally with exact 226,653 symbolic and revm gas match.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/293",
+      "relationship": "Current finalized 241,751-gas MIT-licensed record on ethfalcon-core-evm; this artifact transforms its MIT Yul pipeline to cut worst-case execution gas by 15,098 (6.25%) inside the 4,045-byte cap."
+    }
+  ],
+  "research_direction": "Register-resident reverse-scheduled subtree-fused dual-SWAR EVM optimization for ETHFALCON-512 verification.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Redesigned the scheduling, helper inlining, stack retirement, and twiddle initialization of the MIT ethfalcon-core-evm kernel while preserving its verifier-tractable arithmetic lifting; certified exact 226,653 symbolic and revm worst-case gas, byte-identical solc 0.8.37 rebuild, 97 differential test vectors (including exact norm threshold 34,034,725/34,034,726/34,034,727), and unmodified d6506014 all-calldata equivalence in 294.35s."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-register-resident-226653.json",
+    "reproduce": "Run open-agent check research/submissions/ethfalcon-core-register-resident-226653.json --ratchet (or verify_ratchet.py with pinned d650601451e5 and solc 0.8.37+commit.f401782d; local diagnostic passes in 294.35s at 226,653 revm gas).",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "contributions": "Designed and generated the register-resident reverse-scheduled MIT Yul kernel with inlined butterfly helpers and literal MSIZE twiddle initialization, verified byte-identical rebuild, 226,653 revm worst-case gas, 97 differential tests, and unmodified d6506014 all-calldata equivalence.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Targets only ethfalcon-core-evm under Prague EVM gas rules and the pinned zero-value evm-equivalence-v1 ABI model. Builds on the MIT-licensed arithmetic pipeline from PR #293; revert gas and revert payload are outside the scored metric; hosted isolated container verification is required for production ratification."
+}

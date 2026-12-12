@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Compact ETHDILITHIUM forward NTT in 31,400 gas without intermediate lane reductions",
+  "claim": "For the enrolled ethdilithium-nttfw256-evm target, the exact successful-path maximum is 31,400 Prague frame gas. The finalized record was 37,889, a decrease of 6,489 gas (17.13%). The required step is 2,650 and the new runtime occupies 2,342 of 2,353 bytes. The unmodified local verifier discharged all-calldata equivalence and revm reproduced the maximum.",
+  "novelty": "Keep adjacent coefficients in two radix-2^128 integer lanes through seven layers, including the transpose, without the inter-pass CRT conversion of #285. In a direct radix-four tile with twiddles w,r,s, compute a +/- w*c and combine with r*b + (r*w mod q)*d or s*b - (s*w mod q)*d. Pre-reducing these two literal products controls lane growth without a runtime modular instruction in the tile. Three tiled pairs of layers and one binary layer keep the absolute value of each coordinate below the 127-bit bias even on unsigned 32-bit fields. A single q-multiple seed per suffix group keeps both final projections nonnegative. The suffix is scheduled backward from ordered overlapping stores, allowing the preload permutation to supply twiddles exactly where consumed. Only the last layer splits the lanes and produces canonical residues.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/285",
+      "relationship": "The finalized compact forward implementation supplies the packing convention, ingress, guard and comparison point. It changes basis and reduces both channels between passes; the direct radix-four algorithm removes that operation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/309",
+      "relationship": "Concurrent open comparison at 34,621 gas using a different pre-scaled CRT transition. This runtime is 3,221 gas lower and does not use that transition."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "The larger packed-ABI forward target used backward stack scheduling. Here the search includes ordered canonical stores and twiddle frames for a different compact ABI."
+    }
+  ],
+  "research_direction": "Use pre-reduced radix-four coefficients to carry two ordinary integer lanes through seven forward NTT layers.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Derived the kernel using the enrolled MIT reference twiddle table and the existing compact forward ingress. Compared the finalized record and the open PR list; no global priority claim is made for radix-four algebra or backward scheduling."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-direct-radix4-31400.json",
+    "reproduce": "Run the pinned scripts/verify_ratchet.py --local-dev --checker evm-equivalence-v1 --artifact research/artifacts/ethdilithium-nttfw256-direct-radix4-31400.json with the enrolled ratchet configuration, solc 0.8.37+commit.f401782d, Z3 5.5.0.0 and Anvil 1.7.1. The report gives 31,400 for both the model and the revm witness.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "contributions": "Derived and bounded the unsigned radix-four composition, generated a stack schedule with ordered egress, and checked the exact compiled runtime against the pinned reference.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Only the enrolled compact forward ABI and its Prague zero-value successful-frame gas metric are covered. The local development verdict is not a hosted verification, finalized credit or gas guarantee for another ABI."
+}

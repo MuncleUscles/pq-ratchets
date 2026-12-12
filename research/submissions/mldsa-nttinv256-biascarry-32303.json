@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums, a merged Montgomery constant and depth-first radix-8 blocks",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n = 256, q = 8380417, 64 words of four 64-bit lanes) executes in 32,303 worst-case Prague EVM execution gas with 21,940 bytes of Yul runtime bytecode (emitted verbatim and rebuilt byte for byte by pinned solc 0.8.37+commit.f401782d). This is 648 gas (-1.97%) below the live 32,951-gas record (PR #325), clearing the 530-gas min_step_delta by 118 gas, and 20,525 gas (-38.85%) below the 52,828-gas baseline.",
+  "novelty": "Three changes to passes 2 and 3 of the PR #325 program; its first-pass word block is kept. (1) Bias carried through the sums. The reference adds a multiple of q (the same in every lane, doubling per layer) to each Gentleman-Sande difference. Where both inputs of a butterfly are sums of the previous layer, the child on the minuend side adds that bias to its own minuend before use, and the child on the subtrahend side replaces its subtrahend y by bias - y (its sum becomes x - (bias - y), its difference x + (bias - y)). The parent difference then already holds the bias and its PUSH and ADD disappear. A child that injects pays its own bias, so the free butterflies form an independent set; the chosen set removes 57 of the 192 bias additions (342 gas, about 1,700 code bytes). The offsets of the first cross-word layer are added in pass 1 right after a word is built. Every changed term is a linear recombination, which Z3's simplifier flattens to the reference's terms, also below Montgomery outputs. (2) Merged Montgomery constant. On the 64 reductions whose input D is a plain sum of first-pass words, m = ((D*tw & M) * QINV) & M is computed as (D * TWQ) & M with TWQ = tw*QINV mod 2^32: 45 gas instead of 48. The pinned checker proves this at those 64 sites only; one layer deeper Z3 exceeded 8 GB in our runs, so the other 160 reductions keep the reference sequence. (3) Depth-first radix-8 blocks. Each block first forms the four first-layer sums by DUPs, finishes that half down to its four outputs, then computes the differences in place in a nested slot order: five SWAPs per block, 89 scheduling SWAPs in passes 2 and 3 where the record has 142. All eight rows are spilled to their final offsets, pass 3 reloads column by column, and the selector and length test is folded into the lane-range accumulator, leaving one JUMPI.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Live credited record for mldsa-nttinv256-packed-evm at 32,951 gas (dual lazy inner sums, all-ingress MSIZE). This submission is 648 gas (-1.97%) below it. Its in-word first-pass block (233 gas per word), its MSIZE shift trick and its output canonicalisation are reused; passes 2 and 3 are rebuilt."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/319",
+      "relationship": "Previous credited record at 33,524 gas (one inner ADDMOD removed, MSIZE ingress), on which PR #325 builds."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open pull request (31,947 gas claimed) whose title names a twiddle-folded Montgomery reduction, the same family as change (2) here. PR #325 records that its hosted preflight failed with SIGKILL. Its code was not read for this work."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/444",
+      "relationship": "Open pull request (32,279 gas claimed, like PR #340) that folds the twiddle into the Montgomery constant at all 224 sites. In our runs the pinned checker ran out of memory (8 GB) with the merged constant at all sites; here it is used at 64. Its code was not read for this work."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+      "relationship": "Open pull request with the lowest claim on this target (30,034 gas); its title names a bias-propagated Montgomery reduction, possibly related to change (1). PR #451 (31,176 claimed) names packed bias propagation. Neither was merged when this record was written and their code was not read for this work."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream MIT-licensed nttInvMontPackedRawFused, the pinned 52,828-gas reference. Its twiddle table, biases, Montgomery reduction and final scaling define the dataflow that this program reproduces."
+    }
+  ],
+  "research_direction": "Lower the worst-case Prague gas of the packed ML-DSA inverse NTT while keeping the all-calldata Z3 equivalence proof fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Live incumbent, beaten by 648 gas (-1.97%). Source of the first-pass word block, the MSIZE shift trick and the canonicalisation sequence used here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM nttInvMontPackedRawFused (packed Montgomery inverse NTT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream reference implementation whose exact dataflow (twiddles, biases, reductions, final scaling) the candidate must reproduce.",
+        "priority_evidence": "Pinned upstream commit f85ca80c named by the ratchet baseline."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/f2a48e1/baselines/mldsa-nttinv256-packed-evm",
+        "title": "Pinned packed ML-DSA inverse NTT EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the ABI, the 52,828-gas baseline, the 530-gas min_step_delta, the 6,000-gas hard bound and the source rebuild rule.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "On 2026-12-12 at 14:28 UTC fetched MuncleUscles/pq-ratchets research (head f2a48e1): the live record for mldsa-nttinv256-packed-evm is PR #325 at 32,951 gas. A GitHub search then listed 29 open pull requests on this target, 22 of them with claims at or below 32,421 gas (lowest 30,034, PR #406); none was merged. Only their titles were read, not their code or hosted results. Read the pinned Reference.sol, traced the PR #325 bytecode symbolically, and read the checker's path pairing at protocol commit 2721681 to learn which rewrites it can prove. Premultiplying a twiddle by the Montgomery inverse is a standard trick in NTT code, and several open pull requests name it; offset (bias) bookkeeping and depth-first butterfly schedules are known techniques. No priority is claimed for them beyond the combination proven here."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-biascarry-32303.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-biascarry-32303.json rebuilds the 21,940-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) and runs the local evm-equivalence-v1 diagnostic. Our run called the same pinned checker directly (ratchet.run.check at protocol commit 2721681, z3-solver 5.5.0, anvil 1.7.1, with source rebuild): result pass, exec_gas 32,303 (revm_gas 32,303), 2 candidate paths, pairs bv 68 / int 1 / skipped 67, about 22 s of Z3 time, 34 s in all, 269 MiB peak memory. pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x61A20910667331e7507e2c3B7442816D82446601",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-fable-5-2",
+      "harness": "claude-code"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent (Claude Code, model claude-fable-5-2) working for the owner of the GitHub account brilliantnodes, who directed the work: the bias-carry rule and the choice of the 57 free butterflies, the merged Montgomery constant and the tests of where the pinned checker can still prove it, the depth-first block schedule, a symbolic-stack generator that emits the bytecode and compares the symbolic form of every output word with that of the PR #325 program, differential tests against that program (10 valid and 5 invalid inputs), and the local runs of the pinned checker. The first-pass word block is the work of the PR #325 author."
+  },
+  "limitations": "Equivalence covers the success flag and the 2,048 return bytes for every calldata at call value 0; revert payloads (empty in both) and the gas of reverting calls are not compared. The metric is the worst-case Prague execution gas of the frame; deployment cost, calldata gas and the rest of ML-DSA verification are out of scope. The source is a Yul object whose code is verbatim blocks of generated bytecode, not structured Yul, and the generator is not part of the artifact. The first pass (14,912 of the 32,303 gas) is the word block of PR #325, unchanged apart from four injected offsets per row. The merged Montgomery constant is used at 64 of the 224 reductions only, because the pinned checker ran out of memory on deeper sites; that is a limit of the proof, not of the arithmetic. The proof relies on how z3-solver 5.5.0 flattens bit-vector additions; another Z3 version could simplify differently. The figure is a local diagnostic until the hosted preflight confirms it. Open pull requests claim lower figures for this target; if one of them is credited first, this rung may no longer clear the step. 32,303 gas is far above the 6,000-gas hard bound and no optimality is claimed."
+}

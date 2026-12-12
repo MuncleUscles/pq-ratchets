@@ -1,0 +1,101 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS coset fold in 15,114 gas with deferred tower recombination",
+  "claim": "The leanpcs-gf128-mulfield-coset8-evm implementation uses 15,114 worst-case successful execution gas and 1,887 runtime bytes. It saves 1,608 gas against the 16,722-gas credited record on the pinned zero-value Prague frame.",
+  "novelty": "In each multiplication, accumulate the low and high tile contributions separately and XOR the entire low polynomial into the high polynomial once. Align the upper contribution in place and omit its high mask on the leading tile, whose excess bits shift out. Combine this with literal masks, direct upper-byte broadcast, stack scheduling and two fall-through calls. The three-lane Karatsuba product and the four-tile decomposition come from PR 132.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Defines the tower field in the reference implementation. The target applies it to an eight-point coset fold."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+      "relationship": "Direct code ancestor. Retains its ABI, fold, byte tables and bitwise Karatsuba masks. Replaces the tile recombination and the generation of several instruction sequences."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/137",
+      "relationship": "Prior application of literal mask generation to this multiplier in the privacy sumcheck. The present coset-fold contribution adds the deferred and directly aligned tower recombination."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+      "relationship": "Earlier packed carry-less arithmetic inherited through PR 132."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+      "relationship": "Earlier construction of shared challenge tables cited by PR 132."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/130",
+      "relationship": "A contemporaneous nibble-table approach uses a data-dependent MLOAD and reported 14,834 gas. The fixed-address approach here takes a different implementation route."
+    }
+  ],
+  "research_direction": "Reduce repeated tower-field recombination in the eight-point plain-EVM coset fold",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "Pinned GF(2^128) tower arithmetic",
+        "authors": [
+          "leanEthereum"
+        ],
+        "relationship": "Defines the tower field in the reference implementation. The target applies it to an eight-point coset fold.",
+        "priority_evidence": "Pinned by the target and its MIT-licensed reference."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+        "title": "Three-lane coset fold",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Direct code ancestor. Retains its ABI, fold, byte tables and bitwise Karatsuba masks. Replaces the tile recombination and the generation of several instruction sequences.",
+        "priority_evidence": "The live ledger recorded 16,722 gas for this artifact."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/137",
+        "title": "Six-round sumcheck with literal tower masks",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Prior application of literal mask generation to this multiplier in the privacy sumcheck. The present coset-fold contribution adds the deferred and directly aligned tower recombination.",
+        "priority_evidence": "Merged and credited before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+        "title": "Radix-16 coset fold",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Earlier packed carry-less arithmetic inherited through PR 132.",
+        "priority_evidence": "Earlier credited coset-fold result."
+      }
+    ],
+    "discovery_basis": "Read the research changelog and pinned target, inspected credited and open research artifacts, paginated all 82 ledger records, checked the live target and the milestone brick index. No matching formal brick was indexed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-coset-lane-recombination.json",
+    "reproduce": "pnp check research/submissions/leanpcs-coset-lane-recombination.json rebuilds the source with solc 0.8.37+commit.f401782d for Prague, optimizer disabled. The pinned evm-equivalence-v1 checker proves reference equivalence and replays a worst-case successful frame on Anvil 1.7.1. The hosted preflight checks the exact PR head.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-132-cc454eea649f-c172b31422ab",
+      "use": "Direct code ancestor. Retains its ABI, fold, byte tables and bitwise Karatsuba masks. Replaces the tile recombination and the generation of several instruction sequences.",
+      "importance": "Provides the complete parent kernel and the directly comparable credited score."
+    },
+    {
+      "id": "pr-137-4e8f92818e61-f8f4b29fad76",
+      "use": "Prior application of literal mask generation to this multiplier in the privacy sumcheck. The present coset-fold contribution adds the deferred and directly aligned tower recombination.",
+      "importance": "Provides the literal-mask generation technique reused in this target."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, derived the deferred tower recombination, aligned masks and first-tile truncation, scheduled the instructions, and tested the resulting implementation. Inherited arithmetic is attributed to the above records."
+  },
+  "limitations": "The metric measures the standalone successful zero-value call frame. Deployment, transaction calldata and failure-path gas are outside the metric. The kernel remains 12,114 gas above the 3,000-gas hard bound."
+}

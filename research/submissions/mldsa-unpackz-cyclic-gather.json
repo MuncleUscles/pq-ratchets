@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Gather both ML-DSA response windows cyclically at 25,850 gas",
+  "claim": "The full ML-DSA-44 unpackZ decoder costs 25,850 worst-case successful Prague frame gas, 1,531 less than the 27,381 gas of PR 184 (5.59%). Its runtime shrinks from 10,995 to 10,098 bytes. The enrolled minimum improvement is 770 gas.",
+  "novelty": "Replace each linear product, shifted copy and bitwise join in the dual-window decoder with a cyclic product. For a 72-bit window w, multiply by K = 2^30 + 2^108 + 2^186 modulo 2^234 - 1. The third copy wraps its high 24 bits back into the lowest field. Three cyclic 72-bit intervals spaced by 78 bits leave six-bit gaps, so there are no carries and the result is below the modulus. For the low group, load five additional low bits u and use K/32. The product of (32w + u) and K/32 consists of the original three copies plus three five-bit fragments entirely within the gaps. The existing mask drops all five extra bits from each copy. The upper group uses the original 72-bit window, then shifts its masked result by 32. Both groups share the final byte exchange, arithmetic and stores. The mixed linear/cyclic decoder measured 26,237 locally and its hosted preflight returned an empty-verifier-output error. The symmetric 72-bit variant measured 25,847 on the local corpus but did not complete the full local check. The submitted five-bit alignment variant passed the complete local equivalence and gas check.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/184",
+      "relationship": "Direct implementation base. Supplies the 78-bit spacing, extraction masks, reading schedule and paired scalar layout. Its low window uses an ordinary product plus a separate right shift and join."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/179",
+      "relationship": "Supplies the staggered output stores and XOR isolation used after canonicalization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+      "relationship": "Supplies the shared arithmetic for the eight coefficients and strict norm check."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream decoder ABI semantics, field arithmetic and strict norm bound. The pinned standalone reference is linked below."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bd4223d86f59926be31e04a90db13e4316aad227/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+      "relationship": "Defines the 2,304-byte input region, returned 257 words, and exact norm-flag boundary."
+    }
+  ],
+  "research_direction": "Use cyclic multiplication to combine field replication and alignment in the EVM decoder for packed post-quantum signatures.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/184",
+        "title": "Direct-calldata dual-window gather",
+        "authors": [
+          "tf7846"
+        ],
+        "relationship": "Direct implementation base. Supplies the 78-bit spacing, extraction masks, reading schedule and paired scalar layout. Its low window uses an ordinary product plus a separate right shift and join.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/179",
+        "title": "Overlapping stores for the ML-DSA-44 response decoder",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Supplies the staggered output stores and XOR isolation used after canonicalization.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+        "title": "Paired-group SIMD for packed ML-DSA responses",
+        "authors": [
+          "bitkingkong"
+        ],
+        "relationship": "Supplies the shared arithmetic for the eight coefficients and strict norm check.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX ML-DSA packed response decoding",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream decoder ABI semantics, field arithmetic and strict norm bound. The pinned standalone reference is linked below.",
+        "priority_evidence": "Public source before this submission."
+      }
+    ],
+    "discovery_basis": "Derived the cyclic modulus from the spacing of the three replicas. Compared a mixed cyclic/linear gather, two 72-bit cyclic gathers, and two cyclic gathers with shifted input alignment. Verified the bit positions of all redundant fragments and tested the last truncated calldata window."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz-cyclic-gather.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-unpackz-cyclic-gather.json. The commented Python generator in the artifact reproduces the embedded runtime, which rebuilds with the pinned solc. The pinned tool versions verified equivalence locally and revm replayed the worst-case witness at 25,850 gas. Supplementary checks compared every output byte to the scalar formula and EVM reference on 55 vectors, including the strict norm boundaries and coefficient positions surrounding group boundaries. Four malformed calls and one call with trailing data were also checked.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex derived and implemented both cyclic gathers and their input alignment, compared the variants, and verified the final decoder. The linear gather, paired arithmetic and output layout are credited above."
+  },
+  "limitations": "The score covers successful Prague frame gas for the standalone unpackZ decoder. Deployment and full signature verification are outside this measurement. The three-gas-faster symmetric variant has no claimed verified metric."
+}

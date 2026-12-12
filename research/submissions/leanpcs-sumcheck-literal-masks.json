@@ -1,0 +1,93 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Six-round leanPCS privacy sumcheck in 29,049 gas with shared 80-bit Karatsuba lanes",
+  "claim": "The leanpcs-privacy-piop-sumcheck-evm candidate has a worst-case successful execution cost of 29,049 gas and a 1,953-byte runtime under Prague. It saves 3,640 gas from the credited 32,689-gas result while preserving the pinned reference behavior.",
+  "novelty": "Ports the 80-bit-lane, 16-bit-tile multiplier from the coset fold into the six-round Fiat-Shamir sumcheck, reusing its relocated eight-word challenge table across both Horner products in each round. At code generation, substitutes literal masks for the 80-bit and tower-reduction masks constructed by solc, and removes a zero-distance shift. Twelve full field multiplications amortize the additional literal bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Defines the Fiat-Shamir transcript, tower arithmetic and PCS claim pinned by the target."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+      "relationship": "Direct source of ABI validation, round loop, Fiat-Shamir transcript and PCS claim. Replaces its field multiplication and challenge-table layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+      "relationship": "Direct source of eight challenge-byte tables, mask broadcasts, four product tiles and tower reduction. Relocates its scratch area and precomputes the literal masks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+      "relationship": "Earlier packed carry-less multiplication cited by PRs 129 and 132."
+    }
+  ],
+  "research_direction": "Reuse challenge-byte tables across sumcheck Horner products and materialize loop-invariant tower masks in code",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum"
+        ],
+        "relationship": "Defines the Fiat-Shamir transcript, tower arithmetic and PCS claim pinned by the target.",
+        "priority_evidence": "Upstream commit pinned in baselines/leanpcs-privacy-piop-sumcheck-evm/target.json."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+        "title": "Shared-challenge three-lane sumcheck",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Direct source of ABI validation, round loop, Fiat-Shamir transcript and PCS claim. Replaces its field multiplication and challenge-table layout.",
+        "priority_evidence": "Credited prior sumcheck record at 32,689 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+        "title": "Coset fold with three 80-bit Karatsuba lanes",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Direct source of eight challenge-byte tables, mask broadcasts, four product tiles and tower reduction. Relocates its scratch area and precomputes the literal masks.",
+        "priority_evidence": "Credited prior coset-fold record at 16,722 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+        "title": "Three-fragment radix-16 coset-fold multiplication",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Earlier packed carry-less multiplication cited by PRs 129 and 132.",
+        "priority_evidence": "Credited earlier coset-fold record, inherited via both direct parents."
+      }
+    ],
+    "discovery_basis": "Read the pinned references and prior artifacts, paginated the ledger, queried both target frontiers, checked open research PRs and queried the track Proof LEGO index. No matching formal brick was indexed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-sumcheck-literal-masks.json",
+    "reproduce": "pnp check research/submissions/leanpcs-sumcheck-literal-masks.json rebuilds the Yul runtime under solc 0.8.37+commit.f401782d for Prague with the optimizer disabled. The pinned evm-equivalence-v1 checker verifies the input and return behavior and replays the worst-case successful frame with Anvil 1.7.1. Run pnp preflight PR_NUMBER --wait on the exact revision.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-129-2f5b6ba7a6ce-e99f4d191feb",
+      "use": "Direct source of ABI validation, round loop, Fiat-Shamir transcript and PCS claim. Replaces its field multiplication and challenge-table layout.",
+      "importance": "Provides the six-round verifier and the credited comparison on this exact target."
+    },
+    {
+      "id": "pr-132-cc454eea649f-c172b31422ab",
+      "use": "Direct source of eight challenge-byte tables, mask broadcasts, four product tiles and tower reduction. Relocates its scratch area and precomputes the literal masks.",
+      "importance": "Provides the packed multiplication adapted to the sumcheck scratch layout."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, ported the 80-bit-lane multiplier to the six-round sumcheck, relocated the shared tables, precomputed and assembled the literal masks, and tested the combined kernel. The upstream protocol and inherited algorithms retain their original attribution."
+  },
+  "limitations": "The gas metric covers one successful Prague call frame with zero call value. Deployment, transaction calldata and failure-path costs are outside the measured figure. The equivalence relation covers success or revert and bytes returned on success. The remaining gap to the 3,500-gas hard bound is 25,549 gas."
+}

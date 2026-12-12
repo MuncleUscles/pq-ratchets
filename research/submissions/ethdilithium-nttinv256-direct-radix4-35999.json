@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Compact ETHDILITHIUM inverse NTT in 35,999 gas with a reduction-free seven-layer core",
+  "claim": "The enrolled compact inverse NTT uses at most 35,999 Prague frame gas, matching the revm witness. Against the finalized 43,446-gas record this saves 7,447 gas (17.14%). The required step is 2,800 and the runtime occupies 2,349 of 2,397 bytes. The unmodified local verifier proved equivalence across calldata and rebuilt the Yul byte-for-byte.",
+  "novelty": "After the first Gentleman-Sande difference is reduced, weight it with ordinary multiplication and place the sum and weighted difference in asymmetric integer coordinates at radix 2^136. Direct two-stage tiles reduce products of twiddle constants offline and avoid lane projection across the transpose. A short terminal fourth-root ratio allows the low coordinate to carry the unreduced ingress product; division by 556 is folded into the final field weights along with inverse-length scaling. Both coordinates receive bounded q-multiple biases. A reverse scheduler starts from four terminal projection calls, arranges the transposed reads and butterfly graph around the actual continuation order, and feeds overlapping canonical scalar stores. Ingress also validates the same 32 resident calldata words it transforms.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/305",
+      "relationship": "Finalized inverse comparison. Earlier two-pass packed Gentleman-Sande, rational fourth-root factoring and overlapping stores are prior art; its intermediate normalization differs from the asymmetric seven-layer unreduced core here."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/tree/f9f4fe1d84e68304b425e054c273c276fe44ba11",
+      "relationship": "MIT-licensed upstream compact input layout and Gentleman-Sande inverse transform used by the enrolled reference."
+    }
+  ],
+  "research_direction": "Carry paired inverse NTT coordinates through seven layers without reducing them at the memory transpose.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Extended a compact forward direct-radix-four schedule to the inverse transform. Derived the inverse tile, recomputed weights from the enrolled reference and bounded the asymmetric lanes. No priority claim is made for Gentleman-Sande butterflies, the short fourth-root ratio or overlapping stores."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-direct-radix4-35999.json",
+    "reproduce": "Use the enrolled target configuration with scripts/verify_ratchet.py --local-dev --checker evm-equivalence-v1 --artifact research/artifacts/ethdilithium-nttinv256-direct-radix4-35999.json --ratchet-config CONFIG --output verdict.json. The pinned compiler is solc 0.8.37+commit.f401782d with strict assembly and the Prague EVM. Both the worst-case model and revm give 35,999.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "contributions": "Derived the asymmetric paired core, bounded its signed coordinates, generated the backwards-scheduled runtime and verified the exact compiled artifact.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Only the enrolled compact inverse ABI and Prague frame-gas metric are covered. Local verification does not constitute hosted verification, submission or credit."
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 normalization in 80,293 gas with paired range flags",
+  "claim": "The ethfalcon-normalize512-evm runtime uses 80,293 worst-case successful frame gas and 871 runtime bytes. It saves 3,733 gas against the credited 84,026-gas PR 126 and stays within the 989-byte limit.",
+  "novelty": "Carry a negative q bias through the eight-lane body and square the signed representative. Interleave two lanes of s1 and s2 work before combining their original scalar invalid flags in a balanced OR. Test loop termination at the back edge of both the compact-input validation pass and the norm pass. The combination preserves the previous kernel’s symbolic success-result expression.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+      "relationship": "Direct arithmetic ancestor. The signed-square identity is retained while the instruction sequence uses addition of a conditional negative bias."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "Provides paired compact-array validation and the eight-lane direct calldata traversal. The new kernel groups pairs of scalar range flags and moves both loop tests to their latches."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Defines the modular difference, canonical range tests, centered norm and signature bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/98",
+      "relationship": "A competing approach also discusses signed centering and changes compact-array range handling. The present preserving schedule retains the original per-coefficient s2 predicate."
+    }
+  ],
+  "research_direction": "Reduce stack movement and loop overhead in the upstream Falcon-512 centered norm.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+        "title": "Signed-square centering",
+        "authors": [
+          "pixelcircuits"
+        ],
+        "relationship": "Direct arithmetic ancestor. The signed-square identity is retained while the instruction sequence uses addition of a conditional negative bias.",
+        "priority_evidence": "Credited 84,026-gas frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+        "title": "Direct half-word normalization",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Provides paired compact-array validation and the eight-lane direct calldata traversal. The new kernel groups pairs of scalar range flags and moves both loop tests to their latches.",
+        "priority_evidence": "Ancestor of the credited PR 126."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON Falcon-512 normalization",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Defines the modular difference, canonical range tests, centered norm and signature bound.",
+        "priority_evidence": "Pinned upstream reference."
+      }
+    ],
+    "discovery_basis": "Inspected the live ledger, credited PRs 80 and 126, the pinned reference, earlier open normalization proposals and the milestone theorem index. No matching Proof LEGO brick was indexed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize-pair-schedule.json",
+    "reproduce": "pnp check research/submissions/falcon-normalize-pair-schedule.json rebuilds the MIT-licensed Yul runtime with pinned solc 0.8.37+commit.f401782d, proves equivalence with evm-equivalence-v1, and replays the worst successful path on Anvil.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-126-e34e5e5598d2-ee8946a008fc",
+      "use": "Direct arithmetic ancestor. The signed-square identity is retained while the instruction sequence uses addition of a conditional negative bias.",
+      "importance": "Provides the signed-square equivalence and the preceding credited score."
+    },
+    {
+      "id": "pr-80-d441ff634628-1a07f8512093",
+      "use": "Provides paired compact-array validation and the eight-lane direct calldata traversal. The new kernel groups pairs of scalar range flags and moves both loop tests to their latches.",
+      "importance": "Provides the compact input scan and scalar norm traversal."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, generated and compared range-test and register schedules, combined the paired predicates with conditional negative-bias addition, rotated the loop tests, and verified the resulting bytecode."
+  },
+  "limitations": "The score applies to the standalone normalization frame with zero call value. The separate full signature verifier includes additional NTT, hashing and decoding work. Revert payloads, deployment cost and failure-path gas are outside this score."
+}

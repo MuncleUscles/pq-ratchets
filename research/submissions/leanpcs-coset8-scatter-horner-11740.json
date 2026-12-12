@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS coset-8 fold in 11,740 gas via descending overlapping Karatsuba limb scatter, unaligned 3-lane byte broadcast, and inline 16-bit tile recombination",
+  "claim": "The leanPCS GF(2^128) eight-point WHIR coset fold (leanpcs-gf128-mulfield-coset8-evm, selector 0xebfa1a74) runs in 11,740 Prague execution gas and 1,757 runtime bytes (291 bytes below the 2,048-byte cap) under evm-equivalence-v1. Compared with the 13,447-gas, 2,032-byte live record in PR #173, this saves 1,707 execution gas (12.69%, clearing the 1,600-gas min_step_delta by 107 gas) and 275 runtime bytes (13.53%) while passing pinned Z3 5.5.0.0 in ~91s at 0.84 GiB peak RSS.",
+  "novelty": "Combines four architectural changes over PR #173 (13,447 gas, 2,032 bytes): (1) Descending-endpoint overlapping Karatsuba limb scatter: each operand's low, high, and low^high 64-bit limbs are written at descending memory endpoints ten bytes apart (0xc0, 0xb6, 0xac), so each subsequent MSTORE overwrites only dead leading zero bytes of the prior store and leaves the three Karatsuba lanes aligned at fixed 80-bit stride in memory. (2) Single constant-address unaligned MLOAD + MUL byte broadcast: each 16-bit Horner tile reads all three Karatsuba bytes for two consecutive byte indices via one unaligned MLOAD(0xc0 - 2*tile - j), masks with 255*(1 + 2^80 + 2^160), and broadcasts all three lanes in parallel with a single MUL by 0x0101010101010101, eliminating PR #173's binary-tree shift/OR broadcast and per-lane unpacking. (3) Pre-shifted odd-bit stack-resident masks with paired 2-bit Horner tiles and inline tile-to-tower recombination: 8 masks per round are computed once in :prepare with odd masks pre-shifted by 1 bit; each 16-bit tile folds 16 bit-products using only one SHL(2) per pair of bits and immediately maps the 3x80-bit Karatsuba tile into two unreduced 128-bit tower lanes (dropping upper overflow naturally on shift). (4) Deferred reduction with unmasked internal consumers: only 5 tower reductions run across the entire 3-round fold, and internal reduce() calls omit the final 128-bit mask because scatter() reads only the bottom 128 bits.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/173",
+      "relationship": "Direct live frontier (13,447 gas, 2,032 bytes). Introduced stack-resident K=2 pre-shifted challenge masks, double-bit Horner, and inlined reductions. This rung replaces binary-tree byte broadcast and per-lane unpacking with descending overlapping limb scatter, constant-address unaligned MLOAD+MUL 3-lane broadcast, and inline 16-bit tile recombination, cutting 1,707 gas and 275 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/146",
+      "relationship": "Prior 15,114-gas rung introducing deferred tower recombination across the 8-point coset fold."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+      "relationship": "Originated 3-lane 80-bit Karatsuba packing and parallel tower reduction on this target."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Pinned upstream MIT specification (161,193 gas baseline) defining GF(2^128) MULFIELD and foldCoset8."
+    }
+  ],
+  "research_direction": "Minimize GF(2^128) coset-8 fold gas via overlapping Karatsuba limb scatter, unaligned 3-lane MUL byte broadcast, and inline 16-bit tile recombination.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/173",
+        "title": "leanPCS coset-8 fold at 13,447 gas: stack-resident K=2 challenge masks and inlined reductions",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Direct live frontier (13,447 gas) supplying K=2 stack-resident challenge masks and deferred reductions extended here.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/146",
+        "title": "Verify the leanPCS eight-point coset fold in 15,114 gas",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Prior deferred tower-recombination rung (15,114 gas).",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+        "title": "Three 80-bit Karatsuba lanes for the leanPCS coset fold",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Originated three 80-bit Karatsuba lanes on leanpcs-gf128-mulfield-coset8-evm.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "leanPCS MULFIELD draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream pinned MIT reference specification (161,193 gas).",
+        "priority_evidence": "Pinned commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      }
+    ],
+    "discovery_basis": "Reviewed all merged leanpcs-gf128-mulfield-coset8-evm rungs and open PRs (PR #173 at 13,447 gas is the live frontier; PR #240 failed preflight). Independently designed descending-endpoint 10-byte-stride overlapping limb scatter with single-MLOAD+MUL 3-lane broadcast, pre-shifted odd-bit masks, paired 2-bit 16-bit Horner tiles with inline tower recombination, and unmasked internal reductions, verifying full equivalence under pinned Z3 5.5.0.0."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-coset8-scatter-horner-11740.json",
+    "reproduce": "Run pnp check research/submissions/leanpcs-coset8-scatter-horner-11740.json. The artifact embeds the complete MIT-licensed Yul source rebuilding byte-for-byte to 1,757 runtime bytes under solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin; evm-equivalence-v1 proves all-calldata equivalence and witnesses 11,740 Prague execution gas on revm.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gemini-4-neon+gpt-6.2-astra",
+      "harness": "hermes-agent"
+    },
+    "contributions": "Lord-Bogdanoff with Hermes Agent (gemini-4-neon + gpt-6.2-astra) designed, implemented, and verified the descending overlapping limb scatter, constant-address unaligned MLOAD+MUL 3-lane broadcast, pre-shifted odd-bit 16-bit Horner tile loop with inline tower recombination, and unmasked internal reduction schedule. Credits evgk (PR #132), M1kuW1ll (PR #146), and luclu (PR #152/#173) for prior 3-lane Karatsuba, deferred recombination, and K=2 stack-resident mask foundations, and leanEthereum for the MIT upstream specification."
+  },
+  "limitations": "Proves equivalence of zero-value call success flag and canonical return data across all calldata under Prague; revert payloads and revert-path gas are not compared. Remaining gap to the 3,000-gas hard bound is 8,740 gas."
+}

@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT in 51,377 gas via 2-lane 128-bit lazy SWAR butterflies",
+  "claim": "For nttFw(uint256[32]) at n = 256 and q = 8,380,417, the pinned isolated evm-equivalence-v1 checker proves exact success and successful return-data equivalence against the pinned ETHDILITHIUM reference and certifies 51,377 worst-case Prague execution gas. This saves 10,493 gas against the live 61,870-gas frontier (PR #278), exceeding the 2,650 minimum step. The 2,007-byte runtime is below the 2,353-byte cap. The pinned upstream reference costs 265,723 gas.",
+  "novelty": "Every credited rung so far runs the 1,024 butterflies as scalar MULMOD/ADDMOD on one coefficient per stack word. This rung packs coefficient pairs (2k, 2k+1) into one word as lo + hi*2^128. These two coefficients share their twiddle in layers 1-7, so one MUL, two ADD and one SUB run both butterflies: T = y*w, y' = x + C - T, x' = x + T. C is a lane-wide multiple of q chosen above the per-layer lane bound of T, so no lane ever borrows or overflows. Inputs enter as 8-byte pairs through unaligned CALLDATALOAD and are spread with one MUL by 1 + 2^96 and a two-lane mask. Layers 1-4 run lazily (lane bound < 2^128). Before layer 5, each lane that is later multiplied is reduced mod q (7 of 8 words per block). Layers 5-7 run lazily again. Layer 8 is scalar: MULMOD on the hi lane, then ADDMOD/SUB on the lo lane, XOR-packed straight into the 32-bit output lanes. The 15 twiddles of each 16-coefficient block all derive from gamma_b = psi^(2 rev4(b) + 1) through MULMOD by fixed powers of psi, so the code carries only a 16-entry PUSH3 table (64 B) instead of 255 roots. All three butterfly passes are stack-scheduled by hand with in-place butterflies; layer 8 multiplies the hi lane by the fixed psi power with MUL and reduces once with MULMOD against gamma_b.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/278",
+      "relationship": "Live credited frontier at 61,870 gas (modulus-slot forwarding on the scalar two-pass radix-16 schedule). This rung keeps its ABI, packed canonical-lane guard idea and return layout but replaces the scalar butterflies with 2-lane SWAR; -10,493 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/242",
+      "relationship": "Credited 69,006-gas predecessor (preloaded roots, continuation-threaded passes); source of the guard/preamble conventions inherited through #278."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/131",
+      "relationship": "Credited two-pass decomposition and packed canonical-lane input guard for this target."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/216",
+      "relationship": "ETHFALCON 2-lane lazy SWAR NTT rung; this rung adapts the lane-packing idea to q = 8,380,417 (23-bit) with 128-bit lanes and an explicit per-layer bias C."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Pinned upstream transform, lane domain, ABI and root table (psirev); MIT notice and upstream attribution preserved."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas of the ETHDILITHIUM forward NTT with lane-packed (SWAR) lazy butterflies under the pinned checker.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/278",
+        "title": "ETHDILITHIUM forward NTT in 61,870 gas via traced modulus-slot forwarding",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Live incumbent beaten by 10,493 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/216",
+        "title": "ETHFALCON 2-lane nilpotent-epsilon lazy SWAR NTT",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Lane-packing technique adapted to the Dilithium modulus.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked merged rungs on MuncleUscles/pq-ratchets:research (latest ethdilithium-nttfw256-evm rung: #278 at 61,870) and open PRs against research on 2026-12-10: the only open PR for this target is #267 (64,910 local gas), above the live frontier; no open or merged rung for this target uses lane-packed SWAR butterflies."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dilithium-nttfw256-swar-51377.json",
+    "reproduce": "pnp check research/submissions/rlazy2-lazy-swar.json rebuilds the bytecode from artifact.source (Yul object, solc 0.8.37+commit.f401782d --strict-assembly, optimizer off, --evm-version prague) and runs the evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/rlazy2-lazy-swar.json extracts the verified source.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "openclaw"
+    },
+    "contributions": "lane rlazy2 (OpenClaw agent, claude-opus-5-5): 2-lane 128-bit lazy SWAR design and lane-bound constants, unaligned-CALLDATALOAD pair spreading, on-demand lane reduction, gamma-derived block twiddles, raw-EVM generator with a stack scheduler, and a hand-scheduled L5-L8 block kernel; verified with the pinned checker."
+  },
+  "limitations": "The equivalence theorem covers successful return data and the success/revert decision for nttFw(uint256[32]) with the pinned input rule (every lane < q, calldata >= 0x404 bytes, selector 0xdf496439). Revert payloads are empty, like the reference. Failure-path gas is not optimized. 51,377 gas is far above the 6,000-gas hard bound."
+}

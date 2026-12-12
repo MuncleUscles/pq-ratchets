@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "whir-johnson128-coset8-evm: 4,628 gas (-682 gas) via dual-channel L + R*H KoalaBear^5 folding",
+  "claim": "Reduces whir-johnson128-coset8-evm worst-case execution gas under pinned evm-equivalence-v1 to 4,628 gas (-682 gas vs the 5,310 live record, clearing the 630-gas step by 52 gas) in 1,944 runtime bytes (104 bytes under the 2,048-byte codesize cap) by encoding pairs of independent KoalaBear^5 extension coordinates as W = L + R*H with B = 2^88, R = 0 (mod B), R = -1 (mod p), evaluating both subtrees per shared scalar dot product, and reading L = W & (B-1) and (L - H) mod p = W mod p directly without integer division.",
+  "novelty": "Improves on the 5,310-gas merged record (building on PRs #17, #23, #28, #37, #169, #234) by packing paired even/odd KoalaBear^5 coordinates into a single 256-bit word W = L + R*H (B = 2^88, R = -1 mod p), halving extension matrix-vector products while maintaining non-negative projections via shifted multiples of p and evaluating the next fold as L + (alpha0 + p - 1) * (L - H) so the integer lift stays bounded and Z3 closes in ~9s.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PRs #17, #23, #28, #37, #169, #234",
+      "relationship": "Established the KoalaBear^5 row-matrix formulation, canonical scalar guard, and compact stack assembler reaching 5,310 gas; we pack paired odd/even coordinates into dual-channel words W = L + R*H to cut 682 gas."
+    }
+  ],
+  "research_direction": "Dual-channel word-packed extension-field folding and bounded integer-lift EVM scheduling for WHIR coset-8",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspected merged whir-johnson128-coset8-evm rungs (live best 5,310 gas) and open PRs. Designed the dual-channel B = 2^88, R = -1 (mod p) encoding for KoalaBear^5 (X^5 = 1 - X^2) and verified equivalence locally with unmodified verify_ratchet.py --local-dev (pinned Z3 5.5.0.0, pass in 12.28s, revm worst-case 4,628 gas) and exact solc 0.8.37 Yul rebuild."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-johnson128-coset8-packed-4628.json",
+    "reproduce": "pnp check research/submissions/whir-johnson128-coset8-packed-4628.json runs static checks and local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes-agent"
+    },
+    "contributions": "Designed the dual-channel L + R*H KoalaBear^5 fold, wrote the self-contained Yul/Python runtime generator, verified exact solc 0.8.37 rebuild and local evm-equivalence-v1 pass at 4,628 gas in 1,944 bytes."
+  },
+  "limitations": "Per evm-equivalence-v1, equivalence covers success flag and successful returndata across all inputs, not revert payloads or failure-path gas. Worst-case gas is 4,628 vs the 1,500 hard bound."
+}

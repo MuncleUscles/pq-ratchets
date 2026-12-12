@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Four-column theta on single-copy Keccak-f[1600] rows at 27,659 gas",
+  "claim": "The pinned evm-staged-keccak-v1 checker proves the full 24-round permutation equivalent to the reference on every 800-byte clean-lane input and measures 27,659 exact worst-case Prague frame gas, witnessed on revm. This saves 583 gas against the 28,242-gas PR #127 and 13,289 gas against the 40,948-gas pinned ZKNox reference. It clears the 410-gas step by 173. ETHFALCON and the Fireblocks ML-DSA verifier call this permutation from their SHAKE helpers, so the frame saving applies to each such permutation call.",
+  "novelty": "PR #127 pairs column parities in the triple- and double-copy states. It still loads columns 1 through 4 individually in the single-copy state. In the seven interior rounds that consume that state, this generator reads all four columns with five MLOADs and four XORs. The preceding chi emits columns 1, 2, 3, 4 in order, at eight-byte spacing, with ten DUPs per row and no SWAP. The parity word and C0 form a nine-lane ring in scratch memory. Two unaligned MLOADs select [C0,C1,C2,C3] and [C2,C3,C4,C0]. Masks around a word shift and the extracted lane high bits implement four independent rotate-left-by-one operations. A single XOR forms D1 through D4, and five word XORs apply them to all twenty lanes before rho. The 24-byte zero prefix of each row makes its first corrected lane a clean load. The other three use a low-64-bit mask. Column 0 is corrected separately. Across the seven interior single-copy rounds, the emitted instructions save 70 gas four times and 85 gas three times. Memory expansion falls from 222 to 174 gas, accounting for the remaining 48. The 22:34 UTC snapshot contains no open PR for this target. Open PRs #19, #27 and #125 concern the separate three-round SHAKE slice.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/127",
+      "relationship": "Direct generator ancestor. Supplies the paired theta, complement pattern, three-round representation cycle and cross-round carry schedule."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/pythonref/gen_keccak_helper.py",
+      "relationship": "Upstream MIT generator of the pinned ZKNox helper, replicated-lane representation and 800-byte f1600 calling convention."
+    }
+  ],
+  "research_direction": "Four-column packed theta for the single-copy phase of the EVM Keccak-f[1600] permutation",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/127",
+        "title": "Keccak-f[1600] in 28,242 gas: packed output rows let theta read two column parities per MLOAD",
+        "authors": [
+          "David Riudor (riudor)"
+        ],
+        "relationship": "Direct source of the generator. This extension changes the single-copy memory layout, its producing chi schedule, its consuming theta and the cut invariants.",
+        "priority_evidence": "Credited and merged on the research branch on 2026-12-08 before the 22:34 UTC open-PR snapshot. Board record pr-127-3266f1c42b3e-b8f8475bb063."
+      }
+    ],
+    "discovery_basis": "I searched the local research branch for Keccak-f[1600] submissions, inspected the credited #127 generator and its documented predecessors, read the pinned target and reviewed the 35 open PRs in the supplied 2026-12-08 22:34 UTC snapshot. I compared the scalar single-copy theta with packing four adjacent row outputs and applying a word-wide correction before rho. The search was limited to the supplied offline material."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-keccakf-202612082234.json",
+    "reproduce": "pnp check research/submissions/r-keccakf-202612082234.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/r-keccakf-202612082234.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-127-3266f1c42b3e-b8f8475bb063",
+      "importance": "Direct generator ancestor and credited 28,242-gas frontier.",
+      "use": "Retains the paired theta in double- and triple-copy rounds, the replicated rho operations, lane complements and stack-resident column 0."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The staged theorem covers the 800-byte clean-lane STATICCALL interface and its 800-byte permutation result. Malformed calldata, other upstream entry points and revert payloads are outside the theorem. The frame score excludes deployment, transaction calldata, caller-side STATICCALL overhead and the remainder of either signature verifier. The runtime uses 1,792 bytes of memory. The 12,000-gas hard bound is a board constraint and optimality is open."
+}

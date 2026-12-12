@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Spread four ML-DSA-44 response coefficients in two carry-free stages at 39,487 gas",
+  "claim": "The mldsa-unpackz256-packed-evm decoder uses 39,487 worst-case Prague execution gas, saving 2,304 gas (5.51%) against the 41,791-gas credited PR #95. The minimum required improvement is 770 gas. The standalone runtime is 14,544 bytes. The decoder returns all 256 packed words and the strict norm flag.",
+  "novelty": "In the 256 output groups, replace the parallel even/odd products and their OR with a serial two-stage spread. The low 72 bits hold four 18-bit fields. The first product makes a copy displaced by 92 bits. Masking two 36-bit halves 128 bits apart positions the two pairs. The second product makes a copy displaced by 46 bits. A final mask selects the four 18-bit fields 64 bits apart. Both products have disjoint copies, including the non-selected bits, so there is no carry into any output field. This saves nine gas per group, or 2,304 per decoder call.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream unpackZPacked (MIT, ZKNOX) at the pinned commit: its lane expressions and constants (gather multipliers, range constants, map) are reused term for term; only the byte reversal, layout and schedule change."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/50b6a86229d8fea3682ade83d97b45d48365e134/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+      "relationship": "The pinned reference harness fixes the ABI unpackZ(bytes32[72]), the 257-word output and the reverts; its worst case is the 76,592-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/63",
+      "relationship": "Merged rung by acastellana at 44,079 gas, the live frontier; its 257 returned words are already term-identical to the reference. Record and source read; its four-masked-load byte reversal is re-implemented here, no code copied. This rung is 2,288 gas lower."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+      "relationship": "Credited rung by PowerVANO on another ratchet that documented the term-matching approach (keep the checked terms identical to the reference). Idea used, no code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/36",
+      "relationship": "Our earlier rung on this target (45,617 gas, constant-address word-reversed decoder), superseded by PR 63."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+      "relationship": "Direct implementation base, including word reversal, output layout, stack assembler, and shared-offset canonicalization and range checks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/121",
+      "relationship": "Open eight-lane interleaving approach claiming 40,501 gas. This submission keeps the four-lane layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/123",
+      "relationship": "Open dependency-ordered in-place output approach with a 41,001-gas hosted preflight. This submission keeps distinct input and output regions."
+    }
+  ],
+  "research_direction": "Reduce the cost of packing the ML-DSA-44 response coefficients for the EVM verifier while preserving the strict FIPS 204 norm flag.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX_dilithium_core_packed.sol, unpackZPacked",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose lane expressions and constants the candidate keeps term for term.",
+        "priority_evidence": "Pinned upstream commit f85ca80c, enrolled by the track (Epoch 2) before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/63",
+        "title": "A single-phase, stack-pinned, fully unrolled ML-DSA-44 z decoder at 44,079 worst-case EVM gas",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Live frontier on this target. Its four-masked-load 4-byte-unit reversal is re-implemented here (idea used, no code copied); what changes is that the reversed words are stored once in memory and each group is read with one MLOAD, the shared-offset rewriting and the schedule.",
+        "priority_evidence": "Merged into research on 2026-12-07 15:59 UTC, before this pull request."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+        "title": "Four-lane unpackZ decoder with reversed input and shared-offset tests",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Extends its MIT-licensed generator and unchanged ABI, byte-reversal, and output phases. Replaces the coefficient spreading stage.",
+        "priority_evidence": "Credited 41,791-gas submission to the research branch."
+      }
+    ],
+    "discovery_basis": "Reviewed the credited four-lane implementation and public alternatives in PRs #121 and #123. Derived the copy distances from two 36-bit halves of one 72-bit group and a 64-bit output pitch. Checked the resulting runtime against the pinned reference and an independent scalar model."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-two-stage-spread.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-unpackz256-two-stage-spread.json with the pinned verifier, solc 0.8.37+commit.f401782d, and Anvil Prague. The source includes a Python generator that emits the same runtime. The local checker proves success/revert and successful return bytes for every supported calldata, with worst-case gas 39,487 on revm. Additional scalar-model and reference comparisons covered 83 calls, including trailing calldata, rejected inputs and both norm flags.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "contributions": "evgk with OpenAI Codex derived and implemented the serial two-stage spread, built the independent scalar comparison, and ran the pinned proof. The generator and remaining decoder are adapted from using-system and ZKNOX under MIT. The new contribution uses the track’s standard license choice.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Standalone zero-value EVM ABI benchmark. The metric covers worst-case successful frame execution gas. Revert payloads, intrinsic transaction gas, and contract deployment are outside the target. The two-stage spread retains the 2,304-byte reversed input buffer and the existing output layout. No optimality claim."
+}

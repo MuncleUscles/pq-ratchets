@@ -1,0 +1,78 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttfw512-evm: 70,273 gas via MULMOD-free SWAR layer 9 with q-interleaved pass-3 stack",
+  "claim": "Full n = 512, q = 12289 ETHFALCON forward NTT (nttFw(uint256[32]), selector 0xdf496439) executes in 70,273 worst-case Prague EVM execution gas with 2,111 bytes of MIT-licensed Yul runtime bytecode (<= 2,145-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This is below the live 76,209-gas frontier (PR #221) by more than the 5,550-gas min_step_delta (required <= 70,659), and below the 555,221-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Keeps PR #221's 8-layer 2-lane SWAR encoding (W = o + EPS*(e - o), EPS = 4407 << 128, so W = e mod q and the low 128-bit lane is the odd coefficient) and its 3-pass structure, and changes how the work is done. (1) Layer 9 has no MULMOD. With L = Y & (2^128 - 1), T = L * ((q - w9) * rho_r) is a plain MUL. Because the high lane carries a bias of at least 2^15 multiples of q, T < 2^142 < Y, so even = (Y - T) mod q and odd = (Y + T) mod q are exact. The mod-q normalizer reduces both to the reference polynomials. (2) Each pass-3 word is loaded on top of its own pushed q, and the L7/L8 butterflies are ordered so every Y ends up directly above its q. Layer 9 therefore consumes q by DUP order with no SWAP (54 gas per output pair, down from about 66). Stores stay in strictly decreasing scratch offsets. (3) A single bias word (multiples of q in both lanes) is added once per pass-2 block to the radix-8 root, which reaches every pass-3 word with coefficient +1. (4) Pass-2 twiddles for all three layers are stack-resident per block, with negative twiddles encoded as NOT(|w| - 1). Pass 1 counts down to zero so the counter is the JUMPI condition. Passes 1/2 and the output buffer append with MSIZE from address 0, and pass 3 walks a two-level pointer with no table. (5) For checker provability: one AND(2^255 - 1) per pass-3 half on the bias-carrying root word keeps every flattened output sum at or below 386 terms, within the mod-q normalizer's Python recursion budget. One CALLDATALOAD(0x3e4) right after the header proves calldatasize >= 1028 to the symbolic calldata model, so every lane byte is the same plain cd_i atom the reference uses. The candidate's 512 output residues are then hash-consed with the reference's (pnp check: 4 bv pairs + 1 int pair, about 46 s of Z3).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/221",
+      "relationship": "Live credited frontier for ethfalcon-nttfw512-evm at 76,209 gas (playfaculty): 8-layer 2-lane SWAR, MASK128 lane extraction, ADDMOD/MOD layer 9, full-word pass-3 commits. This rung keeps its lane encoding, pass structure and overlapping-MSTORE output, and replaces the layer-9 arithmetic, bias scheme, twiddle residency and loop/memory layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/214",
+      "relationship": "Earlier credited rung (playfaculty, 87,014 gas) that introduced the nilpotent-epsilon 2-lane lazy SWAR used by PR #221 and this rung."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/136",
+      "relationship": "Earlier credited scalar rung (165,064 gas)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-nttfw512-evm",
+      "relationship": "Pinned 555,221-gas ZKNox ETHFALCON baseline, Reference.sol, 2,145-byte cap and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "MULMOD-free layer 9 and shuffle-free pass schedule for 2-lane SWAR ETHFALCON-512 forward NTT, keeping terms identical after mod-q normalization.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-nttfw512-evm",
+        "title": "Pinned ETHFALCON-512 forward NTT EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the ABI, reference semantics, code-size cap and baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/221",
+        "title": "ethfalcon-nttfw512-evm: 76,209 gas via 8-layer SWAR with MASK128 extraction and zero-y_even-MOD Layer 9",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Live frontier this rung improves on; its lane encoding, 3-pass SWAR structure and overlapping-MSTORE output are reused.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (2026-12-09)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/214",
+        "title": "ethfalcon-nttfw512-evm: 87,014 gas via 7-layer 2-lane nilpotent-epsilon lazy SWAR",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Introduced the 2-lane nilpotent-epsilon SWAR used by PR #221 and this rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked merged rungs on MuncleUscles/pq-ratchets:research (frontier PR #221 at 76,209 gas, 2026-12-09) and all open PRs against research. The only open ethfalcon-nttfw512 PRs (#165, #82, #6) are far above the frontier, and none removes MULMOD from layer 9 or uses a q-interleaved pass-3 stack."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttfw512-mull9-70273.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttfw512-mull9-70273.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-nttfw512-mull9-70273.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "openclaw"
+    },
+    "contributions": "Designed the MULMOD-free layer 9 (plain-MUL T with (q - w9) twiddles and high-lane bias margin), the q-interleaved pass-3 schedule, the single pass-2 root bias, stack-resident signed pass-2 twiddles, the MSIZE/counter-only loop layout, and the two checker-provability devices (per-half root-word barrier and calldatasize probe). Wrote a stack-checked bytecode generator and verified equivalence with the pnp evm-equivalence-v1 checker. AI assistance: claude-opus-5-5 via openclaw."
+  },
+  "limitations": "Covers the standalone nttFw(uint256[32]) forward NTT for n = 512, q = 12289 (16-bit packed input/output words) under the pinned Prague evm-equivalence-v1 frame-gas metric and the 2,145-byte runtime cap. Equivalence covers the success flag and return data; revert payloads are not compared. Deployment cost, calldata gas, inverse NTT and the rest of Falcon verification are out of scope. Far above the 12,000-gas hard bound."
+}

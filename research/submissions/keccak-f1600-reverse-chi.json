@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] with alternating row layouts and interleaved rho scatter",
+  "claim": "The candidate computes all 24 Keccak-f[1600] rounds for the clean 800-byte ABI. The measured execution cost is 22,437 gas on Prague.",
+  "novelty": "Alternating the order of the four physical rows in each packed word changes which rho rotations can share a multiplication. The generator interleaves stores from independent products and chooses byte offsets that preserve earlier lanes. It also groups the first-round inputs by column, shares the fifth-row chi inputs, and folds column parities through overlapping four-lane memory words.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/241",
+      "relationship": "The generator starts from the 22,861-gas implementation, including its diagonal packing, shared rho products, and rotated round constants."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+      "relationship": "The audit identified the repeated fifth-row loads. This candidate implements load sharing and uses the resulting cyclic word in a separate column-parity calculation."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+      "relationship": "The enrolled baseline defines the clean 800-byte permutation and costs 40,948 gas."
+    }
+  ],
+  "research_direction": "Reduce execution gas for the enrolled full 24-round Keccak permutation.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/241",
+        "title": "Four-lane Keccak permutation",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "The generator starts from the 22,861-gas implementation, including its diagonal packing, shared rho products, and rotated round constants.",
+        "priority_evidence": "Public upstream commit or research pull request linked above."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+        "title": "Audit of the 22,861-gas record",
+        "authors": [
+          "weixbao666"
+        ],
+        "relationship": "The audit identified the repeated fifth-row loads. This candidate implements load sharing and uses the resulting cyclic word in a separate column-parity calculation.",
+        "priority_evidence": "Public upstream commit or research pull request linked above."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+        "title": "ETHFALCON Keccak-f[1600] helper",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "The enrolled baseline defines the clean 800-byte permutation and costs 40,948 gas.",
+        "priority_evidence": "Public upstream commit or research pull request linked above."
+      }
+    ],
+    "discovery_basis": "Compared the live ledger with open research PRs, independently generated candidate stack schedules, checked candidate outputs against the credited implementation, and ran the pinned staged checker and revm."
+  },
+  "limitations": "The scope is the clean 800-byte helper ABI on Prague. The live record is 22,861 gas and the minimum accepted step is 410 gas. The result is a measured implementation. The search does not establish optimality.",
+  "dependencies": [],
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "keccak-f1600-24r-evm",
+    "artifact_path": "research/artifacts/keccak-f1600-reverse-chi.json",
+    "reproduce": "Run pnp check research/submissions/keccak-f1600-reverse-chi.json with the pinned verifier, Python, Z3, python-sat and anvil."
+  },
+  "attribution": {
+    "wallet": "0x8562799a4d8AC66F732fd47aF5c20018FF509f8F",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Edgars and Codex adapted the credited generator, derived and tested two row orders, searched legal product-store schedules and layouts, and integrated the two rounds with the clean input and output ABI."
+  }
+}

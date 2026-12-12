@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT in two radix-16 passes at 71,662 gas",
+  "claim": "The pinned local evm-equivalence-v1 checker measured 71,662 exact worst-case successful Prague exec_gas for nttFw(uint256[32]) and replayed the same 71,662 gas on revm. It proved equivalence to the 265,723-gas ZKNox reference at zero call value, including rejection of noncanonical input lanes and equality of all 1,024 return bytes on success. Each forward transform saves 194,061 gas against the reference and 2,862 against the 74,524-gas credited PR #124. The margin over the required 2,650-gas improvement is 212. The pinned solc rebuild produced 2,322 runtime bytes under the 2,353-byte cap.",
+  "novelty": "PR #124 divides the eight layers into 3+2+3 and writes two 256-word intermediates. This kernel divides them into 4+4 and writes one. The first pass invokes a shared eight-point gather on two interleaved calldata columns, keeps all sixteen results on the operand stack, and consumes the eight matching pairs in an order chosen to reduce SWAPs. The resulting physical order determines the second-pass column addresses. A backwards search schedules the full second radix-16 block, which emits two packed result words directly. Seven terminal roots per column share a 21-byte literal backed by low memory, and the remaining roots arrive in stack order. Both passes preserve the upstream modular butterfly expressions. The supplied open-PR snapshot has no claim for this ratchet.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/124",
+      "relationship": "Direct live predecessor. Its 3+2+3 transform supplies the ABI guard, arithmetic conventions, radix-8 register-scheduling precedent and twiddle-frame baseline."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Pinned upstream source for nttFw, its forward roots and the modular butterfly. The associated upstream utilities define the compact polynomial layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/71",
+      "relationship": "Earlier register-resident radix-4/8/8 forward transform."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+      "relationship": "Established slot-and-top butterfly scheduling and MSIZE-appended passes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/96",
+      "relationship": "Introduced pre-pushing a copy of q before the upper butterfly operand."
+    }
+  ],
+  "research_direction": "Register scheduling for two radix-16 passes of the compact Dilithium forward transform",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/124",
+        "title": "ETHDILITHIUM forward NTT (n = 256) at 74,524 gas: 3+2+3 Cooley-Tukey decomposition, stack-preloaded Pass B/C twiddles, and zero-SWAP pre-pushed-q butterflies",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Direct predecessor for the lane guard, term-identical forward butterfly and use of stack-resident twiddles. This implementation changes the transform decomposition, register schedule and intermediate layout.",
+        "priority_evidence": "Credited ledger entry pr-124-3928b3925869-eded111bcc39 predates this run."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttFw",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Upstream modular transform and bit-reversed twiddle constants.",
+        "priority_evidence": "The enrolled target pins commit f9f4fe1d84e68304b425e054c273c276fe44ba11."
+      }
+    ],
+    "discovery_basis": "Searched the supplied research checkout and read the complete source artifacts and records for credited forward-transform PRs #71, #79, #96 and #124. Compared the pinned ZKNox reference, relevant sibling NTT records and the open-PR snapshot fetched on 8 December 2026 at 19:29 UTC. The prior-art search was limited to the offline materials."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-dilfw-202612081929.json",
+    "reproduce": "Run pnp check research/submissions/r-dilfw-202612081929.json to rebuild the single-file Yul runtime with solc 0.8.37+commit.f401782d for Prague, optimizer disabled, and run evm-equivalence-v1 with Z3 and revm. Use pnp export-source research/artifacts/r-dilfw-202612081929.json to extract the annotated source.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The equivalence theorem compares success versus revert and exact return data on successful zero-value calls. Revert payloads and failure-path gas are outside the comparison. The gas score covers the successful Prague execution frame and excludes deployment, transaction intrinsic gas, calldata charges, caller overhead and the remainder of signature verification. The measured result is 65,662 gas above the enrolled hard bound."
+}

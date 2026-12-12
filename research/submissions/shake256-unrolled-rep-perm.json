@@ -1,0 +1,102 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Unrolled 3-round replicated-rotation Keccak-f[1600] slice at 4,670 gas via zero-MUL bitwise replication, dual-edge R0 loads, and direct in-place return packing",
+  "claim": "For shake256-keccak-perm-evm (permute(uint256[7],uint256): 3-round FIPS-202 Keccak-f[1600] slice), the candidate uses 4,670 exact Prague execution gas on every valid call within 2,040 bytes of runtime bytecode (8 bytes below the 2,048-byte cap). That cuts 819 gas (14.92%) below the 5,489-gas live frontier (PR #42; required step 720, threshold <= 4,769) and 66,750 gas (93.46%) below the 71,420-gas pinned Reference.sol baseline. Rebuilt byte for byte by the embedded MIT-licensed stdlib Python generator, the runtime has a single straight-line successful execution path with peak memory of 864 bytes (82 memory gas) and preserves all 7 return words syntactically identically under symbolic_evm bit-canonicalization (local evm_miter proof: 36.86s, pairs={'bv': 7, 'int': 0, 'skipped': 7, 'refined': 0}).",
+  "novelty": "Replaces the looped packed-row architecture of PR #42 (5,489 gas) with a fully unrolled 3-round replicated-rotation architecture tailored to the 2,048-byte codesize cap and fast SMT equivalence: (1) Zero-MUL pure-bitwise 4->3->2->1 copy cascade with plain chi (no lane complementing) and post-guard CALLDATALOADs so symbolic_evm proves cds >= 260 and bit-canonicalizes all 7 output words to exact syntactic equality with Reference.sol (~37s total proof). (2) Single-JUMPI entry guard using a 22-bit RO_MASK = 0x249249 bitmask check ((RO_MASK >> ro) & 1) == 0 replacing both ro > 21 and ro % 3 != 0 (-8 gas). (3) Packed [0, RC0, RC2, RC1] round-constant layout at RC_MEM = 328 deriving the two largest scatter masks via L4_ONES >> (64 - pos) while reusing L4_ONES in Round 0 theta; R0 reads clean [0,0,0,RC0] at 312, R1 reads [RC1, 0, ...] at 352 and replicates in one DUP1; SHR 64; OR (-12 gas), and R2 reads top-aligned RC2 at 344. (4) Zero-V-word Round 0 theta computing C4 from unaligned CALLDATALOADs (36, 60, 84, 108, 196) and writing R0'..R4' at 24+56*y so both x=3 (addr-24 -> [0,0,0,L3]) and x=0 (addr+24 -> [L0,0,0,0]) require zero AND M64 masking (-30 gas). (5) Paired double-copy theta in Round 1 (stride-96 PB at 368..855) and a 75-gas SHL-129 paired theta in Round 2 (stride-64 QB at 0..335) with direct in-place OUT_B (368..591) writes and deferred stack-resident word-boundary lanes eliminating the 6-word return compaction loop.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the permute(uint256[7],uint256) ABI, RC7 encoding, and 71,420-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/42",
+      "relationship": "Live credited frontier on shake256-keccak-perm-evm (hrishikeshio, 5,489 gas, 1,854 B, ledger id pr-42-dd613a4be5be-781e32c026f2): introduced 3-lane SWAR RC7 scatter and top-aligned 5th-column packed-row loop; improved here by 819 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/153",
+      "relationship": "Credited frontier on keccak-f1600-24r-evm (M1kuW1ll, 27,236 gas, ledger id pr-153-1da4ee713d8c-0a6d7bd54f0b): paired double-copy column-correction theta and overlapping multi-copy lane packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/127",
+      "relationship": "Earlier credited rung on keccak-f1600-24r-evm (riudor, 28,242 gas, ledger id pr-127-3266f1c42b3e-b8f8475bb063): packed multi-copy rows with two column parities per MLOAD."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/65",
+      "relationship": "Earlier credited rung on keccak-f1600-24r-evm (instasamer, 30,400 gas, ledger id pr-65-8f55c5a45f3a-46488cb72b65): top-aligned replicated-rotation lane representation for Keccak-f[1600]."
+    }
+  ],
+  "research_direction": "Unrolled 3-round replicated-rotation Keccak-f[1600] with bitwise replication, dual-edge R0 loads, L4_ONES>>k RC scatter, and direct in-place return packing",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Audited the shake256-keccak-perm-evm frontier (PR #42 at 5,489 gas) and adapted unrolled replicated-rotation Keccak-f[1600] techniques to the 2,048-byte cap and single-query SMT verifier.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+        "title": "Reference 3-round Keccak-f[1600] EVM specification",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Pinned equivalence target and 71,420-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/42",
+        "title": "shake256-keccak-perm-evm: 3-lane SWAR RC scatter + top-aligned column at 5,489 gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Live frontier on shake256-keccak-perm-evm (5,489 gas), improved here by 819 gas via full 3-round unrolling and replicated-rotation architecture.",
+        "priority_evidence": "Credited and merged into pq-ratchets research (pr-42-dd613a4be5be-781e32c026f2)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/153",
+        "title": "Verify full Keccak-f[1600] in 27,236 gas with paired column corrections",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Paired double-copy theta and multi-copy buffer layout from 24-round Keccak-f[1600], adapted to a zero-MUL 3-round packed ABI with direct in-place output writes.",
+        "priority_evidence": "Credited and merged into pq-ratchets research (pr-153-1da4ee713d8c-0a6d7bd54f0b)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/127",
+        "title": "keccak-f1600-24r-evm: Keccak-f[1600] in 28,242 gas with packed rows and two column parities per MLOAD",
+        "authors": [
+          "riudor"
+        ],
+        "relationship": "Paired column parity MLOAD packing adapted into Round 1 and Round 2 theta.",
+        "priority_evidence": "Credited and merged into pq-ratchets research (pr-127-3266f1c42b3e-b8f8475bb063)."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/shake256-unrolled-rep-perm.json",
+    "reproduce": "Running python3 on the embedded artifact.source emits the exact 2,040-byte runtime bytecode. Verified locally via pnp check and evm_miter.prove_equivalent (~37s, 7/7 syntactic chunk equality); hosted pnp preflight runs isolated evm-equivalence-v1 (Z3 + revm).",
+    "ratchet": "shake256-keccak-perm-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-42-dd613a4be5be-781e32c026f2",
+      "use": "Live credited frontier on shake256-keccak-perm-evm (5,489 gas); its exact Reference.sol 3-lane SWAR RC7 scatter is extended with L4_ONES>>k mask sharing and packed [0, RC0, RC2, RC1] memory layout.",
+      "importance": "Direct baseline frontier on shake256-keccak-perm-evm extended by 819 gas."
+    },
+    {
+      "id": "pr-153-1da4ee713d8c-0a6d7bd54f0b",
+      "use": "Paired double-copy column-correction theta and multi-copy lane layout adapted to the 3-round packed-state ABI with zero-MUL bitwise replication and plain chi.",
+      "importance": "Core paired multi-copy theta design adapted to the 2,048-byte 3-round slice."
+    },
+    {
+      "id": "pr-127-3266f1c42b3e-b8f8475bb063",
+      "use": "Origin of packed double-copy rows reading two column parities per MLOAD.",
+      "importance": "Core packed two-parity-per-MLOAD memory layout adapted into Rounds 1 and 2."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the standalone Python EVM bytecode generator for shake256-keccak-perm-evm (RO_MASK 0x249249 guard, post-guard CALLDATALOADs for 7/7 symbolic bit-canonicalization, L4_ONES>>k shared RC scatter into [0,RC0,RC2,RC1], zero-V-word Round 0 theta with dual-edge maskless x=0/x=3 loads, pure-bitwise 4->3->2->1 copy cascade, 75-gas SHL-129 Round 2 theta, and direct in-place OUT_B emission with deferred boundary lanes), verified locally via evm_miter with AI coding assistance."
+  },
+  "limitations": "Measures Prague execution-frame gas of standalone zero-value calls to permute(uint256[7],uint256) within the 2,048-byte runtime codesize cap, excluding intrinsic transaction/calldata gas and deployment cost. Reverting calls return empty bytes rather than Solidity panic payloads; evm-equivalence-v1 proves identical success/revert behavior and identical 224-byte return payload on all valid calldata. Worst-case gas is 4,670 (above the 2,000-gas hard bound with no optimality claim), with 864 bytes peak memory. Local verification ran without revm/anvil; hosted preflight is authoritative."
+}

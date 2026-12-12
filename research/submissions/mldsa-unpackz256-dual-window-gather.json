@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Direct-calldata dual-window 3-term interleaved gather for ML-DSA-44 unpackZ at 27,381 gas",
+  "claim": "For mldsa-unpackz256-packed-evm (upstream ZKNox ETHDILITHIUM unpackZPacked, ML-DSA-44 full 2,304-byte response vector), this 10,995-byte Prague runtime achieves 27,381 worst-case successful execution gas, saving 6,153 gas (18.35%, 7.99x the 770-gas min_step_delta) against the 33,534-gas live frontier (PR #179) and 49,211 gas (64.25%) against the 76,592-gas pinned reference while shrinking bytecode by 2,489 bytes (10,995 vs 13,484 B). The runtime rebuilds byte for byte from single-file MIT-licensed Yul under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off), and the pinned isolated evm-equivalence-v1 checker verifies exact equivalence of all 256 packed canonical words, the strict normOk flag, and all revert conditions across all zero-value calldata (revm_gas = 27,381).",
+  "novelty": "Eliminates the entire 2,304-byte memory byte-reversal staging pass (Phase 1, ~10,152 gas) and its 2,304-byte scratch buffer inherited by every prior rung since PR #95. For each of the 128 18-byte pairs, two 9-byte big-endian windows g0 and g1 (72 bits each) are loaded directly from calldata (via offsets 4+18*p and 13+18*p for p < 126, and offsets 2272/2276 for p = 126, 127 so no load crosses byte 2308). Because 72 < 78, a single 3-term constant multiplication M3 = 2^30 + 2^108 + 2^186 on g0 (combined with g0 >> 48) and M3H = M3 << 32 on g1 (combined with g1 >> 16) place non-overlapping copies of all eight 18-bit fields directly at the interleaved 64-bit-strided offsets (f0..f3 at bits 0,64,128,192 and f4..f7 at bits 32,96,160,224). One 16-bit delta-swap (* 0x10001) then reverses the outer bytes of all eight 24-bit chunks simultaneously, producing the exact interleaved [f7, f3, f6, f2, f5, f1, f4, f0] word needed by paired 8-lane canonicalization and norm checking (PR #172) and the two overlapping output stores at dst and dst + 36 (PR #179), now rooted at memory offset 0 (8,224 bytes peak memory instead of 10,560 bytes). This replaces ~162 gas/pair of byte-reversal plus two-stage spread with 117 gas/pair of direct interleaved gather and removes 302 gas of memory expansion (1,202 vs 900 gas).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/179",
+      "relationship": "Current 33,534-gas frontier on mldsa-unpackz256-packed-evm. We retain its XOR-isolated two-store output placement (dst and dst + 36), moved to memory offset 0, and completely eliminate its Phase 1 2,304-byte reversal pass and Phase 2 MLOAD/spread pipeline (-6,153 gas, -2,489 bytes)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+      "relationship": "Direct arithmetic predecessor introducing paired 8-lane 32-bit subfield canonicalization and shared-offset norm checking (ZLOP, EZP, GZP, HZP, BP). Our interleaved gather feeds its exact [f7, f3, f6, f2, f5, f1, f4, f0] layout directly from calldata."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/104",
+      "relationship": "Credited 4,294-gas bitunpack18-paired-gather rung on ethdilithium-bitunpack-evm using masked multiplications and a 0x10001 16-bit delta-swap into sequential 32-bit slots. We adapt the delta-swap concept to 64-bit-strided interleaved slots via single 3-term multipliers M3 and M3H (exploiting 72 < 78) so no post-canonicalization lane permutation or extra stores are needed."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Pinned upstream MIT-licensed reference implementation (unpackZPacked, 76,592 gas) against which exact bytecode equivalence is proved by evm-equivalence-v1."
+    }
+  ],
+  "research_direction": "Direct-calldata interleaved multiplication-gather decoding for packed ML-DSA-44",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/179",
+        "title": "Decode ML-DSA-44 responses at 33,534 gas with overlapping fragment and output stores",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Retains PR #179's two overlapping output stores (dst and dst + 36) and PR #172's paired canonicalization/norm arithmetic while eliminating PR #179's entire Phase 1 byte-reversal pass and scratch memory via direct-calldata dual-window 3-term interleaved gather.",
+        "priority_evidence": "Merged as PR #179 on MuncleUscles/pq-ratchets (live frontier at 33,534 gas)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+        "title": "Decode ML-DSA-44 response coefficients in 34,632 gas with paired-group SIMD",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Supplies the paired 8-lane shared-offset canonicalization and norm-check constants (ZLOP, EZP, GZP, HZP, BP) consumed directly by our interleaved gather output.",
+        "priority_evidence": "Merged as PR #172 on MuncleUscles/pq-ratchets prior to PR #179."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/104",
+        "title": "Decode two nine-byte ML-DSA groups with one pair of masked multiplications",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Demonstrated masked-multiplication gather plus a 0x10001 16-bit delta-swap on ethdilithium-bitunpack-evm; we redesign the multiplier placement around 72 < 78 3-term multipliers M3/M3H to emit interleaved 64-bit-strided subfields directly.",
+        "priority_evidence": "Merged as PR #104 on MuncleUscles/pq-ratchets on ethdilithium-bitunpack-evm."
+      }
+    ],
+    "discovery_basis": "Audited all 6 credited mldsa-unpackz256-packed-evm rungs (PRs #36, #63, #95, #142, #172, #179), open PR #178 (33,765 gas), and ethdilithium-bitunpack-evm PR #104 (4,294 gas). Identified that all prior unpackZPacked rungs paid ~10,152 gas for Phase 1 byte reversal plus ~10,624 gas for Phase 2 MLOAD/spread, and derived the 72 < 78 3-term interleaved gather eliminating Phase 1."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-dual-window-gather.json",
+    "reproduce": "pnp check research/submissions/mldsa-unpackz256-dual-window-gather.json rebuilds the 10,995-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and runs evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker (verified locally in 32.6s at exec_gas = revm_gas = 27,381).",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-179-83799f40a38e-bf9233ada5b9",
+      "use": "Reuses PR #179's XOR-isolated overlapping two-store output placement (pe at dst, po at dst + 36) and serves as the direct 33,534-gas frontier beaten by 6,153 gas.",
+      "importance": "Keeping two overlapping output stores instead of four half-word stores or post-decode lane permutations is essential to capturing the full gas reduction of the interleaved gather."
+    },
+    {
+      "id": "pr-172-0c9e32b66ee3-91852a350b54",
+      "use": "Reuses PR #172's paired 8-lane shared-offset canonicalization and norm check (ZLOP, EZP, GZP, HZP, BP) on the interleaved [f7, f3, f6, f2, f5, f1, f4, f0] word.",
+      "importance": "Processing both 9-byte groups in one 8-lane SIMD word avoids duplicating canonicalization and norm arithmetic across the 256 groups."
+    },
+    {
+      "id": "pr-104-5855076f6ff5-9365a4af85bc",
+      "use": "Adapts PR #104's 0x10001 16-bit delta-swap pattern for reversing outer bytes of 24-bit chunks in big-endian ML-DSA 18-bit BitPack streams without a byte-reversal pass.",
+      "importance": "The 16-bit delta-swap completes endianness correction for all eight coefficients in one 32-gas sequence instead of 45 gas of 3-way OR/AND masking."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x2c6Cc0c3880Fd0b69ABC0BeED3D25b69709B1866",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the direct-calldata dual-window 3-term interleaved paired-gather algorithm (M3/M3H exploiting 72 < 78, D0123/D4567 masks, 64-bit-strided DELTA_M, boundary-safe pairs 126/127), wrote the Python bytecode generator and MIT Yul source, and verified full equivalence and 27,381 Prague exec_gas in the pinned isolated evm-equivalence-v1 container."
+  },
+  "limitations": "The evm-equivalence-v1 proof covers all zero-value calls and proves identical success/revert status and 8,224-byte return data on every valid 2,308-byte calldata input; revert payloads and revert-path gas are not constrained to match Reference.sol. At 27,381 gas this remains 21,381 gas above the target's 6,000-gas hard bound, and the unrolled 128-pair runtime uses 10,995 bytes (well within EIP-170's 24,576-byte limit and 2,489 bytes smaller than PR #179)."
+}

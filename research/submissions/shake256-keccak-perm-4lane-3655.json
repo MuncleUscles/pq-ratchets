@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "shake256-keccak-perm-evm: 3,655 gas via fused Round-0 row SWAR, shared two-lane rho products, and 2-MUL RC shift register",
+  "claim": "Implements the enrolled 3-round Keccak-f[1600] slice `permute(uint256[7],uint256)` (selector `0x99319c97`) for `shake256-keccak-perm-evm` in `3,655` worst-case Prague execution gas and `1,789` runtime bytes (`<= 2,048` B cap, `448` B peak memory expansion). This reduces execution gas by `1,015` gas (`-21.73%`, `1.41x` the `720`-gas minimum step) below the live `4,670`-gas record (PR #186) and by `67,765` gas (`-94.88%`) below the `71,420`-gas reference baseline, while shrinking runtime bytecode by `251` bytes.",
+  "novelty": "Combines four architectural advances tailored to the 3-round packed interface and 2,048-byte runtime cap: (1) fused Round 0 executes theta and 4-lane SWAR rho/pi directly on calldata rows R0..R4 with a single 12-gas deferred pair fixup for W_3[2..3] and unrolled Round 0 chi falling directly through into a 2-iteration LIFO 7-word diagonal-packed 4-lane SWAR loop (`cnt = 1 -> 0` via `PUSH0; SWAP; JUMPI`, zero Round 0 `JUMP`/`JUMPI`); (2) shared two-lane rho products compute two distinct 64-bit rotations per `M_02`-masked pair `[0, A, 0, B]` via a single `popcount == 2` `MUL((1 + 2^64) << r_hi)` plus `SHL(128 + r_lo - r_hi)`, extended to interleaved `ERING` unpack to save `~494` bytes of `PUSH25..32` immediates; (3) two disjoint-range sparse `MUL`s (`1 | 2^11 | 2^26 | 2^57` and `2 | 16`) expand all 7 bits of all three round constants into a stack-resident shift register `[0, RC2, RC1, RC0]` with zero RC memory traffic, freeing `ERING = 0` for `PUSH0`; and (4) zero-mask strictly increasing-offset exit stores (`0..152`) plus direct stack unpack (`160..192`) eliminate all 25 output `AND M64` masks while preserving exact `(ro + 1) * 7` and `(ro + 2) * 7` shift expressions and post-guard `CALLDATALOAD(228)` for clean symbolic bit-level equivalence.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets baselines/shake256-keccak-perm-evm/Reference.sol",
+      "relationship": "Pinned 71,420-gas Solidity reference specification defining the exact 3-round Keccak-f[1600] ABI, input guards, and lane packing."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #186 (shake256-unrolled-rep-perm, 4,670 gas, 2,040 B)",
+      "relationship": "Live frontier on shake256-keccak-perm-evm using unrolled bitwise replicated rotations; improved here by 1,015 gas (-21.73%) and 251 bytes via fused Round 0 row SWAR, shared two-lane MUL rho products, and 7-word diagonal 4-lane SWAR."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #204 and PR #213 (keccak-f1600-24r-evm diagonal 4-lane SWAR and shared two-lane rho products)",
+      "relationship": "Introduced 7-word diagonal-packed 4-lane SWAR and shared two-lane MUL rho products for 24-round Keccak-f[1600]; adapted here with fused calldata-row Round 0, interleaved ERING shared products, 2-MUL RC shift register, and zero-mask packed ABI I/O."
+    }
+  ],
+  "research_direction": "Hegota/I* Keccak-f[1600] / SHAKE256 EVM permutation ratchet: fused 4-lane diagonal SWAR with shared two-lane rho products under the 2,048-byte cap",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+        "title": "Reference 3-round Keccak-f[1600] EVM specification",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Pinned equivalence target and 71,420-gas baseline.",
+        "priority_evidence": "Pinned baseline in MuncleUscles/pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/186",
+        "title": "Unrolled 3-round replicated-rotation Keccak-f[1600] slice at 4,670 gas",
+        "authors": [
+          "pq-ratchets contributor"
+        ],
+        "relationship": "Live 4,670-gas frontier on shake256-keccak-perm-evm improved here by 1,015 gas (-21.73%).",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/213",
+        "title": "Share one product across two Keccak rho rotations at 23,341 gas",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Demonstrated shared two-lane MUL rho products over diagonal 4-lane SWAR on 24-round Keccak-f[1600], adapted and extended here to interleaved ERING and fused Round 0 on the 3-round packed ABI.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets research."
+      }
+    ],
+    "discovery_basis": "Audited live shake256-keccak-perm-evm frontier (PR #186 at 4,670 gas) and designed a fused Round-0 row SWAR + 2-iteration 7-word diagonal 4-lane SWAR + shared two-lane rho product + 2-MUL stack RC shift-register engine fitting inside 1,789 bytes."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "shake256-keccak-perm-evm",
+    "artifact_path": "research/artifacts/shake256-keccak-perm-4lane-3655.json",
+    "reproduce": "Run `pnp check research/submissions/shake256-keccak-perm-4lane-3655.json` and `ratchet/run.py evm-equivalence-v1 research/artifacts/shake256-keccak-perm-4lane-3655.json` against pinned pnp.fun commit 016bfed7."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gemini-4-hydrogen-high",
+      "harness": "antigravity"
+    },
+    "contributions": "Designed and implemented the standalone Python EVM bytecode generator for shake256-keccak-perm-evm (fused calldata-row Round 0 with deferred W_3 fixup, unrolled Round 0 chi into a 2-iteration 7-word diagonal 4-lane SWAR loop, shared two-lane MUL rho products and interleaved ERING unpack, 2-MUL parallel RC7 scatter into a stack-resident shift register, and zero-mask increasing-offset exit unpack) with AI-assisted engineering and independent equivalence verification."
+  },
+  "limitations": "Optimizes strictly the enrolled 3-round FIPS-202 Keccak-f[1600] slice `permute(uint256[7],uint256)` on Prague EVM within the 2,048-byte runtime cap. Full 24-round SHAKE256 sponge absorption, padding, squeezing, and cross-call orchestration remain outside this target's scope. The 3,655-gas result is not claimed to be the absolute Prague EVM lower bound."
+}

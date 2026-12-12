@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON fused core (n = 512) at 497,808 gas: stack-resident radix-8 NTTs with the pointwise product and the s1 norm term fused in",
+  "claim": "The ethfalcon-core-evm kernel (upstream ZKNox ETHFALCON falcon_core: s1 = INTT(NTT(s2) * ntth), then the centered L2 norm of (hashed - s1, s2) against 34,034,726 with the s2 and ntth range rules, n = 512, q = 12289, full size) uses at most 497,808 execution gas on successful Prague EVM calls, 808,182 gas (61.88%) below the 1,305,990 of the pinned reference. The runtime is 3,865 bytes, within the 4,045-byte max_codesize. It is rebuilt byte for byte from the artifact's single-file Yul source (SPDX-License-Identifier: MIT with the ZKNOX notice; a Yul object whose verbatim block holds the hand-scheduled code, preceded by its full instruction listing) by solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled). The pinned evm-equivalence-v1 checker at b27b6f5b, run locally, proves that for all calldata shorter than 2^32 bytes at zero call value both runtimes return the same success flag and, on success, the same 32 bytes, and reproduces the maximum on a concrete revm witness. Every returned word of a successful path is the reference's own term after the checker's simplification (no integer lifting, no solver on the norm); the local check takes about 100 seconds and 0.66 GB. The candidate reverts exactly when the calldata is short, the selector differs, value is sent or a ch lane is >= q, returns false at once when an ntth lane is >= q, and otherwise has one straight path, so 497,808 is the gas of every accepting or norm-rejecting call.",
+  "novelty": "Target enrolled 2026-12-08 23:26 UTC. A concurrent pull request on it (PR 148, 1,168,904 gas, titled cross-stage expand elimination) was not read beyond its title; this rung also clears the 1,155,904-gas bar that PR would set, by 658,096 gas. The reference runs upstream's stages through 512-word memory arrays (expand s2, NTTFW, expand ntth, VECMULMOD, NTTINV, expand ch, normalize). Here every arithmetic expression is upstream's, term for term (forward and inverse butterflies, mulmod(a, ntth, q), mulmod(a, nm1modq, q), addmod(hashed, sub(q, s1), q), upstream's cond-select centering, squared sum and s2 range flag); only the schedule changes, and the stages are fused. (1) One layout (coefficient i in slot i ^ 15) serves the whole pipeline: no expand, compact or second array; s2 lanes enter the first forward pass straight from calldata. (2) Pass FC keeps a block of eight coefficients on the stack through the last three forward stages, the pointwise product with the ntth lanes (read from calldata at offsets linear in the block) and the first three inverse stages; the inverse twiddles overwrite the dead forward ones in place, so the block is loaded and stored once for six stages and the product. (3) Pass IC runs the last three inverse stages, the n^-1 scaling and the s1 norm term on the stack; in the i ^ 15 layout the ch lane of slot s is at calldata 2052 + 2s, so hashed is never expanded. (4) The s2 norm and its flag run in one calldata pass. (5) ch and ntth are range-tested in one loop; ch failures revert first, ntth failures return false before any transform, like upstream. The butterflies, the exact scheduling DP, the twiddles derived from one 2-byte entry per block and the i ^ 15 layout are our own credited designs from PRs 84 and 87, driven here by one generator. Measured split: FC 140,741; IC 112,711; FA 63,429; FB 61,389; IB 60,436; s2 norm 53,930; range tests and tables 5,113; dispatch and return 59.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/tree/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src",
+      "relationship": "Upstream falcon_core, falcon_normalize, falcon_checkCompactRange (ZKNOX_falcon_core.sol) and _ZKNOX_NTTFW_vectorized, _ZKNOX_NTTINV_vectorized, _ZKNOX_VECMULMOD with their psirev tables (ZKNOX_NTT_falcon.sol), MIT, at the pinned commit: every arithmetic expression and twiddle value of the candidate is upstream's; the source keeps the MIT licence and ZKNOX notice."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/Reference.sol",
+      "relationship": "Pinned reference harness: ABI core(uint256[32],uint256[32],uint256[32]), revert and return-false rules, 1,305,990-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/84",
+      "relationship": "Our credited forward NTT rung on ethfalcon-nttfw512-evm (pr-84-f2d122f6f041-6f3571e3835e): source of the forward butterfly, the scheduler, the derived twiddles and passes FA and FB, reused here by their author."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/87",
+      "relationship": "Our credited inverse NTT rung on ethfalcon-nttinv512-evm (pr-87-aa14ce67c21a-a237bfc5de49): source of the inverse butterfly and the inverse passes, reused here by their author."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/77",
+      "relationship": "Our credited normalize rung (pr-77-b6fa04d1cd20-3ab73185774b): calldata lanes and upstream-form centering that keep the norm term identical to the reference."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "instasamer's credited normalize rung: the one-addition range test (bit 15 of x | ((x & 0x7fff) + 0x4fff)) used here for the ch and ntth lanes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/148",
+      "relationship": "Concurrent open pull request on this target (Renktkt, 1,168,904 gas, opened 2026-12-08 23:42 UTC); not read beyond its title, no code used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/b27b6f5b323fed09eb0d36649801bf469c33fced/ratchet/evm_miter.py",
+      "relationship": "Pinned checker: a successful pair is skipped when every returned chunk is the same simplified term; the candidate is built so that it is."
+    }
+  ],
+  "research_direction": "Fused, term-matched NTT -> pointwise -> inverse NTT -> norm pipeline for FN-DSA (Falcon-512) verification on the Prague EVM for upstream ETHFALCON",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/84",
+        "title": "ETHFALCON forward NTT (n = 512) at 194,607 worst-case gas: in-place 57-gas butterflies and twiddles derived from one entry per block",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Our own credited forward NTT: butterfly, scheduler, derived twiddles, slot layout and passes FA/FB reused.",
+        "priority_evidence": "Merged into research and credited (pr-84-f2d122f6f041-6f3571e3835e) on 2026-12-07."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/87",
+        "title": "ETHFALCON inverse NTT (n = 512) at 203,986 worst-case gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Our own credited inverse NTT: inverse butterfly and passes reused.",
+        "priority_evidence": "Merged into research and credited (pr-87-aa14ce67c21a-a237bfc5de49) on 2026-12-07."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+        "title": "ETHFALCON normalize (n = 512) in 93,242 gas",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "One-addition lane range test reused for ch and ntth.",
+        "priority_evidence": "Merged into research and credited on 2026-12-07 before this pull request."
+      }
+    ],
+    "discovery_basis": "The target was enrolled by config PR 144 (protocol b27b6f5b) on 2026-12-08 at 23:26 UTC. At 23:30 UTC no pull request on it existed. Read the reference and the corpus generator ethfalcon-core512-v1, confirmed that its two twiddle tables equal those of ethfalcon-nttfw512-evm and ethfalcon-nttinv512-evm and satisfy the derivation identities used by our PRs 84 and 87, and built the fused generator from our own PR 84 and PR 87 generators. Differential tests against the reference in the checker's interpreter and on revm (pinned corpus plus random accepting, norm-boundary, s2-out-of-range, ntth-out-of-range, ch-out-of-range and malformed-calldata vectors): no mismatch. At 23:47 UTC one concurrent pull request existed on the target (PR 148, 1,168,904 gas); it was not read beyond its title and check status."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-fused-radix8.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-fused-radix8.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and, with python3, z3-solver 5.5.0.0 and Anvil 1.7.1, runs the local evm-equivalence-v1 diagnostic at b27b6f5b (metric_value 497808, about 100 seconds, about 0.66 GB); pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes; pnp export-source research/artifacts/ethfalcon-core-fused-radix8.json extracts the source.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, generated and tested by an AI coding agent (Claude) operated by using-system: the fused pass structure, the in-place twiddle replacement, the linear calldata offsets of the ntth and ch lanes in the i ^ 15 layout, the generator (built on our own credited PR 84 and PR 87 generators) and the differential tests. The arithmetic expressions and twiddle values are ZKNOX's upstream code (MIT); the artifact's source keeps the MIT licence and ZKNOX notice; the one-addition range test is instasamer's (PR 80)."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata at zero call value; revert payloads (empty in both) and gas on reverting calls are not compared. The figure is a local diagnostic until the hosted preflight confirms it. Term identity, including the operand-order freedom of MULMOD and ADDMOD that the butterflies use, was established by experiment with z3-solver 5.5.0.0; another z3 version could simplify differently. The source is a Yul object around hand-scheduled bytecode with its instruction listing as comments, harder for upstream to review than structured Yul; the Python generator is not part of the artifact. The candidate is a standalone contract with the reference's ABI, not a drop-in replacement for upstream's falcon_core(uint256[] memory ...). The result is 472,808 gas above the hard bound of 25,000. Nothing here is a security statement about Falcon."
+}

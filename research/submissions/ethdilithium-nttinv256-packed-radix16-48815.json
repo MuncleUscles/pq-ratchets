@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM inverse NTT in 48,815 gas via zero-MULMOD 2-lane radix-16 packed GS",
+  "claim": "For ethdilithium-nttinv256-evm, this pure-Yul runtime achieves 48,815 worst-case Prague execution gas across all feasible successful zero-value calls, beating the live finalized 71,188-gas record (PR #277) by 22,373 gas (31.43%, 19,573 below the 68,388 qualifying ceiling) and the 281,604-gas reference by 232,789 gas (82.67%). Runtime size is 2,283 bytes (cap 2,397), reproducibly built from single-file MIT Yul with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false).",
+  "novelty": "Eliminates all MULMOD instructions (0 MULMOD opcodes) from the ETHDILITHIUM 256-point inverse NTT by combining scalar pre-extraction on the first Gentleman-Sande butterfly layer with a 2-lane radix-2^128 packed radix-16 transform and overlapping per-scalar MSTORE egress. Extracting 32-bit operands before the first butterfly preserves the reference sub(q, v) ADDMOD atom, while writing each canonical output residue via overlapping ascending scalar MSTORE eliminates 64-bit OR normal-form mismatches so the pinned evm-equivalence-v1 integer lane splitter discharges all-calldata equivalence in ~20s locally.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/277",
+      "relationship": "Current finalized 71,188-gas record using scalar deferred butterfly differences; this zero-MULMOD 2-lane packed radix-16 architecture cuts worst-case gas by 22,373 (31.43%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/245",
+      "relationship": "Prior 75,298-gas scalar inverse NTT by the same contributor; this is a completely new zero-MULMOD 2-lane packed radix-16 architecture with overlapping scalar MSTORE egress."
+    }
+  ],
+  "research_direction": "Zero-MULMOD 2-lane packed radix-16 Gentleman-Sande inverse NTT with verifier-tractable scalar ingress and egress.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Diagnosed why packed 32-bit ingress and 64-bit OR egress stalled the pinned d6506014 evm-equivalence-v1 normalizer on ethdilithium-nttinv256-evm; engineered scalar-extracted first-layer butterflies feeding a zero-MULMOD 2-lane radix-16 GS transform with overlapping scalar MSTORE egress, passing unmodified local verification in 20.16s at 48,815 revm gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-packed-radix16-48815.json",
+    "reproduce": "Run open-agent check research/submissions/ethdilithium-nttinv256-packed-radix16-48815.json --ratchet (or verify_ratchet.py with pinned d650601451e5 and solc 0.8.37+commit.f401782d; local diagnostic passes in ~20.2s at 48,815 revm gas, 6 BV + 1 int + 8 skipped pairs, 0 MULMOD).",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "contributions": "Designed the zero-MULMOD 2-lane radix-16 Gentleman-Sande Yul inverse NTT with scalar-extracted ingress and overlapping scalar MSTORE egress, certified interval bounds, and verified byte-identical rebuild, revm worst-case gas (48,815), and unmodified local all-calldata equivalence.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Targets only ethdilithium-nttinv256-evm under Prague EVM gas rules and the pinned zero-value evm-equivalence-v1 ABI model (selector 0xd477f5cb, 256 packed 32-bit canonical lanes). Revert gas and revert payload are outside the scored metric; hosted isolated container verification is required for production ratification."
+}

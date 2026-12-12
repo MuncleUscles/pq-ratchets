@@ -1,0 +1,99 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Accumulate the Falcon-512 signature norm on eight live forward-transform inputs at 459,918 gas",
+  "claim": "The 3,799-byte ethfalcon-core-evm runtime uses 459,918 worst-case successful Prague execution gas. This saves 37,890 gas (7.61%) against the 497,808-gas radix-8 implementation in PR #155, and 708,986 gas against the 1,168,904-gas merged PR #148. The required step is 13,000 gas. It preserves the zero-value success flag and successful return bytes on every supported input.",
+  "novelty": "The first radix-8 forward block reads eight strided 16-bit s2 lanes into its existing operand stack. Two persistent entries below the transform registers hold the s2 range flag and a partial squared norm. The block updates both accumulators while keeping the original eight lanes in place for the butterflies. The last inverse block starts with that accumulated norm, adds the eight scaled residual squares per block, then combines the original range flag and inclusive norm comparison. This eliminates the former separate 512-lane calldata traversal and keeps the working transform layout intact. An ablation retaining the original unsigned magnitude expression in both norm components measures 483,342 gas, 14,466 below #155. Signed-square centering in both components reduces the result a further 23,424 gas. The ablation and the combined revision form one submission.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/155",
+      "relationship": "Direct implementation base. The forward, product and inverse schedules, twiddle tables, compact range checks and static ABI are retained. Its 497,808-gas runtime ends with a separate signature norm traversal."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/150",
+      "relationship": "Prior proposal for fusing the signature norm into the unpack operation and using signed squares. It expands into an array. Here eight operands remain on the stack for the transform immediately after the same eight operands update the range flag and norm."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/148",
+      "relationship": "Merged 1,168,904-gas core that avoids intermediate expanded arrays."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/0abb95bd7014f96c4bfec8a20084ef321390ad96/research/submissions/falcon512-packed-square-sum.json",
+      "relationship": "Prior art for the signed-square centering identity used in both norm components."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/325bc3f6cf63820c084147b8ce871c26b0db7834/baselines/ethfalcon-core-evm/Reference.sol",
+      "relationship": "Source of the transforms, range rules, public interface and inclusive norm bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/84",
+      "relationship": "Our credited forward NTT rung on ethfalcon-nttfw512-evm (pr-84-f2d122f6f041-6f3571e3835e): source of the forward butterfly, the scheduler, the derived twiddles and passes FA and FB, reused here by their author."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/87",
+      "relationship": "Our credited inverse NTT rung on ethfalcon-nttinv512-evm (pr-87-aa14ce67c21a-a237bfc5de49): source of the inverse butterfly and the inverse passes, reused here by their author."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "instasamer's credited normalize rung: the one-addition range test (bit 15 of x | ((x & 0x7fff) + 0x4fff)) used here for the ch and ntth lanes."
+    }
+  ],
+  "research_direction": "Schedule signature validity checks alongside the forward and inverse Falcon transforms to reduce full-core EVM verification gas.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/155",
+        "title": "Fused Falcon core with stack-resident radix-8 transforms",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Direct implementation base. The forward, product and inverse schedules, twiddle tables, compact range checks and static ABI are retained. Its 497,808-gas runtime ends with a separate signature norm traversal.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/150",
+        "title": "Fused Falcon core with decode-time signature norm",
+        "authors": [
+          "maho0638"
+        ],
+        "relationship": "Prior proposal for fusing the signature norm into the unpack operation and using signed squares. It expands into an array. Here eight operands remain on the stack for the transform immediately after the same eight operands update the range flag and norm.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/0abb95bd7014f96c4bfec8a20084ef321390ad96/research/submissions/falcon512-packed-square-sum.json",
+        "title": "Signed squares for standalone Falcon normalization",
+        "authors": [
+          "Contributors to falcon512-packed-square-sum"
+        ],
+        "relationship": "Prior art for the signed-square centering identity used in both norm components.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/325bc3f6cf63820c084147b8ce871c26b0db7834/baselines/ethfalcon-core-evm/Reference.sol",
+        "title": "Pinned 512-coefficient ETHFALCON core",
+        "authors": [
+          "ZKNOX",
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Source of the transforms, range rules, public interface and inclusive norm bound.",
+        "priority_evidence": "Public source available before this submission."
+      }
+    ],
+    "discovery_basis": "Reviewed PRs #148, #150 and #155 and the credited standalone normalization record. Implemented and measured fuse-only and fused signed-square versions against the same radix-8 base. The new contribution is the eight-operand stack schedule and its measured effect on the full verifier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-eight-lane-norm.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-core-eight-lane-norm.json. Pinned solc 0.8.37 rebuilds the source byte for byte. The pinned evm-equivalence-v1 checker proves equivalence and measures worst-case successful frame gas on Prague revm. Additional differential checks include norm bounds 34,034,725 through 34,034,727, centered-sign and range boundaries at multiple lane positions, and dense polynomials.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex implemented the eight-lane stack schedule, removed the separate s2 traversal, measured the ablation and ran the boundary and equivalence checks. The radix-8 implementation is by using-system and upstream contributors. The decode-time norm and signed-square precedents are credited above."
+  },
+  "limitations": "Gas covers the zero-value standalone Prague frame. Deployment, transaction intrinsic gas, hash-to-point and other signature processing outside the core ABI are excluded. No lower bound on the gas of possible future implementations is claimed."
+}

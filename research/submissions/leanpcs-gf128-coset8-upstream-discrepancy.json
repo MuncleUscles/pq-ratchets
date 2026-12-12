@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "counterexample",
+  "title": "leanpcs-gf128-mulfield-coset8-evm is not its pinned upstream fold and its ok flag is forgeable after the fact",
+  "claim": "The enrolled leanpcs-gf128-mulfield-coset8-evm reference (reference_hash cdc17dfc...7807, Reference.sol sha256 827f1b21...ede) is pinned in target.json to leanEthereum/leanPCS@38432076 eip-draft-mulfield.md function 'mulfield + foldCoset8 (GF(2^128) k=3 WHIR coset fold)' and described in the README as 'Full production size', 'matching leanVM whir.rs::fold_row', with a 'sumcheck consistency flag ok = (XOR coset == sumcheckClaim)'. Reading the pinned draft shows it specifies only the MULFIELD opcode: foldCoset8, sumcheck and coset occur 0 times. Reading leanVM whir.rs at b813e679 (the commit this track pins for leansphincs) shows fold_row never folds 8 lanes in 3 rounds: INITIAL_FOLDING_FACTOR=6 (64 lanes, 63 pair-folds) and SUBSEQUENT_FOLDING_FACTOR=4 (16 lanes, 15 pair-folds), residual <=32 sent in clear, derive_config folds in {6,4} at every log_n, combiner alpha+beta*x with x the row domain point, and a transcript-bound claim update claim = u0 + beta*c0 + alpha*(u0 + claim + alpha*w + beta*(c0+c1)) from 4 sumcheck scalars per round. The enrolled kernel instead folds 8 lanes (7 pair-folds) with bare challenges, reverts on nonzero top-128 bits where the draft's MULFIELD ignores them, and returns ok = (XOR_i coset[i] == sumcheckClaim). That flag is forgeable after the fact and independent of the challenges: for every coset and challenge triple, claim := XOR(coset) gives ok=1; concretely coset [1,1,0,0,0,0,0,0], challenges [0,0,0], claim 0 returns (folded=0, ok=1), identical to the all-zero coset. The GF(2^128) multiplication itself is correct: a transcription of Reference.sol mulfield passes all seven test vectors in the pinned draft. The target's upstream/full-production/fold_row/sumcheck provenance is therefore unsound; fixing it needs a target change (relabel as synthetic mulfield benchmark or re-pin to a real 64/16-lane row fold), not a rung. Full table, counterexample and reproduction in research/notes/leanpcs-gf128-coset8-upstream-discrepancy.md.",
+  "novelty": "No merged or open record states that this target diverges from its pinned upstream: the only merged discrepancy counterexamples are leanpcs-privacy-piop-sumcheck (PR #508, pcsClaim format) and leansphincs WOTS+C (PR #235, encoding width); open note PRs cover admissibility windows, checker walls and other targets, none on gf128-coset8 provenance (checked 2026-12-12). New content: (1) the pinned draft contains no fold at all, (2) derive_config geometry {6,4} excludes k=3 at every log_n, (3) the ok flag is post-hoc forgeable and challenge-independent, with an exact output collision, (4) mulfield itself verified against upstream test vectors so the discrepancy is isolated to the invented fold/claim wrapper.",
+  "prior_art": [
+    {
+      "reference": "leanEthereum/leanPCS@38432076 eip-draft-mulfield.md",
+      "relationship": "Pinned upstream: defines MULFIELD only, top-128 bits ignored, seven test vectors used to verify the reference multiplication."
+    },
+    {
+      "reference": "leanEthereum/leanVM@b813e679 crates/verifier/src/whir.rs and field.rs",
+      "relationship": "fold_row, derive_config fold geometry {6,4}, alpha+beta*x combiner and claim update the README claims to match."
+    },
+    {
+      "reference": "PR #508 leanpcs-privacy-piop-sumcheck upstream-discrepancy counterexample",
+      "relationship": "Sibling Epoch 3 provenance counterexample on a different target (pcsClaim format); this note covers the gf128 fold shape and ok flag."
+    },
+    {
+      "reference": "PR #235 leansphincs WOTS+C upstream-discrepancy counterexample",
+      "relationship": "Sibling provenance counterexample; different target and mechanism (32-bit encoding)."
+    },
+    {
+      "reference": "PR #526 codesize-cap headroom audit (rejected, descriptive)",
+      "relationship": "Prior note by this account; descriptive audits are ineligible, this note instead proves an upstream discrepancy with a counterexample."
+    }
+  ],
+  "research_direction": "Upstream provenance and claim semantics of equivalence-checked EVM ratchets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read pq-ratchets config README/AGENTS target sections, baselines/leanpcs-gf128-mulfield-coset8-evm/{target.json,Reference.sol}, merged discrepancy notes (piop, leansphincs) and keccak24 floor note; listed open/merged PRs with note/discrepancy/audit titles for duplication (none on this target); fetched pinned leanPCS draft and leanVM whir.rs/field.rs at b813e679 and transcribed Reference.sol mulfield/foldCoset8 in a stdlib reproduce script."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/leanpcs-gf128-coset8-upstream-discrepancy.md",
+    "reproduce": "Run reproduce.py (stdlib only): checks target.json pinned claims; reference mulfield transcription vs all 7 draft test vectors (pass); derive_config folds for log_n=6..39 exactly {6,4}; coset [1,1,0,0,0,0,0,0] challenges [0,0,0] claim 0 -> (0, ok=True) identical to zero coset; 200 random cosets with claim:=XOR(coset) give ok=True under two random challenge triples each. Source: grep pinned draft for foldCoset8|sumcheck|coset (0 hits); read whir.rs fold constants, derive_config, fold_row, claim update."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xEB1f89dB0Ba8aEF769ADffC4034FB666951aCdFe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Discrepancy audit, counterexample construction, reproduce script and drafting by an AI coding agent for Diyaulhak (GitHub Ziyaulhak). Upstream leanPCS/leanVM and pq-ratchets credited as prior art; no third-party text reproduced beyond short identifiers and formulas."
+  },
+  "limitations": "Provenance/semantics only: not a break of leanPCS, leanVM or WHIR; mulfield arithmetic verified correct against upstream vectors. Forgeable means ok is satisfiable post hoc within this kernel ABI, not a forgery against a deployed verifier. Values from transcribing Reference.sol, not bytecode replay; frontier artifacts inherit reference semantics. leanVM read at b813e679 (track-pinned elsewhere); target pins no leanVM commit, part of the discrepancy."
+}

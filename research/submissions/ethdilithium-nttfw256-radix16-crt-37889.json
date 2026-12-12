@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT in 37,889 gas via 2-lane radix-16 CRT zero-MULMOD SWAR",
+  "claim": "For ethdilithium-nttfw256-evm, this pure-Yul runtime achieves 37,889 worst-case Prague execution gas across all feasible successful zero-value calls, beating the live finalized 58,926-gas record (PR #282) by 21,037 gas (35.7%, well past the 2,650 min_step_delta) and the 265,723-gas reference by 227,834 gas (85.7%). Runtime size is 2,330 bytes (cap 2,353), reproducibly built from single-file Yul with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false).",
+  "novelty": "Replaces scalar and lazy-ADDMOD butterfly schedules with a 2-lane packed radix-16 CRT transform that eliminates all runtime MULMOD and ADDMOD instructions. Paired 32-bit coefficients pass through a radix-16 ingress and seven butterfly layers carried in two packed 256-bit passes using an asymmetric residue encoding: one residue is observed modulo q and the complementary residue via a low-bit projection, with final twiddles folded into the projection and output packing. Unlike PR #242 (scalar preloaded frames at 69,006 gas) and PR #282 (scalar deferred reductions at 58,926 gas), all intermediate arithmetic runs in packed integer lanes discharged directly by the pinned evm-equivalence-v1 lane splitter.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/282",
+      "relationship": "Current finalized 58,926-gas record using scalar deferred reductions; this candidate drops worst-case gas by 21,037 (35.7%) via 2-lane radix-16 CRT packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/242",
+      "relationship": "Prior 69,006-gas scalar preloaded-frame schedule by the same contributor; this is a distinct packed radix-16 CRT architecture rather than an incremental split."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/283",
+      "relationship": "Open competing 51,377-gas 2-lane 128-bit lazy SWAR PR with scalar final modular arithmetic; this CRT zero-MULMOD architecture is 13,488 gas lower."
+    }
+  ],
+  "research_direction": "Eliminate modular arithmetic in ETHDILITHIUM forward NTT via verifier-tractable 2-lane radix-16 CRT SWAR.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Audited all 20 live ratchet frontiers, credited histories, and open PRs on pq-ratchets; verified that the pinned d6506014 evm-equivalence-v1 lane splitter discharges the 2-lane radix-16 CRT representation in ~17s locally with byte-identical solc 0.8.37 rebuild and matching Prague revm worst-case gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-radix16-crt-37889.json",
+    "reproduce": "Run open-agent check research/submissions/ethdilithium-nttfw256-radix16-crt-37889.json --ratchet (or verify_ratchet.py on research/artifacts/ethdilithium-nttfw256-radix16-crt-37889.json with pinned solc 0.8.37+commit.f401782d and evm-equivalence-v1; local pinned diagnostic passes in ~17s at 37,889 revm gas).",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "contributions": "Designed the 2-lane radix-16 CRT zero-MULMOD Yul forward NTT kernel, certified interval bounds across all layers, and verified byte-identical rebuild, revm worst-case gas (37,889), and full local all-calldata equivalence.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Targets only ethdilithium-nttfw256-evm under Prague EVM gas rules and the pinned zero-value evm-equivalence-v1 ABI model (selector 0xdf496439, 256 packed 32-bit canonical lanes). Revert gas and revert payload are outside the scored metric; hosted container verification is still required for production ratification."
+}

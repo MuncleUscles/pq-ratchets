@@ -1,0 +1,98 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON fused core (n = 512) at 430,997 gas: butterflies scheduled with pre-pushed moduli and chained operands",
+  "claim": "The ethfalcon-core-evm kernel (upstream ZKNox ETHFALCON falcon_core: s1 = INTT(NTT(s2) * ntth), then the centered L2 norm of (hashed - s1, s2) against 34,034,726 with the s2 and ntth range rules, n = 512, q = 12289, full size) uses at most 430,997 execution gas on successful Prague EVM calls: 28,921 gas (6.29%) below the live frontier of 459,918 (PR 158; the enrolled step is 13,000) and 874,993 gas (67.00%) below the 1,305,990 of the pinned reference. The runtime is 3,501 bytes, within the 4,045-byte max_codesize. It is rebuilt byte for byte from the artifact's single-file Yul source (SPDX-License-Identifier: MIT with the ZKNOX notice; a Yul object whose verbatim block holds the hand-scheduled code, preceded by its full instruction listing) by solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled). The pinned evm-equivalence-v1 checker at b27b6f5b proves that for all calldata shorter than 2^32 bytes at zero call value both runtimes return the same success flag and, on success, the same 32 bytes, and reproduces the maximum on a concrete revm witness. Measured here: the production-mode run in the pinned isolated image (sha256:5f140361..., no network, 2 CPUs, 6 GB) reports verified, 430,997, in 178 seconds of wall time under amd64 emulation; the local diagnostic takes about 100 seconds and 0.66 GB. Its pair counts (14 bit-vector, 1 integer-lifted, 9 skipped as identical terms) are the same as for the PR 158 artifact. The candidate reverts exactly when the calldata is short, the selector differs, value is sent or a ch lane is >= q, returns false at once when an ntth lane is >= q, and otherwise has one straight path, so 430,997 is the gas of every accepting or norm-rejecting call.",
+  "novelty": "The frontier (PR 158, evgk) is our PR 155 code plus a fused s2 norm and signed-square centering; both run all 4,608 butterflies with PR 155's 57-gas templates, which push q after the operands and swap it under them (about 59.7 gas per butterfly with the bring-to-top swaps; 62,940 gas of SWAPs in the transform passes). Here the butterfly schedules of all five fused passes are replaced; arithmetic, pass structure and PR 158's norm fusion are kept. Known parts, all merged and credited on the standalone NTT targets: the forward butterfly with q, q and the twiddle pushed before the multiplicand X (51 gas; our PR 96 after instasamer's PR 79) and its chains, where the q copies of a later butterfly are pushed first so that a top output is born on its prefix (luclu's PR 115); the 51-gas Gentleman-Sande butterfly with q under X (reza9133's PR 106, luclu's PR 120) and q reuse across adjacent inverse butterflies found by stack search (banse's PR 128). New here: (1) these templates and chains carried into the fused core, where seven twiddle registers sit below the eight lanes and FC runs forward, pointwise and inverse stages back to back, the pointwise product also taking q under the forward output; (2) a per-block beam search choosing chains (up to three butterflies), templates and the mode of each non-fresh X (54 on top, 56 copied with the old copy popped, 57 swapped) under the DUP16/SWAP16 limits across FC's in-place twiddle switch: of 4,608 butterflies, 1,024 loaded, 832 chained, 832 on top, 1,152 copied, 768 swapped, about 54 gas each; (3) -q kept in a register for the IC norm. Split (corpus valid[1]): FC 140,741 -> 132,101; IC 101,997 -> 94,697; FA 90,181 -> 86,405; FB 60,349 -> 55,677; IB 59,389 -> 54,856. Ablation: without chains 433,365. Distinct from PR 155 (pass fusion) and PR 158 (norm fusion); expressions stay upstream's, so the success pairs are proved as for both.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/tree/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src",
+      "relationship": "Upstream falcon_core, falcon_normalize, falcon_checkCompactRange (ZKNOX_falcon_core.sol) and _ZKNOX_NTTFW_vectorized, _ZKNOX_NTTINV_vectorized, _ZKNOX_VECMULMOD with their psirev tables (ZKNOX_NTT_falcon.sol), MIT, at the pinned commit, wrapped by the pinned harness baselines/ethfalcon-core-evm/Reference.sol (ABI, revert and return-false rules, 1,305,990-gas baseline): every arithmetic expression and twiddle value of the candidate is upstream's; the source keeps the MIT licence and ZKNOX notice."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/158",
+      "relationship": "evgk's merged rung and the live frontier (459,918 gas), built on our PR 155: base code. Kept from it: the s2 range flag and s2 norm computed on the eight lanes of each first-pass block (PR 158's specialization of maho0638's decode-time sum, PR 150) and the signed-square centering in both norm halves. About 42 % of this candidate's instruction listing matches PR 158's in order (prologue, range tests, tables, lane loads, the s2 flag and norm, twiddle setup, loop control); the butterfly schedules of all five passes and the IC norm sequence are replaced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/155",
+      "relationship": "Our credited rung on this target (pr-155-298596a5692c-9ec64e0282d9): pass structure, i ^ 15 slot layout, derived twiddles, in-place inverse-twiddle switch, calldata lane offsets and the generator this rung extends; its butterfly expressions and passes come from our credited PR 84 and PR 87 (ethfalcon-nttfw512-evm, ethfalcon-nttinv512-evm)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/96",
+      "relationship": "Our credited rung on ethdilithium-nttfw256-evm: the forward butterfly with an extra copy of q pushed before the multiplicand (51 gas with it just loaded, 54 with it on top), after instasamer's pre-pushed (q, S) butterfly of PR 79; the forward template here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+      "relationship": "luclu's credited rung on ethfalcon-nttfw512-evm (pr-115-d01702f6db25-161aa55c2c92): pre-pushed-q butterfly chains, copies of q pushed beneath the operand consumed by the next layer (51-gas middle layers), extending our PR 96 and carried on by banse's PR 136. The chains here follow the same principle; the block search choosing them in the fused passes is ours."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+      "relationship": "reza9133's credited rung on ethdilithium-nttinv256-evm (pr-106-1ecb845eba1f-48c1194462fc): the 51-gas Gentleman-Sande butterfly with q pre-pushed beneath the top operand (54 gas in our earlier PR 81), carried to ethfalcon-nttinv512-evm by luclu's PR 120; banse's PR 128 reuses q across adjacent inverse butterflies by a backward stack search. The inverse template and inverse chains here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+      "relationship": "pixelcircuits' merged normalize rung: the signed-square centering x + gt(x, 6144) * (-q) used in both norm halves (through PR 158)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "instasamer's credited normalize rung: the one-addition range test (bit 15 of x | ((x & 0x7fff) + 0x4fff)) used for the ch and ntth lanes."
+    }
+  ],
+  "research_direction": "Stack scheduling of term-matched NTT butterflies with pre-pushed moduli for FN-DSA (Falcon-512) verification on the Prague EVM for upstream ETHFALCON",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/158",
+        "title": "Accumulate the Falcon-512 signature norm on eight live forward-transform inputs at 459,918 gas",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Live frontier and base code: s2 flag and norm fusion and signed-square centering kept; butterfly schedules replaced.",
+        "priority_evidence": "Merged into research at 2026-12-09 01:41 UTC."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/155",
+        "title": "ETHFALCON fused core (n = 512) at 497,808 gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Our own credited rung on this target: structure and generator extended here.",
+        "priority_evidence": "Merged into research and credited (pr-155-298596a5692c-9ec64e0282d9) on 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+        "title": "ETHFALCON forward NTT (n = 512) in 173,189 gas: pre-pushed-q 48/51-gas butterflies, hoisted Pass B twiddles, and PUSH32-packed roots",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Pre-pushed-q butterfly chains (after our PR 96 template), carried here into the fused passes.",
+        "priority_evidence": "Merged into research and credited (pr-115-d01702f6db25-161aa55c2c92) on 2026-12-08 at 16:59 UTC."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+        "title": "ETHDILITHIUM inverse NTT (n = 256) at 82,134 worst-case gas: stack-preloaded twiddles and 51/48-gas Gentleman-Sande butterflies",
+        "authors": [
+          "reza9133"
+        ],
+        "relationship": "51-gas pre-pushed-q Gentleman-Sande butterfly (also luclu's PR 120 at n = 512), the inverse template here.",
+        "priority_evidence": "Merged into research and credited (pr-106-1ecb845eba1f-48c1194462fc) on 2026-12-08 at 14:51 UTC."
+      }
+    ],
+    "discovery_basis": "Re-surveyed every enrolled ratchet target on 2026-12-09 at 02:10 UTC (research head 0bc8524, open pull request titles only): on ethfalcon-core-evm the live frontier was PR 158 (459,918 gas, bar 446,918) and the only open pull request was #166 (772,183 gas, above the frontier). Profiled the PR 158 artifact by code section on the pinned corpus: 62,940 gas of SWAPs inside the transform passes. Built the block scheduler and the new generator on our own PR 155 generator and PR 96 template, re-implementing PR 158's norm fusion from its merged artifact (credited above). Differential tests against the reference in the checker's interpreter and on revm (pinned corpus plus random accepting, norm-boundary, s2-out-of-range, ntth-out-of-range, ch-out-of-range and malformed-calldata vectors): no mismatch. Re-checked at 03:14 UTC (research head bd4223d): no new rung or pull request on the target. Prior art re-checked against the merged records of the standalone NTT rungs (PR 106, 115, 120, 128, 136), credited above. No open pull request content was read."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-chain-prepush.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-chain-prepush.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and, with python3, z3-solver 5.5.0.0 and Anvil 1.7.1, runs the local evm-equivalence-v1 diagnostic at b27b6f5b (metric_value 430997, about 100 seconds, about 0.66 GB); pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes; pnp export-source research/artifacts/ethfalcon-core-chain-prepush.json extracts the source.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, generated and tested by an AI coding agent (Claude) operated by using-system: the per-block beam-search scheduler (chains, templates and X modes under the DUP16/SWAP16 limits in the five fused passes), the new generator (built on our own credited PR 155 generator), the IC norm sequence, the profiling, ablation and differential tests. The arithmetic expressions and twiddle values are ZKNOX's upstream code (MIT); the artifact's source keeps the MIT licence and ZKNOX notice. The s2 flag and norm fusion and the signed-square centering in both norm halves are evgk's (PR 158, after maho0638's PR 150; the centering identity is pixelcircuits' PR 126); the one-addition range test is instasamer's (PR 80); the forward template is our PR 96, after instasamer's PR 79; the pre-pushed-q chains are luclu's (PR 115) and the 51-gas inverse template is reza9133's (PR 106; luclu's PR 120 at n = 512)."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata at zero call value; revert payloads (empty in both) and gas on reverting calls are not compared. Term identity, including the operand-order freedom of MULMOD, ADDMOD and ADD that the templates use, was established by experiment with z3-solver 5.5.0.0; another z3 version could simplify differently. The butterfly templates and the chain principle are prior art (PR 96, 106, 115, 120, 128); what is new is their scheduling in the fused core. The beam search is a heuristic: no optimality is claimed for the schedule, and the 51-gas templates are not proved minimal. The source is a Yul object around hand-scheduled bytecode with its instruction listing as comments, harder for upstream to review than structured Yul; the Python generator is not part of the artifact. The candidate is a standalone contract with the reference's ABI, not a drop-in replacement for upstream's falcon_core(uint256[] memory ...). The result is 405,997 gas above the hard bound of 25,000. Nothing here is a security statement about Falcon."
+}

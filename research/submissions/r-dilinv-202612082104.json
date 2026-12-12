@@ -1,0 +1,81 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM inverse NTT at 78,626 gas with jointly scheduled radix-4 butterflies and XOR packing",
+  "claim": "The pinned evm-equivalence-v1 local checker rebuilt the 2,384-byte Prague runtime and proved the same success flag and exact successful return bytes as the 281,604-gas ZKNox reference. The exact worst case is 78,626 exec_gas, saving 202,978 per inverse transform against the reference and 3,508 against the 82,134-gas credited PR #106. Each successful call transforms 256 canonical lanes modulo 8380417, applies the 8347681 scale and returns 32 compact words. Any input lane at least q reverts. The kernel saving applies each time a verifier invokes this inverse transform.",
+  "novelty": "PR #106 runs each final radix-4 butterfly and then shifts, XORs and replaces its destination accumulator. Here a backwards search schedules the two Gentleman-Sande layers, normalization and four XOR updates together. A separate first-column schedule puts the four scaled lane-zero values directly into accumulator slots. The other seven columns consume literal input-address and shift frames, preserving the original full 256-bit SHL/XOR expressions. Each group preloads two destination pointers and rotates the seven nonzero lanes so the next group can reuse shift literals with DUP. In pass one each eight-item input frame has a continuation address underneath it. An unconditional JUMP dispatches the next word or reaches the range check. Pass two consumes precomputed group roots and base cursors, extending the fixed-root preload already present in PR #97. The supplied snapshot contains no open PR for this ratchet.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+      "relationship": "Direct implementation base. PR #106 supplies the 82,134-gas radix-8/8/4 schedule, pre-pushed modulus, stacked first-pass twiddles and scaled final butterflies."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream nttInv, expand, compact, psirev table, and N_MINUS_1_MOD_Q scaling (MIT, ZKNOX) at the pinned commit."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/97",
+      "relationship": "Preloads fixed twiddles and group cursors. This implementation uses the same fixed group roots in its second pass."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/87",
+      "relationship": "Sibling ETHFALCON inverse NTT with overlapping two-byte stores. We tested the idea on four-byte Dilithium lanes during the search. The submitted output schedule uses full-width shifts and XOR."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/81",
+      "relationship": "In-place Gentleman-Sande butterflies and MSIZE-appended passes, inherited through PR #106."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/72",
+      "relationship": "Earlier stack-resident radix-8/8/4 inverse schedule with fused final scaling."
+    }
+  ],
+  "research_direction": "Joint scheduling of inverse NTT butterflies, final scaling and full-word XOR packing",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+        "title": "ETHDILITHIUM inverse NTT (n = 256) at 82,134 worst-case gas: stack-preloaded twiddles and 51/48-gas Gentleman-Sande butterflies",
+        "authors": [
+          "reza9133"
+        ],
+        "relationship": "Direct implementation base. PR #106 supplies the 82,134-gas radix-8/8/4 schedule, pre-pushed modulus, stacked first-pass twiddles and scaled final butterflies.",
+        "priority_evidence": "Credited before the 2026-12-08 21:04 UTC snapshot, ledger entry pr-106-1ecb845eba1f-48c1194462fc."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/97",
+        "title": "Precomputed twiddles for the compact ETHDILITHIUM inverse NTT",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Preloads fixed twiddles and group cursors. This implementation uses the same fixed group roots in its second pass.",
+        "priority_evidence": "Merged 86,346-gas predecessor cited in the credited record of PR #106."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol nttInv",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose arithmetic, twiddles, scaling, and compact packing are preserved.",
+        "priority_evidence": "Pinned upstream commit f9f4fe1d."
+      }
+    ],
+    "discovery_basis": "Reviewed the pinned ZKNox implementation and all four credited Dilithium inverse NTT sources (PRs #72, #81, #97 and #106), the Falcon inverse store-packing rungs, the sibling Dilithium forward split, and the supplied 2026-12-08 21:04 UTC open-pull snapshot. It contains no open PR for this target. PR #34 concerns a different packed ML-DSA target. This search is limited to the offline materials."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-dilinv-202612082104.json",
+    "reproduce": "Run pnp check research/submissions/r-dilinv-202612082104.json with the pinned checker to rebuild the single-file Yul artifact using solc 0.8.37+commit.f401782d for Prague (strict assembly, optimizer disabled), prove equivalence and replay the successful gas witness. Hosted preflight confirms the filed PR bytes.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The equivalence theorem compares success versus revert and the exact return bytes of successful zero-value calls. Revert payloads and failure-path gas are outside the comparison. The score covers successful Prague frame execution. Deployment, transaction intrinsic gas, calldata charges, caller overhead and the remainder of signature verification are outside the score. The fixed memory layout assumes a standalone call. The hard bound is 6,000 gas and optimality is open."
+}

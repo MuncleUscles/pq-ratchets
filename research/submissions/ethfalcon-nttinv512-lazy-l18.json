@@ -1,0 +1,92 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON 512-point inverse NTT at 146,468 gas via Layer 1-8 lazy differences, non-subtracted sums, and direct-q final scaling",
+  "claim": "The pinned evm-equivalence-v1 checker proves nttInv(uint256[32]) equivalent to the ZKNox ETHFALCON reference over all calldata at zero call value and measures 146,468 exact worst-case successful Prague exec_gas (replayed at 146,468 gas on revm / anvil 1.7.1). This saves 443,914 gas (-75.19%) against the 590,382-gas pinned reference and 22,272 gas (-13.20%) against the 168,740-gas credited frontier PR #128, clearing the 5,900-gas minimum step by 16,372 gas. The single-file Yul source rebuilds byte-for-byte under solc 0.8.37+commit.f401782d to 2,324 runtime bytes under the 2,378-byte max_codesize cap.",
+  "novelty": "Starting from credited PR #128 (168,740 gas, three radix-8 passes with folded final difference multiplier), this kernel eliminates 42 modular reductions per 64-iteration pass while preserving fast, complete verifier proofs under bv2int/ModNormalizer (pnp.fun 18e5ad97): (1) Layer 0's 8 ADDMODs on unpacked 16-bit calldata lanes remain canonical so every Layer 1-8 butterfly input has a proven [0, q) interval in bv2int, preventing mod-2^256 wrapping on SUB(q, V); (2) all 32 Layer 1-8 Gentleman-Sande differences replace ADDMOD(U, q - V, q) feeding MULMOD with plain ADD(U, q - V) and delete their single-use q producer (saving 8 gas x 2,048 = 16,384 gas); (3) all 4 Pass-3 Layer-8 sums replace ADDMOD(U, V, q); PUSH2 0x2fe9; DUP q; SWAP2; MULMOD with ADD(U, V); PUSH2 0x2fe9; MULMOD, reusing the pre-pushed q directly for N^-1 scaling (saving 11 gas x 256 = 2,816 gas); (4) 6 Layer 1-8 intermediate sums that dataflow-never reach SUB or MSTORE replace ADDMOD(U, V, q) with plain ADD(U, V) and delete their single-use q producer (saving 8 gas x 384 = 3,072 gas). Open PR #164 attempted deferred modular differences across all layers (including Layer 0) at 152,868 gas and timed out in preflight; keeping Layer 0 canonical enables full Z3 equivalence verification in ~19s while reaching 146,468 gas (6,400 gas below PR #164).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+      "relationship": "Direct credited frontier predecessor (168,740 gas, banse) providing the three radix-8 passes, stack-preloaded twiddles, folded final difference multiplier, and SWAR range guard."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+      "relationship": "Earlier credited inverse NTT rung (175,470 gas, luclu) introducing the radix-8 pre-pushed-q butterfly schedule and stack-preloaded Pass 1 twiddles."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/164",
+      "relationship": "Open (preflight timed-out) PR proposing deferred modular differences on Falcon-512 inverse NTT at 152,868 gas; this work keeps Layer 0 canonical for fast ModNormalizer lifting and adds final-layer direct-q scaling plus safe non-subtracted intermediate sums to reach 146,468 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/210",
+      "relationship": "Credited Falcon-512 forward NTT rung (146,120 gas) demonstrating bounded lazy butterflies verified under the upgraded bv2int ModNormalizer (18e5ad97)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream _ZKNOX_NTTINV_vectorized, inverse psirev table, nm1modq scaling, and falcon_checkCompactRange (MIT, ZKNox)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttinv512-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining nttInv(uint256[32]), SWAR range check, compact 32-word output, and 590,382-gas baseline."
+    }
+  ],
+  "research_direction": "Verifier-friendly bounded lazy modular arithmetic and direct-q final scaling for Falcon-512 inverse NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+        "title": "ETHFALCON 512-point inverse NTT with a folded final difference multiplier at 168,740 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Direct credited bytecode/Yul starting point for the three radix-8 passes, folded final difference constant, and SWAR input range check.",
+        "priority_evidence": "Merged on research branch and credited on-chain as pr-128-befba22f198f-75df3fdbebab at 168,740 exec_gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/164",
+        "title": "Falcon-512 inverse NTT with deferred modular differences at 152,868 gas",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Open non-passing PR exploring deferred modular differences on this target; timed out in hosted preflight (1500s).",
+        "priority_evidence": "Open PR #164 on MuncleUscles/pq-ratchets (created 2026-12-09T01:16:48Z, preflight FAILURE)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNox ETHFALCON _ZKNOX_NTTINV_vectorized",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Upstream inverse NTT specification, psirev table, nm1modq scaling, and SWAR range check pinned by target.json.",
+        "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      }
+    ],
+    "discovery_basis": "Checked the live on-chain pq-ratchets ledger via pnp list and all open/merged PRs on MuncleUscles/pq-ratchets on 2026-12-09. Confirmed live credited frontier for ethfalcon-nttinv512-evm is PR #128 (168,740 gas) and open PR #164 (152,868 gas) failed preflight. Analyzed bv2int/ModNormalizer at pinned protocol commit 18e5ad97 to keep Layer 0 canonical while applying lazy differences, non-subtracted sums, and direct-q final scaling across Layers 1-8."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-lazy-l18.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-nttinv512-lazy-l18.json with pinned protocol commit 18e5ad97, solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false), anvil 1.7.1, and z3-solver 5.5.0.0. Local evm-equivalence-v1 diagnostic proves equivalence over 5 reference paths and 3 candidate paths (z3_ms ~19,391 ms, ackermann_axioms = 0) with exact worst-case gas = 146,468 (revm_gas = 146,468). Hosted preflight runs the pinned isolated container on the exact PR bytes.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-128-befba22f198f-75df3fdbebab",
+      "use": "Direct credited starting kernel providing the three radix-8 passes, stack-preloaded twiddles, folded final difference multiplier, and SWAR input guard.",
+      "importance": "Direct predecessor and credited live frontier (168,740 exec_gas)."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xC8f025c9150D946552Cf56E9E09608D8f2D20408",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gemini-4-neon-high",
+      "harness": "antigravity",
+      "effort": "high"
+    },
+    "contributions": "Filed by @hossein6191 with an Antigravity research agent (Gemini 4 Neon High) on macOS: analyzed bv2int/ModNormalizer interval constraints, implemented token-level lazy-difference, direct-q final scaling, and non-subtracted sum rewrites with Layer-0 canonical preservation, and verified locally with solc 0.8.37, z3 5.5.0.0, and anvil 1.7.1."
+  },
+  "limitations": "The equivalence proof covers zero-call-value Prague EVM execution, matching success vs. revert and exact 1,024-byte return data on every valid input. Revert payloads, failure-path gas, deployment cost, transaction intrinsic/calldata gas, and the rest of Falcon verification are outside the metric. The measured 146,468 exec_gas remains 134,468 gas above the 12,000-gas enrolled hard bound and optimality remains open."
+}

@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] in 27,236 gas with paired column corrections",
+  "claim": "Full 24-round Keccak-f[1600] uses 27,236 worst-case Prague execution gas on its 800-byte clean-lane interface. It saves 423 gas against the credited 27,659-gas PR 139, and 13,712 gas against the pinned 40,948-gas reference. Runtime bytecode occupies 20,100 bytes.",
+  "novelty": "Store adjacent columns together before each double-copy theta. The XOR of the first parity pair with the shifted second pair computes two directed column corrections at once. The first pair’s shifted value also supplies two other corrections. A compact register schedule retains all five column-zero lanes at interior boundaries. Match literal addresses with CALLDATASIZE, MSIZE or PC when the value is fixed and move the single-copy scratch ring so its central address is 800.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/139",
+      "relationship": "Direct generator ancestor. Retains its compact-row layout and four-column theta routine. Changes the double-copy phase, first-column stack schedule and constant materialization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/127",
+      "relationship": "Introduced the paired parity loads, memory layouts and boundary representations inherited through PR 139. This extension pairs adjacent logical columns to reuse their rotated parities."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/325bc3f6cf63820c084147b8ce871c26b0db7834/baselines/keccak-f1600-24r-evm",
+      "relationship": "Defines the full permutation and clean 800-byte frame ABI used by the staged checker."
+    }
+  ],
+  "research_direction": "Share theta rotations and XORs across adjacent column pairs in the full Keccak-f EVM permutation.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/139",
+        "title": "Four-column theta in the single-copy phase",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Direct generator ancestor. Retains its compact-row layout and four-column theta routine. Changes the double-copy phase, first-column stack schedule and constant materialization.",
+        "priority_evidence": "Merged result of 27,659 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/127",
+        "title": "Paired theta row layout",
+        "authors": [
+          "riudor"
+        ],
+        "relationship": "Introduced the paired parity loads, memory layouts and boundary representations inherited through PR 139. This extension pairs adjacent logical columns to reuse their rotated parities.",
+        "priority_evidence": "Merged antecedent of PR 139."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/325bc3f6cf63820c084147b8ce871c26b0db7834/baselines/keccak-f1600-24r-evm",
+        "title": "Pinned 24-round permutation",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the full permutation and clean 800-byte frame ABI used by the staged checker.",
+        "priority_evidence": "Baseline reference at the current track pin."
+      }
+    ],
+    "discovery_basis": "Compared credited and concurrent generators, examined the new PR 139 implementation and its credited ledger record, and queried the theorem index for this milestone. The index returned zero matching bricks."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-paired-column-corrections.json",
+    "reproduce": "pnp check research/submissions/keccak-paired-column-corrections.json rebuilds the runtime using the embedded Python generator. The pinned staged checker proves entry, each of 24 one-round segments and exit, and replays the complete frame on Anvil.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-139-7dfa96fc5c3c-d7e248347f67",
+      "use": "Direct generator ancestor. Retains its compact-row layout and four-column theta routine. Changes the double-copy phase, first-column stack schedule and constant materialization.",
+      "importance": "Provides the four-column baseline generator, its source notices, and the immediately preceding credited score."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, derived the paired correction identities, searched register and row schedules, placed the scratch ring, regenerated the cut invariants and checked the resulting runtime. The parent generator and its contributors retain attribution in the source."
+  },
+  "limitations": "The theorem covers clean 64-bit lanes in 25 consecutive ABI words and the exact 800-byte permutation result. Deployment, transaction calldata cost, caller overhead and other SHAKE processing are outside the frame metric."
+}

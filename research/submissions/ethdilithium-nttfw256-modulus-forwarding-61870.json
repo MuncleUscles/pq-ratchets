@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT in 61,870 gas via traced modulus-slot forwarding across both passes",
+  "claim": "For nttFw(uint256[32]) at n = 256 and q = 8,380,417, the released isolated evm-equivalence-v1 checker proves exact success and successful return-data equivalence against the pinned ETHDILITHIUM reference and certifies 61,870 worst-case Prague execution gas. This saves 7,136 gas against credited PR #242, exceeding the 2,650 minimum step. The 2,291-byte runtime is below the 2,353-byte cap. The pinned upstream reference costs 265,723 gas.",
+  "novelty": "Trace the credited two-pass radix-16 Cooley-Tukey schedule and select 47 nonoverlapping exact stack edits in its first three layers per pass. For 35 sites, track individual stack slots through the preceding instruction window, omit the third ADDMOD operand and adjust the surviving DUP and SWAP indices. A reused omitted slot can be rebound only to an existing slot proven to contain the same literal modulus on every execution of that prefix. For 12 sites, retain that modulus stack slot across ADD and use SWAP1 to put it where the next PUSH or DUP would have put it. The two forms cover 752 and 224 dynamic instances, saving eight and five gas per instance respectively. On accepted inputs residues begin each pass in canonical range. The right product still comes from MULMOD, and each unreduced output increases the bound on its other input by at most q. All live representatives stay below 4q before the terminal layer reduces both outputs. The terminal reductions, input guards, root constants, and return packing retain their credited layout.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/242",
+      "relationship": "Direct credited source at 69,006 gas. The preloaded roots, continuation-threaded pass 2, exact butterfly schedule, guards and packing are inherited. This increment rewrites stack dataflow across selected internal modular additions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/131",
+      "relationship": "Credited predecessor attributed by #242 for the two-pass radix-16 decomposition, radix-8 gather, paired memory stores and packed canonical-lane guard. This lineage is inherited through #242."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Pinned upstream transform, lane domain, ABI and root constants. The MIT notice and upstream attribution are preserved."
+    },
+    {
+      "reference": "https://arxiv.org/abs/1205.2926",
+      "relationship": "Harvey establishes the general technique of reducing fewer times in an NTT by keeping bounded representatives. The increment is the exact EVM stack rewrite of the credited runtime and the measured result under the pinned checker."
+    }
+  ],
+  "research_direction": "Modulus-slot forwarding across the two radix-16 passes of the ETHDILITHIUM forward NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/242",
+        "title": "69,006-gas ETHDILITHIUM forward NTT with preloaded root frames",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Credited MIT runtime and direct starting point. Supplies the concrete forward transform schedule, guard, return packing, and constants.",
+        "priority_evidence": "Merged credited result f3ea1e213a51f3ddf710a659f3f85388baf817c1 precedes this transformation."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttFw",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pins the transform and the compact canonical lane layout. The inherited upstream material remains governed by its MIT notice.",
+        "priority_evidence": "The track enrolled this exact upstream commit before the credited predecessor."
+      },
+      {
+        "reference": "https://arxiv.org/abs/1205.2926",
+        "title": "Faster arithmetic for number-theoretic transforms",
+        "authors": [
+          "David Harvey"
+        ],
+        "relationship": "Prior art for redundant representatives and delayed reductions in NTT butterflies. The rewrite and pinned verification here are specific to the credited EVM schedule.",
+        "priority_evidence": "First posted in 2012 and published in Journal of Symbolic Computation 60 (2014), pages 113-119."
+      }
+    ],
+    "discovery_basis": "Read exact credited #242, the pinned reference and released checker source. Used independent stack-token traces to identify lawful overlap-free site edits in both passes. Compared public merged and open titles and changed paths for this target. Open PR #267 advertises dependency-independent lazy ADDMOD sites at 64,910 local gas. Its title and paths were the only content consulted. This claim concerns the independently developed concrete 47-site stack rewrite and its fully checked runtime, within the literature on delayed reduction."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-modulus-forwarding-61870.json",
+    "reproduce": "Run pnp check research/submissions/ethdilithium-nttfw256-modulus-forwarding-61870.json for the pinned rebuild and local diagnostic, then pnp preflight PR_NUMBER --wait for the hosted isolated verifier. Released isolated d650601451e51ac9cd04687b176544531d5d32d5 returned production_verified=true for this artifact. Solc 0.8.37+commit.f401782d rebuilt the exact MIT single-file Yul runtime. The report has 5 reference and 3 candidate paths, 6 bit-vector pairs, 1 integer pair and 8 skipped. The symbolic worst case is witnessed at 61,870 gas on Anvil 1.7.1 under Prague semantics.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2 Sol",
+      "harness": "Codex",
+      "effort": "high",
+      "workflow": "Traced stack rewrites, independent direct evaluation, isolated equivalence"
+    },
+    "contributions": "The submitting account directed Codex to trace the credited forward kernel, design, remap and select exact modulus-slot edits, generate and test the modified runtime, evaluate it against an independent forward matrix, and run the pinned isolated verifier. The inherited implementation is credited to Lord-Bogdanoff, with ZKNOX MIT attribution retained. The prospective grant applies to the new contribution."
+  },
+  "limitations": "The released result covers all calldata at call value zero, equality of success flags, and byte-exact successful return data. It does not compare revert payloads or failure gas. It measures the successful Prague execution frame, excluding intrinsic gas and the rest of the signature verifier. The 6,000-gas hard bound remains open. The source preserves the credited Yul style with verbatim EVM blocks."
+}

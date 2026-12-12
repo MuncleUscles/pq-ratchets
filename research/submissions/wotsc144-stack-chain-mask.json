@@ -1,0 +1,83 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A single-buffer leanSPHINCS WOTS+C leaf at 5,716 gas",
+  "claim": "The released local equivalence checker proves matching return and revert behavior against the pinned leanSPHINCS 144-bit WOTS+C leaf. It measures a worst-case successful execution of 5,716 Prague gas, confirmed by revm. The 2,024-byte runtime saves 816 gas versus the credited 6,532-gas frontier. The required step is 760 and the code-size cap is 2,048 bytes.",
+  "novelty": "Keep the chain address fragments, encoding, running checksum and current base-four digit on the stack. A single 68-byte chain preimage is updated in place. In twelve chains the selection mask is d minus (step plus one). For digits 0 through 3, the high 144 bits of this subtraction are all ones exactly when the step is active. The low 112 bits can differ because the next preimage consumes only the high 18 bytes. Four chains use the reference full-width selection mask. This schedule fits the code-size cap and admits a proof in the released whole-program checker. The source contains an independently assemblable listing of the runtime.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/113",
+      "relationship": "The credited 6,532-gas parent supplies the fused padding check, unrolled chains, and branchless XOR selection."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/168",
+      "relationship": "Reports 5,663 gas and an independent hash-by-hash proof. It uses three chain buffers and parallel digit summation. Its author reported an inconclusive result from the pinned local checker."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/182",
+      "relationship": "Contemporaneous work also packs the endpoints as words in memory. This submission uses a single mutable chain buffer, stack-resident address fragments and two forms of chain selection."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/ae79dac4c23dfa4027f3bcdc95fc1f910cf0cc97/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Defines the 16-chain leaf, domain-separated hashes, checksum and standalone ABI."
+    }
+  ],
+  "research_direction": "Reduce chain address construction and conditional updates in standalone EVM verification of 144-bit Winternitz signatures.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/113",
+        "title": "Unrolled WOTS+C leaf and fused ABI validation",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "The credited 6,532-gas parent supplies the fused padding check, unrolled chains, and branchless XOR selection.",
+        "priority_evidence": "Public reference or submission available before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/168",
+        "title": "Three step-specific buffers and a parallel digit sum",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Reports 5,663 gas and an independent hash-by-hash proof. It uses three chain buffers and parallel digit summation. Its author reported an inconclusive result from the pinned local checker.",
+        "priority_evidence": "Public reference or submission available before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/182",
+        "title": "Word-level packing in the 144-bit leaf",
+        "authors": [
+          "weels007"
+        ],
+        "relationship": "Contemporaneous work also packs the endpoints as words in memory. This submission uses a single mutable chain buffer, stack-resident address fragments and two forms of chain selection.",
+        "priority_evidence": "Public reference or submission available before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/ae79dac4c23dfa4027f3bcdc95fc1f910cf0cc97/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+        "title": "Pinned leanSPHINCS leaf reference",
+        "authors": [
+          "leanEthereum",
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Defines the 16-chain leaf, domain-separated hashes, checksum and standalone ABI.",
+        "priority_evidence": "Public reference or submission available before this contribution."
+      }
+    ],
+    "discovery_basis": "Starting from the unrolled fused-validation implementation, tested stack layouts, digit-sum strategies and full-width versus truncated selection masks with the released checker. Benchmarked the alternative three-buffer design and retained a single in-place preimage and scalar checksum."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm",
+    "artifact_path": "research/artifacts/wotsc144-stack-chain-mask.json",
+    "reproduce": "Run pnp check research/submissions/wotsc144-stack-chain-mask.json. The annotated instruction listing in artifact.source can also be rebuilt with ratchet.evm_asm.assemble and compared byte-for-byte with the submitted runtime."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex developed and verified the stack and mask schedule, tested alternatives, and prepared the annotated artifact. The pinned reference and earlier public submissions are credited in prior_art."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone leaf on Prague. It excludes transaction overhead, deployment and full-signature verification. The truncated mask relies on the 18-byte chain element width. PR 168 reports a lower measurement under a different verification method."
+}

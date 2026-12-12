@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethdilithium-nttinv256-evm: 43,446 gas via zero-call 2-pass radix-16x16 packed GS with factored L6 and MULMOD egress",
+  "claim": "Full n = 256, q = 8,380,417 ETHDILITHIUM inverse NTT plus N^-1 = 8,347,681 scaling (nttInv(uint256[32]), selector 0xd477f5cb) executes in 43,446 worst-case Prague EVM execution gas with 2,383 bytes of MIT-licensed Yul runtime bytecode (<= 2,397-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 48,815-gas frontier (PR #288) by 5,369 gas (-11.00%, clearing the 46,015 qualifying ceiling under min_step_delta = 2,800 by 2,569 gas), on PR #277 (71,188 gas) by 27,742 gas (-38.97%), and on the 281,604-gas ZKNox ETHDILITHIUM baseline by 238,158 gas (-84.57%, 6.48x speedup).",
+  "novelty": "Replaces the 3-pass (radix-16 + radix-4 + radix-4) subroutine-dispatched schedule of PR #288 with a zero-call 2-pass (radix-16 x radix-16) 2-lane packed Gentleman-Sande kernel that eliminates the entire intermediate Pass-2 memory round-trip (128 MLOAD + 128 MSTORE + 28 JUMP) while staying within 2,383 / 2,397 bytes through five coordinated techniques: (1) Single-word Pass-1 reduction with zero-POP stack-resident twiddles: Level 0 extracts 32-bit lanes and computes lo = ADDMOD(u, v, q) and hi = MULMOD(ADDMOD(u, SUB(q, v), q), w0, q) with direct zero-POP consumption of unsigned w0..w7, then runs Levels 1-3 fully on stack with zero-POP twiddle consumption and writes 7 of 8 packed words (L3_0..L3_6) unreduced via MSIZE MSTORE, reducing only the single highest-degree word L3_7. (2) Interleaved Pass-2 radix-4 subtrees with unsigned L3/L4 twiddles: Pass 2 runs 8 iterations over j = 0..7, loading and transforming four independent radix-4 blocks (Levels 4-5) with unsigned psirev[8..15] and psirev[16..31] (eliminating 12 NOT opcodes and pre-butterfly swaps while keeping worst-case 128-bit lane magnitude <= 0.6057 * 2^127). (3) Rational-factored Level 6 fused with Level 7 and 2x-unrolled MULMOD egress: exploits psirev[3]/psirev[2] = 556/2841 (mod q) via (a0 - a4)*556 and (b4 - b0)*2841 to save 10 bits of lane growth, unrolls two 4-output groups per loop iteration with hoisted B_END/M128/Q and a single out_addr -= 0x80 step, and replaces MUL+MOD with direct MULMOD(lane, K_i, q) for K0..K3. (4) Direct (off, off-4) 32-bit MSTORE egress into split 64-byte-strided output buffers followed by a 2x-unrolled compaction loop, avoiding both 64-bit packing div terms in bv2int and intermediate address-slot swaps. (5) Local unmodified evm-equivalence-v1 Z3 proof completes in 34.70s (5 reference paths, 3 candidate paths, 6 BV + 1 Int + 8 skipped pairs, exact 43,446 worst-case gas).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/288",
+      "relationship": "Live credited frontier for ethdilithium-nttinv256-evm at 48,815 gas using a 3-pass (radix-16 + radix-4 + radix-4) subroutine-dispatched 2-lane packed GS transform with MUL+MOD post-scaling. This 2-pass radix-16x16 zero-call kernel eliminates the middle pass memory round-trip and all JUMP calls, cutting worst-case gas by 5,369 (-11.00%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/277",
+      "relationship": "Earlier credited frontier at 71,188 gas using scalar deferred butterfly differences; this 2-pass packed radix-16x16 kernel reduces gas by 27,742 (-38.97%)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream MIT-licensed ETHDILITHIUM nttInv implementation pinned by the target (281,604 gas baseline)."
+    }
+  ],
+  "research_direction": "Zero-call 2-pass radix-16x16 packed Gentleman-Sande ETHDILITHIUM inverse NTT with factored L6 and MULMOD egress.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/288",
+        "title": "ETHDILITHIUM inverse NTT in 48,815 gas via zero-MULMOD 2-lane radix-16 packed GS",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Live 48,815-gas frontier on ethdilithium-nttinv256-evm that this 2-pass radix-16x16 zero-call kernel improves on by 5,369 gas (-11.00%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      }
+    ],
+    "discovery_basis": "Inspected upstream/research (live frontier PR #288 at 48,815 gas) and open PRs against research; no active PR beats the 46,015-gas qualifying ceiling on ethdilithium-nttinv256-evm. Designed and locally verified this 43,446-gas zero-call 2-pass radix-16x16 GS kernel with exact solc 0.8.37 rebuild within 2,383 / 2,397 bytes and unmodified evm-equivalence-v1 Z3 equivalence proof in 34.70s."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-2pass-gs-43446.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttinv256-2pass-gs-43446.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the zero-call 2-pass radix-16x16 packed Gentleman-Sande ETHDILITHIUM inverse NTT with single-word Pass-1 reduction, interleaved Pass-2 radix-4 blocks, rational-factored L6 (556, 2841), 2x-unrolled hoisted MULMOD egress, and direct (off, off-4) 32-bit MSTORE compaction; verified exact solc 0.8.37 rebuild (2,383 / 2,397 B), concrete corpus equivalence, and full local Z3 proof (34.70s, 43,446 gas)."
+  },
+  "limitations": "Covers the pinned nttInv(uint256[32]) ABI for n = 256, q = 8,380,417 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 2,397-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 6,000-gas hard bound."
+}

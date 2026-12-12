@@ -1,0 +1,92 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT in 58,926 gas via deferred sums and exact q-biased differences",
+  "claim": "Starting from credited PR #278 at 61,870 gas, the released pinned evm-equivalence-v1 checker locally proves exact success and successful return-data equivalence against the enrolled ETHDILITHIUM forward NTT and measures 58,926 worst-case Prague execution gas. The 2,944-gas improvement exceeds the current 2,650 minimum step and is 294 gas below the 59,220 eligibility threshold. Pinned solc reproduces the exact 2,283-byte runtime, below the 2,353-byte cap. Hosted isolated verification remains pending.",
+  "novelty": "Compose the credited #278 modulus-forwarding runtime with two attributed bounded-representative transformations. First, adapt eight stored-sum deferrals from the selected-sum technique disclosed by open PR #161: DUP3 DUP2 DUP4 ADDMOD becomes DUP1 DUP3 ADD while preserving q, U and V for the paired store, saving 1,024 dynamic gas. Second, at 17 exact [q,U,V] difference sites replace DUP3 SUB ADDMOD, which returns (U+q-V) mod q, with the stack-depth-preserving SWAP2 ADD SUB, which returns the exact nonnegative representative U+q-V and saves 1,920 dynamic gas. Every changed value reaches a later modular consumer before observable output, and the existing bounds remain far below 256-bit overflow. Remove eight bytes from the stored-sum sites and relocate all continuation pushes, including the 15 preloaded final-column destinations. The released symbolic checker establishes equivalence for every calldata length and value in scope and witnesses the 58,926-gas worst case on revm.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/278",
+      "relationship": "Direct credited 61,870-gas bytecode and source base. Its two-pass schedule, guards, roots, modulus-slot forwarding, memory layout and return packing are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/161",
+      "relationship": "Earlier open proposal for selected deferred sums on this target. The eight stored-sum ADDMOD-to-ADD transformations are an attributed adaptation of that disclosed technique onto the later #278 frontier; this submission adds exact q-biased difference fusion and the composition proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/267",
+      "relationship": "Open dependency-independent lazy-ADDMOD selection on credited #242, locally reported at 64,910 gas. Its 23 selected sum sites were inspected during collision analysis and are already subsumed by #278; none of its candidate bytecode is used here."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Pinned upstream transform, ABI, modulus and bit-reversed twiddle constants. The MIT notice is retained."
+    },
+    {
+      "reference": "https://arxiv.org/abs/1205.2926",
+      "relationship": "Harvey gives general prior art for bounded redundant representatives and delayed NTT reductions; the exact EVM stack identities and composition with #278 are specific to this candidate."
+    }
+  ],
+  "research_direction": "Verifier-proved composition of bounded representatives with the credited ETHDILITHIUM forward NTT stack schedule",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/278",
+        "title": "ETHDILITHIUM forward NTT in 61,870 gas via traced modulus-slot forwarding across both passes",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Direct credited runtime and source base. This candidate applies 25 bounded-representative edits without changing the transform schedule.",
+        "priority_evidence": "Merged as repository commit 88f841cc2e0288a733f892b46055c915834c9114 before this work and sets the 61,870-gas frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/161",
+        "title": "ML-DSA-44 forward NTT with deferred intermediate sums",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Priority source for selected deferred intermediate sums. Eight stored-sum transformations are adapted and explicitly attributed; the later #278 dataflow, difference fusion and verified composition are new here.",
+        "priority_evidence": "Public PR #161 and commit b94a69ae2e125afb3c371fdc476cb7c51c0c084f predate this candidate and report 68,078 gas against the earlier #131 frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/267",
+        "title": "Dependency-independent lazy ADDMOD site selection for ETHDILITHIUM forward NTT",
+        "authors": [
+          "maho0638"
+        ],
+        "relationship": "Collision-audit source for lazy reductions on #242. Its artifact and 23-site manifest were inspected; mapping showed those sum sites were already ADD instructions in credited #278, so no #267 bytecode was transferred.",
+        "priority_evidence": "Public PR #267 and commit 7f31670ad6c6aff602a34e5905622a06ab061cd8 predate this candidate and locally report 64,910 gas, above the current eligibility threshold."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttFw",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream semantics, field and roots inherited through the credited runtime.",
+        "priority_evidence": "The target enrollment pins commit f9f4fe1d84e68304b425e054c273c276fe44ba11."
+      }
+    ],
+    "discovery_basis": "Read credited #278 source, bytecode and verification metadata; inspected open #161 and #267 artifacts and submissions; mapped #267's selected sites onto #278; and traced every remaining #278 ADDMOD under deterministic executions. The collision audit showed #267 was subsumed by #278. Stack analysis then identified eight attributed stored-sum sites from #161 and 17 exact q-biased difference sites that compose on #278. A relocation-aware builder produced the candidate, 260 deterministic concrete cases matched, pinned solc reproduced the bytecode, and the released checker completed all symbolic path pairs and revm witnesses."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-deferred-reductions-58926.json",
+    "reproduce": "Run pnp check research/submissions/ethdilithium-nttfw256-deferred-reductions-58926.json, then pnp preflight PR_NUMBER --wait after review. With released checker d650601451e51ac9cd04687b176544531d5d32d5, the local pinned run reports 5 reference paths, 3 candidate paths, 6 bit-vector pairs, 1 integer-lifted pair and 8 skipped pairs. Pinned solc 0.8.37+commit.f401782d reproduces the exact 2,283-byte MIT Yul runtime. Anvil 1.7.1 under Prague semantics confirms both the 265,723 reference witness and 58,926 candidate witness. Hosted production verification remains pending.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9d5f347Cb0105739660A30DF167e93524E2EDb31",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Codex GPT-5",
+      "harness": "Codex",
+      "effort": "high",
+      "workflow": "Collision audit, stack algebra, bytecode relocation, symbolic verification"
+    },
+    "contributions": "The submitting account directed Codex to audit current frontiers and open collisions, adapt and attribute prior deferred-sum work, derive the exact q-biased subtraction fusion, build and relocate the runtime, and run concrete, source-reproduction, symbolic-equivalence and revm checks. Credited #278, open #161 and upstream ZKNOX contributions are explicitly retained and attributed. The prospective grant applies to the new composition, 17 difference fusions, relocation and verification work."
+  },
+  "limitations": "The result covers call-value-zero equivalence for every calldata length and value in the released checker, equality of success flags, and byte-exact successful return data. Revert payloads and failure gas are outside the theorem. The metric is successful Prague callee-frame execution gas, excluding intrinsic gas and the enclosing signature verifier. Local pinned verification passed; production_verified remains false until hosted isolated preflight succeeds."
+}
