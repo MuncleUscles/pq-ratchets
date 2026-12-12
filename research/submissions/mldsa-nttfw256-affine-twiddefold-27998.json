@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 27,998 gas via affine-egress output packing over a twiddle-folded Montgomery schedule",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from the live credited frontier 29,374 (research/artifacts/mldsa-nttfw256-dag-handoff-29374.json) to 27,998 gas (-1,376, clearing the 490-gas minimum step) at 24,330 runtime bytes, verified equivalent to the reference by evm-equivalence-v1.",
+  "novelty": "Two independent, term-preserving rewrites of the packed forward NTT. (1) Affine-egress output stage: each in-word tail (stack suffix [l0,u,v2,z]) is assembled as one whole-word integer combination rather than per-lane SHL/OR packing; the four lane-basis constants are parked in memory once (no extra MSIZE-dependent stores) and each tail evaluates the combination in stack order, removing ~1.9k gas of packing. (2) Twiddle-folded Montgomery reduction in the two packed radix-8 passes: the per-lane low-word Montgomery multiplier m is obtained directly as m = (x * (w*QINV mod 2^32)) & M32, folding the twiddle w into the Montgomery constant and dropping the leading AND of the standard m = ((x*w & M32)*QINV) & M32 form at all 192 reduction sites, saving 3 gas each. The egress rewrite changes only the output stage; the fold changes only the reduced-packet passes, and both leave every lazy-representative bit identical, so their combination is exact.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research/artifacts/mldsa-nttfw256-dag-handoff-29374.json (live frontier, 29,374 gas)",
+      "relationship": "Starting schedule; the affine-egress base and the twiddle-fold rewrite both derive from this artifact's structure."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #262 / PR #357 (twiddle-folded Montgomery reduction, 28,798 gas)",
+      "relationship": "Public prior art for technique (2): I reproduce the same per-site fold (byte-identical to that single change) and combine it with the affine egress."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #397 (lane-basis whole-word output packing, 28,574 gas)",
+      "relationship": "Public prior art for technique (1): affine-egress output tails on the frontier schedule; I reuse the same affine formulation as the base for the combined rung."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery/twiddle constants."
+    }
+  ],
+  "research_direction": "Term-preserving output-stage affine egress combined with a packed-pass Montgomery constant fold on the DAG-scheduled packed ML-DSA forward NTT.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared the credited frontier (dag-handoff-29374) and the open non-draft PRs on the same target (checked via gh pr list -R MuncleUscles/pq-ratchets --search nttfw256): the two smallest independent local techniques are a twiddle-folded Montgomery reduction (-576 gas, PR #262/#357) and an affine whole-word output egress (-800 gas, PR #397/#351). Neither open PR applies both; I implemented both as mechanical bytecode rewrites of the frontier, verified the fold is exact for every reduced packet (multiplicand lanes < 2^32 in the two packed passes) and the egress is exact (unchanged lazy arithmetic), and measured the combined rung. Limits: I did not reproduce the per-butterfly bias-propagation DP (PR #302/#314), which is orthogonal and would stack further."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-affine-twiddefold-27998.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-affine-twiddefold-27998.json rebuilds the runtime bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul object: solc --strict-assembly --evm-version prague --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttfw256-affine-twiddefold-27998.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0df10f493B9ED2BE2Ac519C8F6B0232369DDE820",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Implemented both bytecode rewrites as deterministic Yul-generation passes over the frontier artifact, confirmed byte-for-byte solc reproduction, and ran the local evm-equivalence-v1 diagnostic plus revm gas measurement. Twiddle-fold and affine-egress techniques are public prior art (PR #262/#357 and PR #397/#351); the credited increment is their exact, verified combination on one schedule."
+  },
+  "limitations": "Equivalence covers the success flag and the exact success return payload on all calldata under evm-equivalence-v1, not revert payload bytes or revert-path gas. The folded rung stays above the 6,000-gas hard bound and does not include the orthogonal per-butterfly bias-propagation optimization."
+}
