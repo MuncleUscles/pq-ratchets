@@ -1,0 +1,51 @@
+{
+  "attribution": {
+    "contributions": "Designed and implemented the 180,157-gas Stage-1 SWAR/SAR s2 norm splice and biased ADDMOD final-norm centering on the PR #320 frontier core; verified exact solc 0.8.37 rebuild (3,917 / 4,045 B), independent-harness gas measurement, exhaustive lane-identity checks, and 680-case differential fuzzing against the frontier with 0 mismatches.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x8452Fb30C9EB462EE35E958dE2502e7016aa1310"
+  },
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 180,157 worst-case Prague EVM execution gas with 3,917 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the credited 199,529-gas frontier (PR #320) by 19,372 gas (-9.71%, clearing the 186,529 qualifying ceiling under min_step_delta = 13,000 by 6,372 gas) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,125,833 gas (-86.21%).",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/ethfalcon-core-swarsar-180145.json",
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-core-evm",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swarsar-180145.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative."
+  },
+  "kind": "algorithm",
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound. Local verification is differential fuzzing plus exact rebuild; symbolic equivalence is subject to hosted preflight.",
+  "novelty": "Replaces only the frontier Stage-1 s2 unpack/range/norm segment (frontier bytes 204-568, 31,317 gas) with a 277-byte SWAR segment and relocates the unchanged suffix. Per s2 word W: t = W + rep(0x4fff); bad = (t | W) & rep(0x8000) is an exact early-exit range test (nonzero iff some lane >= 12289, given ch was already range-checked in the prefix); m = (t + rep(0x1800)) & rep(0x8000) flags lanes >= 6145; with tt = m >> 4, the packed centered word C = W + 26*tt - (tt >> 11) has lane c mod 65536 for the centered coefficient c in [-6144, 6144], with no inter-lane carry on the valid path (flagged lane: x + 53247 in [59392, 65535]; unflagged lane: x). C is stored at 0x20 and each lane is extracted as SAR(240, MLOAD(0x20 + 2j)), sign-extending the big-endian lane directly, then squared scalarly and accumulated. No packed convolution multiplies are used; the only packed multiply is 26*tt on sparse 0x800 lanes. Stage-1 gas falls from 31,317 to 16,041. Additionally, each final-norm ADDMOD centering is biased: adding 6144 before ADDMOD and subtracting 6144 after replaces the GT/MUL/ADD conditional centering, since ((lane+6144+X) mod 12289)-6144 equals the centered coefficient except for a sign flip at c=6144, with equal square; this saves 8 gas x 512 lanes = 4,096. Total 199,529 -> 180,157.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Credited frontier for ethfalcon-core-evm at 199,529 gas. This rung keeps its prefix and NTT suffix byte-identical apart from jump-target and CODECOPY-table relocation for the Stage-1 and final-norm splices, and replaces its scalar Stage-1 s2 norm and conditional final-norm centering."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/446",
+      "relationship": "Open PR claiming 183,552 gas via even/odd packed-convolution Stage-1 norm; preflight still pending at submission preparation time (2026-12-12 11:08 UTC). This rung deliberately avoids packed convolution multiplies in favor of scalar squares for checker provability, at 180,157 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Inspected live frontier PR #320 and open core PRs; PR #373 (181,897 claimed) failed preflight with a counterexample and PR #446 (183,552 claimed, packed convolution) was still in preflight. Designed a scalar-square SWAR Stage-1 splice plus biased ADDMOD final-norm centering, measured 180,157 gas in an independent EVM harness that reproduces frontier/PR446/PR373 claimed gas exactly, differential-fuzzed 680 cases plus 60 constructed valid-norm cases (constant ntth, frontier-true and near-bound) against the frontier with 0 mismatches, exhaustively checked Stage-1 lane identities and the final-norm centering identity, and verified byte-exact rebuild with pinned solc 0.8.37+commit.f401782d. Hosted preflight remains authoritative for symbolic equivalence.",
+    "mode": "discovery",
+    "sources": [
+      {
+        "authors": [
+          "luclu"
+        ],
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; frontier rechecked 2026-12-12.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "relationship": "Credited 199,529-gas frontier improved here by 19,372 gas (-9.71%) via Stage-1 replacement and final-norm centering bias.",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress"
+      }
+    ]
+  },
+  "research_direction": "Checker-friendly SWAR Stage-1 s2 norm and biased ADDMOD final-norm centering for ETHFALCON-512 core.",
+  "schema_version": 3,
+  "title": "ethfalcon-core-evm: 180,157 gas via SWAR s2 range/centering with SAR lane extraction, scalar norm squares, and biased ADDMOD final-norm centering"
+}
