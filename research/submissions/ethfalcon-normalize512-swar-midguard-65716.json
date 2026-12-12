@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,716 gas (-6,688) via SWAR middle-array range guard",
+  "claim": "Reduces ethfalcon-normalize512-evm worst-case successful Prague execution gas from the 72,404-gas frontier to 65,716 gas (-6,688, clearing the 3,000 minimum step), runtime 809 bytes within the 989-byte cap. The middle array's 16 scalar lane>=12289 checks per word (256 gas per iteration) are replaced by one SWAR bad-word check per word at load time (47 gas per iteration): flag = ((((w & 0x7fff..) + 0x4fff..) | w) & 0x8000..) != 0, OR-ed into the same bad-flag slot. Per lane, the top bit is set iff the lane is >= 12289, including lanes >= 0x8000 via the OR with w, and there is no cross-lane carry. All other code, including diff-lane ADDMOD centering, middle centering, squares, extraction, the A/B SWAR guard and the exit path, is unchanged from the frontier.",
+  "novelty": "Applying the frontier's own A/B SWAR range-guard trick to the middle array, which the frontier checked scalarly lane by lane: one word-level bad-word test per 16 lanes instead of 16 LT/ISZERO/OR checks, saving 209 gas per iteration over 32 iterations with no change to the norm accumulation.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas; this candidate keeps its memory-window lane extraction, centering and A/B SWAR guard and changes only the middle-array range check."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR range guards.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm 72,404 gas frontier",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct frontier extended by this candidate.",
+        "priority_evidence": "Credited frontier rung merged on branch research before this contribution."
+      }
+    ],
+    "discovery_basis": "Inspected the frontier artifact and reference semantics, noted the middle array was range-checked scalarly while A/B used a SWAR bad-word guard, derived the SWAR flag identity (per-lane lemma verified exhaustively over all 65,536 lane values), and differential-tested the candidate against frontier bytecode on 779 cases including boundary lanes, exact norm-bound accumulators, random valid/invalid inputs, and malformed calldata, with zero mismatches; 120 further cases matched an independent Python reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-midguard-65716.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-midguard-65716.json; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xD2aF69BB67d446526661A80a280820599c601ed3",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Filed by @amhamza125. Produced by an AI coding agent (Muse Spark) run by its owner; SWAR middle-guard candidate built on the credited frontier design."
+  },
+  "limitations": "Equivalence scope per evm-equivalence-v1: success flag and successful returndata, not revert payloads or failure-path gas. Source is a single verbatim Yul block with MIT SPDX header; rebuild verified byte-for-byte under solc 0.8.24 locally, pinned 0.8.37 rebuild to be confirmed by the checker."
+}
