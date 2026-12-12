@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,275 gas via precomputed Montgomery twiddle products",
+  "claim": "24,569-byte Yul runtime measures 32,275 Prague exec_gas for mldsa-nttinv256-packed-evm (-676 vs the 32,951-gas PR #325 frontier; min step 530, ceiling 32,421, cleared by 146 gas). Byte-identical solc 0.8.37 rebuild; local evm-equivalence-v1 result recorded in limitations. Hosted check is authoritative.",
+  "novelty": "Each packed Montgomery reduction computes m = (diff * tw2) & M32 with tw2 = twiddle * qinv mod 2^32 precomputed per site, replacing ((diff * twiddle) & M32) * qinv & M32. Every diff lane stays below 64q < 2^30 (verified by instrumented execution: max lane 64q-64, max lane product 61 bits), so the packed product diff * tw2 has no cross-lane carry and m is bit-identical; one AND and one stack copy drop per reduction (224 reductions, -672 gas). Startup pushes the lane mask before the zero load and the first in-word block drops its zero-accumulator OR (-4 gas). The transform keeps every ADDMOD/MULMOD atom and diff computation of the frontier, so the checker's proof structure is unchanged except for the local m computation.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier (dual lazy inner sums, all-ingress MSIZE); this candidate is a local transform of its bytecode."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/319",
+      "relationship": "Earlier credited 33,524-gas frontier."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas candidate; hosted preflight failed with SIGKILL, not credited."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas with proof-friendly local strength reductions that preserve the frontier's modular atoms.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "relationship": "Credited frontier record; candidate derived by a local bytecode transform of its artifact.",
+        "priority_evidence": "Merged frontier record predates this submission.",
+        "authors": [
+          "Lord-Bogdanoff"
+        ]
+      }
+    ],
+    "discovery_basis": "Precomputing twiddle*qinv mod 2^32 per Montgomery site removes one AND and one DUP per reduction while keeping m bit-identical under the frontier's diff-lane bound (<64q); unlike lazy-sum variants that remove ADDMOD atoms and blow up the checker's Int lifting, this keeps the frontier's atom structure."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-tw2mont-32275.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-tw2mont-32275.json rebuilds the exact 24,569-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcf5a3EF75A6AC801669282741Ff914C8AA9BD06c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "ajfaysal (DevFaysal): Montgomery tw2 strength reduction, startup and first-block micro-savings, bound verification."
+  },
+  "limitations": "Local evidence: byte-exact solc 0.8.37 rebuild; 135-case equivalence vs reference bytecode in a local Python EVM reproducing frontier 32,951 and reference 52,828 exactly; instrumented bound check over 66 cases (max diff lane 64q-64, max lane*tw2 61 bits, zero m mismatches). Official evm-equivalence-v1 verdict pending at draft time; hosted certification is authoritative. Equivalence covers success flag and return payload, not revert payload bytes."
+}
