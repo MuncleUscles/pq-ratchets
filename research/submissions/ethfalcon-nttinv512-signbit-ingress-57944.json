@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 57,944 gas via SWAR sign-bit borrow ingress over the four-lane lazy inverse NTT",
+  "claim": "The artifact reaches 57,944 exec_gas (2,330 bytes runtime) on ethfalcon-nttinv512-evm under the pinned evm-equivalence-v1 checker, beating the live frontier of 64,891 gas (merged PR #420) by 6,947 gas, above the 5,900 min-step delta. The transform kernel is the four-lane lazy SWAR design credited in #420, reused byte-identically modulo address relocation; the saving comes from a new ingress range check. Instead of testing lanes one at a time, all sixteen 16-bit lanes of each of the 32 input words are tested at once with a SWAR sign-bit borrow test: with H=0x8000 repeated per lane and K=0x3001 (=q=12289) repeated per lane, lane x satisfies x>=q iff bit 15 of ((x|H)-K)|x is set. Since (x|H)>=0x8000>K in every lane, the packed subtraction never borrows across lanes, so the test is lane-exact for all 16-bit lane values. Per-word results are OR-accumulated and checked once, so ingress costs about 1,491 gas instead of the scalar check's roughly 8,532.",
+  "novelty": "The incremental technique is the sign-bit borrow ingress identity above: a single packed subtraction per input word decides x>=12289 for all sixteen lanes simultaneously, with the OR with H both preventing cross-lane borrows and supplying the sign bit that records the comparison, and the final OR with x catching lanes whose own bit 15 is already set. This differs from the scalar lane-exact check in the credited frontier #420, from the even/odd-lane split ingress in open PR #477 (58,496 gas), and from the packed odd-field validation in open PR #479 (58,661 gas): no even/odd separation, no odd-field packing, and no per-lane branching. The kernel itself is not claimed as new; it is the #420 design, cited as prior art.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Merged credited frontier for ethfalcon-nttinv512-evm at 64,891 gas (four-lane lazy SWAR inverse NTT, scalar lane-exact ingress). The transform kernel here is that design, byte-identical modulo address relocation; only the ingress range check is replaced, saving 6,947 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/477",
+      "relationship": "Open PR on the same target claiming 58,496 gas via a SWAR even/odd-lane ingress range check. Different ingress method: even/odd separation versus the sign-bit borrow test used here, which needs no lane separation. Its hosted preflight ended in a verifier timeout (not judged) when this record was written."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/479",
+      "relationship": "Open PR on the same target claiming 58,661 gas via packed odd-field validation ingress. Different ingress method from the sign-bit borrow test used here. Its hosted preflight ended in a verifier timeout (not judged) when this record was written."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON",
+      "relationship": "Upstream ETHFALCON reference (src/ZKNOX_NTT_falcon.sol, _ZKNOX_NTTINV_vectorized) pinned as the equivalence reference for this target."
+    }
+  ],
+  "research_direction": "SWAR packed-lane range validation for NTT ingress",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+        "title": "ethfalcon-nttinv512-evm: 64,891 gas via four-lane lazy inverse NTT with a lane-exact range check",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live credited frontier; source of the reused transform kernel and the scalar ingress this work replaces.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/477",
+        "title": "ethfalcon-nttinv512-evm: 58,496 gas via SWAR even/odd-lane ingress range check",
+        "authors": [
+          "bsvbox"
+        ],
+        "relationship": "Open competing rung with a different ingress method; studied to differentiate the sign-bit borrow test.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets, preflight verifier timeout, not judged."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/479",
+        "title": "ETHFALCON inverse NTT in 58,661 gas via packed odd-field validation",
+        "authors": [
+          "airdrop20a"
+        ],
+        "relationship": "Open competing rung with a different ingress method; studied to differentiate the sign-bit borrow test.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets, preflight verifier timeout, not judged."
+      }
+    ],
+    "discovery_basis": "Reviewed the credited frontier rung #420 and the open competing rungs #477 and #479 on this target, plus the pinned upstream reference. The kernel design is taken from #420 with attribution; the ingress identity was derived independently and verified by exhaustive per-lane enumeration and a Z3 bit-vector proof over the full 256-bit word. Limits: search covered this track's credited and open work on this target and the upstream reference, not the wider literature on SWAR comparison tricks."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-signbit-ingress-57944.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-signbit-ingress-57944.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --metadata-hash none --no-cbor-metadata) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Locally measured: anvil exec gas 57,944 (estimateGas minus intrinsic and calldata), solc rebuild byte-identical, 166 equivalence proxy cases against the #420 oracle (random valid/full-domain/boundary inputs, forward round-trip, calldata truncation/overlength/wrong selector), ingress identity proven by per-lane exhaustion and Z3 BV (unsat).",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Derived the SWAR sign-bit borrow ingress check, assembled the Yul artifact reusing the credited #420 kernel with address relocation, and verified gas, byte-identical recompilation, and ingress correctness as described in evidence."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data; revert payloads and failure-path gas are not compared, per the checker. The kernel is prior art (#420); only the ingress replacement is the new increment. 57,944 gas remains well above the 12,000 hard bound, so further rungs on this target remain possible."
+}
