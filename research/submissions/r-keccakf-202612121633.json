@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] at 21,873 gas with overlapping rho destinations and an early chi load",
+  "claim": "The full 24-round Keccak-f[1600] helper costs 21,873 exec_gas in the worst case on Prague for the enrolled 800-byte clean-lane STATICCALL. This saves 19,075 gas per permutation against the pinned 40,948-gas ZKNox reference and 564 against the 22,437-gas frontier held by PR #322 at the time of the local check. This clears the 410-gas step by 154 gas. The pinned evm-staged-keccak-v1 checker locally rebuilt the Python3 source and proved entry, 24 one-round stages and exit equivalent using CaDiCaL and Z3, with frame gas witnessed on revm. The 22,730-byte runtime has one straight-line path and uses no KECCAK256. This permutation implements the SHAKE core used in ZKNox ETHFALCON and the Fireblocks ML-DSA verifier. The savings apply per call to this helper.",
+  "novelty": "PR #322 alternates two row orders and shares multiplications between lanes. This schedule also shares stores. It fixes rows (0,4,1,2) with column origin 1 for the middle rounds and decreases the common rotation from 23 to 0. In each of 22 middle rounds, one product supplies the 44-bit and 20-bit rotations of lanes 16 and 18. One MSTORE at 688 places them at 688 and 701. The two 32-byte chi inputs start at 672 and 701, so they share three bytes. The scatter completes and loads the latter before a write at 696 overwrites its prefix. Two swaps suffice to leave the saved word ready for chi. Correcting both overlapping windows of row 3 places two pairs in alternating low lanes without an extra shift. Folding from column zero makes the first correction available directly. Sparse entry pairs and the final row order allow two more shared writes at each end. PR #485 proposes deleting apparent dead stores at 40, 824 and 800. This schedule uses all three offsets and preserves the unaligned reads across them.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+      "relationship": "Extended the credited Python generator and the earlier local variants derived from it. Retained the packed diagonal representation, overlapping column fold, shared rho products, fifth-row chi inputs and stage descriptions."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+      "relationship": "Upstream helper defining the clean 800-byte ABI and the 40,948 gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+      "relationship": "Audit cited in #322 for sharing the fifth-row loads."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/204",
+      "relationship": "Seven stack words with four-lane diagonal packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/213",
+      "relationship": "A sparse two-lane multiply supplies both rho rotations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/241",
+      "relationship": "Column gather, time-varying rotation and direct diagonal exit."
+    }
+  ],
+  "research_direction": "Share rho stores between packed Keccak words and schedule chi around overlapping memory reads",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+        "title": "Keccak-f[1600] with alternating row layouts and interleaved rho scatter",
+        "authors": [
+          "MuncleUscles (Edgars)",
+          "Codex"
+        ],
+        "relationship": "Extended the credited Python generator and the earlier local variants derived from it. Retained the packed diagonal representation, overlapping column fold, shared rho products, fifth-row chi inputs and stage descriptions.",
+        "priority_evidence": "Merged PR #322, credited as pr-322-289ff57480b6-1bf338c658d3 on 11 December 2026 at 22,437 exec_gas."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+        "title": "ETHFALCON Keccak-f[1600] helper",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream helper defining the clean 800-byte ABI and the 40,948 gas baseline.",
+        "priority_evidence": "The board pins the upstream helper at commit 012e08074e8c1a2b79b046ac8eac740122ec3a73."
+      }
+    ],
+    "discovery_basis": "Reviewed the credited generators through #322, including the diagonal form in #204, shared products in #213 and the rotation schedule in #241. Compared the supplied 12 December open PR snapshot including #485 with earlier local variants, including the 22,354-gas fixed-layout generator. Searched row orders, rotations, parity origins, sparse input pairs, overlapping byte placements, chi operand order and stack schedules. Tested cuts and full results against an independent permutation before running the staged checker. The search was local and bounded."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-keccakf-202612121633.json",
+    "reproduce": "pnp check research/submissions/r-keccakf-202612121633.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/r-keccakf-202612121633.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The proof covers the pinned permutation for exactly 25 clean 64-bit lanes, each zero-extended to 32 bytes. It excludes other input sizes and encodings, revert payloads, failure-path gas, deployment cost and caller-side costs such as copying and STATICCALL overhead. It does not verify a complete SHAKE implementation or either signature verifier. Repeated mask immediates and selected wider PUSH instructions increase code size and deployment cost to reduce execution gas. The score remains above the 12,000-gas hard bound. The bounded search establishes no optimum. Local checking is diagnostic and the frontier can move before hosted review."
+}
