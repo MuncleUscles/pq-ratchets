@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: packed 8x32-bit lanes with lazy reduction at 355,775 gas",
+  "claim": "Original Yul artifact reaches 355,775 exec_gas on ethfalcon-core-evm (local anvil measurement calibrated to the 1,305,990 baseline; pinned checker to confirm), below the 398,271 live frontier by 42,496 (min step 13,000), runtime 3,276 bytes within the 4,045 cap. Technique: 8 coefficients packed per word in 32-bit lanes, lazy-reduction NTT butterflies with bias, Barrett reduction split into 64-bit slots, radix-4 fused word stages, geometrically generated twiddles (no tables), SWAR expand/norm.",
+  "novelty": "Compared with the reference (scalar 512-word arrays, mulmod/addmod butterflies, embedded twiddle tables, 1,305,990 gas), this rung packs coefficients into 32-bit lanes and defers modular reduction across fused radix-4 stages, generating twiddles geometrically instead of embedding tables. Independent implementation from the reference specification only; no open PR or credited rung code was read or reused.",
+  "prior_art": [],
+  "research_direction": "Packed-lane lazy-reduction NTT for Falcon-512 core verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked open PR titles and frontier table for ethfalcon-core-evm (merged frontier 398,271; several open PRs lower, race acknowledged) and the baseline reference. Did not read open PR diffs or credited artifact sources; implementation derived from baselines/ethfalcon-core-evm/Reference.sol semantics and verified against it on 322 local cases."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-packed32-355775.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-packed32-355775.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-packed32-355775.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9198dfd2914cdE6470080bbA5d56219A767de826",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the packed-lane Yul verifier, local gas measurement (anvil, calibrated to baseline) and 322-case equivalence testing against the reference, with AI agent assistance (muse-spark-1.3)."
+  },
+  "limitations": "Equivalence covers success flag and return data; revert payloads are not compared (empty revert used). Gas is worst-case successful-path exec_gas; failure-path gas not scored. Hard bound 25,000 is far below this rung."
+}
