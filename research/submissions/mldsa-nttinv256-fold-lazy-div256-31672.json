@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 31,672 gas via twiddle-folded Montgomery, lazy lane-1 sum and div-256 final scaling",
+  "claim": "24,474-byte Yul runtime measures 31,672 Prague gas for mldsa-nttinv256-packed-evm (-1,279 vs credited PR #325 at 32,951; step 530, ceiling 32,421; also -607 vs open PR #340 at 32,279). Byte-identical solc 0.8.37 rebuild; differential-tested bit-exact vs reference.hex on zero, max-52, q-1 and 50 random valid inputs, revert edges match. Hosted pinned checker is authoritative.",
+  "novelty": "Three stacked transforms on the credited PR #325 schedule: (1) twiddle-folded Montgomery at all 224 packed sites, m = (x * (w * (-q^-1 mod 2^32) mod 2^32)) masked to 32-bit lanes; (2) pass-1 lane-1 ADDMOD replaced by plain ADD (lazy sum < 2q) with every later packed q-multiple diff bias raised by +1q per lane; (3) final-stage inv256 sum scaling via q = 1 mod 256, r = (S + t*q) >> 8 with t = ((~S) & mask255) + 1packed per lane, constants resident in memory at 2048/2080 and MSIZE append-stores made explicit.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier schedule this rung extends."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/340",
+      "relationship": "Open 32,279-gas candidate describing twiddle-folded Montgomery at all 224 packed sites; technique independently reimplemented here, artifact not copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas candidate with ADDMOD-to-ADD lazy sums; hosted preflight reported SIGKILL in the PR #325 record."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Prior credited frontier record and schedule baseline.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Twiddle-folded Montgomery, lazy lane-1 sum with +1q bias raise, and div-256 final sum scaling stack multiplicatively on the credited schedule; each transform differential-tested against the reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-fold-lazy-div256-31672.json",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-fold-lazy-div256-31672.json with pinned evm-equivalence-v1.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2895e16c619ffd42Aca01a06B99D7B018A635061",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Twiddle-folded Montgomery reimplementation, lazy lane-1 sum with bias raise, div-256 final sum scaling."
+  },
+  "limitations": "Local differential and solc-rebuild evidence only; hosted pinned checker certification is authoritative. If open PR #318 (31,947) credits first, this rung beats it by 275, below the 530 step."
+}
