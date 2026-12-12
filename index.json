@@ -15,6 +15,23 @@
       "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums, a merged Montgomery constant and depth-first radix-8 blocks",
       "status": "credited",
       "points": "475",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "950",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "950",
+        "problem": "pq-ratchets",
+        "returned_points": "190",
+        "total_award_budgets": "69035",
+        "total_awarded": "69035",
+        "total_impact_points": "0",
+        "total_initial_points": "69035",
+        "total_note_points": "135",
+        "total_reserved_points": "0",
+        "total_returned_points": "13780",
+        "transferable": false
+      },
       "awardBudget": "475",
       "initialPaid": "380",
       "impactReserve": "95",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-515-36e618dba248-5374f2a26134.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/49000062473",
-      "updatedAt": "2026-12-12T17:01:41.508Z",
+      "updatedAt": "2026-12-12T17:01:47.035Z",
       "commentId": 7654298751,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-503-c62a9441eb1e-84f60d105ea6",
