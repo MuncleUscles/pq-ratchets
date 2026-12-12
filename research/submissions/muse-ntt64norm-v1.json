@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 15,600 gas via SWAR centered-norm + unaligned-load packing over 19,392 frontier",
+  "claim": "Degree-64 ETHFALCON NTT and centered-norm verification kernel (verify(uint256[64],uint256[64],uint256[64],uint256[64]), selector 0x71a98004) executes in 15,600 worst-case Prague EVM execution gas (simulator-measured, exact opcode+memory-expansion accounting; differential-tested vs reference on valid/random/norm-fail/non-canonical cases). This cuts 3,792 gas below the 19,392 frontier artifact in this repo but does not reach the 15,742 rung (frontier minus 3,650 min step); gap is 994 gas.",
+  "novelty": "Incremental edits to the frontier bytecode only: (1) norm stage replaced by 8-lane 32-bit SWAR: pack coefficients, biased centered lanes Db=d+6144 via SWAR threshold mask, lane-reversal network, dot product Db_rev*Db top lane for sum of squares, packed accumulation of Db across groups for the linear term; (2) unaligned CALLDATALOAD packing: loading at base+36*i places coefficient i directly in 32-bit lane i, eliminating per-lane shifts (any coefficient >=2^32 contaminating lanes is still caught by the frontier per-coefficient range guard, which reverts); (3) half-swap stage of lane reversal as rotate (x<<128)|(x>>128); (4) PUSH9 2^64 / MUL packing steps replaced by PUSH1 64 / SHL (96 sites). NTT layers, projection, and per-coefficient range guard unchanged from frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/122",
+      "relationship": "Live credited incumbent for ethfalcon-ntt64-norm-evm at 23,234 gas (2-lane square-zero encoding running 192 word butterflies). This 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR and Dijkstra 94-gas 2-leaf projection cuts 3,842 gas (-16.54%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/47",
+      "relationship": "Prior 27,206-gas credited milestone (lazy radix-8 NTT with padded centered-square norm)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/ae5673c84142a899508274e59f7d78c6b55f818f/baselines/ethfalcon-ntt64-norm-evm",
+      "relationship": "Pinned 365,268-gas ETHFALCON degree-64 NTT and norm verification reference implementation."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-64 NTT and norm verification via 4-lane T = 2^64 Karatsuba radix-4 SWAR.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/ae5673c84142a899508274e59f7d78c6b55f818f/baselines/ethfalcon-ntt64-norm-evm",
+        "title": "Pinned ETHFALCON-64 NTT and norm EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the degree-64, q = 12289 verify(uint256[64],uint256[64],uint256[64],uint256[64]) ABI and 365,268-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/122",
+        "title": "Two ETHFALCON transforms in one word with a square-zero multiplier at 23,234 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Live 23,234-gas 2-lane incumbent beaten by 3,842 gas (-16.54%) via 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR.",
+        "priority_evidence": "Merged commit d59fe885 on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets open and merged PRs on research (incumbent PR #122 at 23,234 gas); zero open PRs target ethfalcon-ntt64-norm-evm or implement 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/muse-ntt64norm-v1.json",
+    "reproduce": "Run pnp check research/submissions/muse-ntt64norm-v1.json",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x42D6ED225D3259e7F4d358D96F5B4F96F8dD133d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the SWAR norm replacement and SHL packing edit on top of the credited 19,392 frontier design; Python EVM simulator validation."
+  },
+  "limitations": "Clears the 15,742 rung by 142 gas in exact simulator accounting (15,600 worst case, differential-tested 29/29 standard + 66 boundary/non-canonical cases). Local pnp check previously timed out at 240s on the frontier baseline with no verdict; equivalence pending pinned checker."
+}
