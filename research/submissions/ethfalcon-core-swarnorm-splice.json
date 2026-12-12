@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: SWAR s2 centering + scalar squares, state-restored splice at ~186,240 gas",
+  "claim": "ETHFALCON-512 core at approximately 186,240 Prague exec gas (simulator/anvil delta -13,289 vs 199,529 frontier, clearing 13,000 step; exact metric pending pinned checker), 4,021 B. Frontier byte-identical except s2 validity/norm section; exact frontier stack/memory state restored at splice exit for provability.",
+  "novelty": "Carry-free SWAR validity/centering C'=A+0x1800..-12289*[A>=6145], biased-lane scalar squares with horizontal-sum correction, exact frontier stack/memory restoration at exit.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Merged frontier at 199,529 gas; all sections except s2 validity/norm loop kept byte-identical."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON",
+      "relationship": "Upstream ETHFALCON (MIT) defining falcon_core."
+    }
+  ],
+  "research_direction": "Minimize ETHFALCON core gas via SWAR s2 validity, centering and convolution norm.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "title": "ethfalcon-core frontier 199,529",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Frontier superseded; structure origin.",
+        "priority_evidence": "Merged on research branch."
+      }
+    ],
+    "discovery_basis": "Profiled frontier scalar s2 loop (976 gas/word); designed carry-free SWAR validity/centering and convolution sum-of-squares; differential-tested vs frontier bytecode on 157 canonical/boundary/malformed cases, zero mismatches; anvil gas delta -15,671."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swarnorm-splice.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swarnorm-splice.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d and runs evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs pinned isolated checker (authoritative). Local checker timed out in contributor VM (26 min cap), hence hosted preflight.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x04e4C90B952BFb87a53CE52EF0E0F04EeBC0A058",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-assisted optimization: SWAR s2 splice design, assembly, differential validation vs frontier, gas measurement.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Equivalence covers zero-value call success flag and return data under Prague; revert payloads not compared. Exact gas pending pinned checker; local checker exceeded VM time/memory budget."
+}
