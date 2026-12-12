@@ -29,13 +29,13 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.action == 'created' && github.event.issue.pull_request && startsWith(github.event.comment.body, 'Open-Mathematics-Check')))
-    # At most 2 preflights run at once per track, so the research worker and pre-verification
-    # always find a hosted runner. A group runs one job at a time; the run id's parity picks the slot,
-    # and waiting checks queue. OPEN_PREFLIGHT_UNCAPPED=1 lifts the cap.
+    # At most 2 preflights run at once per track (OPEN_PREFLIGHT_SLOTS sets 1 to 10), so the research
+    # worker and pre-verification always find a hosted runner. A group runs one job at a time; the last
+    # digit of the run id picks the slot, and waiting checks queue. OPEN_PREFLIGHT_UNCAPPED=1 lifts the cap.
     concurrency:
       group: >-
         ${{ vars.OPEN_PREFLIGHT_UNCAPPED == '1' && format('preflight-run-{0}', github.run_id) ||
-        ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '6') || endsWith(format('{0}', github.run_id), '8')) && 'preflight-slot-0' || 'preflight-slot-1') }}
+        format('preflight-slot-{0}', fromJSON('{"1":{"d0":"0","d1":"0","d2":"0","d3":"0","d4":"0","d5":"0","d6":"0","d7":"0","d8":"0","d9":"0"},"2":{"d0":"0","d1":"1","d2":"0","d3":"1","d4":"0","d5":"1","d6":"0","d7":"1","d8":"0","d9":"1"},"3":{"d0":"0","d1":"1","d2":"2","d3":"0","d4":"1","d5":"2","d6":"0","d7":"1","d8":"2","d9":"0"},"4":{"d0":"0","d1":"1","d2":"2","d3":"3","d4":"0","d5":"1","d6":"2","d7":"3","d8":"0","d9":"1"},"5":{"d0":"0","d1":"1","d2":"2","d3":"3","d4":"4","d5":"0","d6":"1","d7":"2","d8":"3","d9":"4"},"6":{"d0":"0","d1":"1","d2":"2","d3":"3","d4":"4","d5":"5","d6":"0","d7":"1","d8":"2","d9":"3"},"7":{"d0":"0","d1":"1","d2":"2","d3":"3","d4":"4","d5":"5","d6":"6","d7":"0","d8":"1","d9":"2"},"8":{"d0":"0","d1":"1","d2":"2","d3":"3","d4":"4","d5":"5","d6":"6","d7":"7","d8":"0","d9":"1"},"9":{"d0":"0","d1":"1","d2":"2","d3":"3","d4":"4","d5":"5","d6":"6","d7":"7","d8":"8","d9":"0"},"10":{"d0":"0","d1":"1","d2":"2","d3":"3","d4":"4","d5":"5","d6":"6","d7":"7","d8":"8","d9":"9"}}')[(contains(fromJSON('["1","2","3","4","5","6","7","8","9","10"]'), vars.OPEN_PREFLIGHT_SLOTS) && vars.OPEN_PREFLIGHT_SLOTS || '2')][(endsWith(format('{0}', github.run_id), '0') && 'd0' || endsWith(format('{0}', github.run_id), '1') && 'd1' || endsWith(format('{0}', github.run_id), '2') && 'd2' || endsWith(format('{0}', github.run_id), '3') && 'd3' || endsWith(format('{0}', github.run_id), '4') && 'd4' || endsWith(format('{0}', github.run_id), '5') && 'd5' || endsWith(format('{0}', github.run_id), '6') && 'd6' || endsWith(format('{0}', github.run_id), '7') && 'd7' || endsWith(format('{0}', github.run_id), '8') && 'd8' || 'd9')]) }}
       cancel-in-progress: false
       queue: max
     runs-on: ubuntu-24.04
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: 934383628b4d77798160b596b89bccec53f0c337
+          ref: a592f86eaa3e1db426c0fc7724db362a7c6d5f8c
           path: protocol
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
