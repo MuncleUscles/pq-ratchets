@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Twiddle-folded Montgomery reduction and stack-optimal scheduling for the ML-DSA forward NTT at 29,975 gas (mldsa-nttfw256-packed-evm)",
+  "claim": "The mldsa-nttfw256-packed-evm kernel uses at most 29,975 worst-case execution gas on successful Prague zero-value calls within 13,453 B runtime bytecode, down from the live best of 30,932 gas (PR #60) and the 48,810 baseline: a saving of 957 gas, 1.95x the 490-gas minimum step. The technique folds each forward twiddle into its Montgomery reduction constant (K = tw * qinv mod 2^32, precomputed per twiddle), eliminating one 64-bit lane mask and one mask reload per reduction across all 192 Montgomery reductions, plus stack-optimal reorderings of the final mulmod block and the packed butterflies.",
+  "novelty": "Builds directly on nttfw-ssa-lifo-scheduled (30,932 gas, the live best) and reduces execution gas by 957 gas (-3.1%) and runtime codesize by 319 B (13,772 B -> 13,453 B) through four semantics-preserving transformations: (1) twiddle-folded Montgomery reduction: in every SWAR Montgomery step the reduction multiplier m = (t0 * qinv) mod 2^32 with t0 = tw * x is rewritten as m = (K * x) mod 2^32 where K = (tw * qinv) mod 2^32 is a compile-time constant per twiddle, because reduction mod 2^32 is a ring homomorphism; this drops the inner 64-bit lane mask and one mask reload per reduction (192 reductions, -3 gas each) while keeping the exact Montgomery output, since the packed lanes stay below 2^31 so K * x < 2^63 never spills across a 64-bit lane; (2) final-block first-level reordering (extract lane 0, twist lane 3, extract lane 1, twist lane 2) cutting 64 SWAPs; (3) add-first output order in the 64 later packed butterflies cutting 16 SWAPs; (4) collapsing the two per-word domain-check accumulator updates into a single combined update per butterfly, cutting 32 accumulator reloads. The twiddle-fold identity is verified by direct modular-arithmetic proof and by differential testing against the live best on 50 random valid inputs, max-lane stress inputs (all lanes q-1), and invalid inputs (lane == q, lane == 2^64-1, lane == 2^63), all matching bit for bit.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttFw(uint256[64]) ABI, canonical < q lane precondition, packed 4x64-bit layout, forward twiddle table, and 48,810-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-ssa-lifo-scheduled.json",
+      "relationship": "Live best rung (30,932 gas, 13,772 B) introducing SSA LIFO-scheduled straight-line Pass 1 with hoisted lane mask, single-accumulator domain check, commutative Montgomery operand ordering, LIFO radix-8 pair scheduling, and minimal-liveness Pass 3. This submission extends that architecture with twiddle-folded Montgomery reduction and further stack-optimal reorderings to reach 29,975 gas (-957 gas)."
+    }
+  ],
+  "research_direction": "Twiddle-folded Montgomery reduction and stack-optimal scheduling for the ML-DSA-44 forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttFwMontPackedFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, twiddle table, and 48,810-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2 main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-ssa-lifo-scheduled.json",
+        "title": "SSA LIFO-scheduled straight-line forward NTT for ML-DSA at 30,932 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Live best rung (30,932 gas) whose SSA LIFO-scheduled straight-line architecture this rung optimizes by 957 gas via twiddle-folded Montgomery reduction and further reorderings.",
+        "priority_evidence": "Committed on research branch of MuncleUscles/pq-ratchets; credited on the live ledger at 30,932 gas."
+      }
+    ],
+    "discovery_basis": "Profiled the 30,932-gas bytecode of nttfw-ssa-lifo-scheduled and measured its 192 SWAR Montgomery reductions at 48 gas each (3 MULs, 2 lane masks, 3 stack reloads). Noticed the reduction multiplier m = (t0 * qinv) mod 2^32 depends on the twiddle only through the product tw * qinv, so folding the twiddle into a per-twiddle constant K removes one mask and one reload per reduction. Proved the identity (tw * x * qinv) mod 2^32 = ((tw * qinv mod 2^32) * x) mod 2^32 by the ring homomorphism mod 2^32, bounded the packed lanes below 2^31 across all 8 stages (so K * x < 2^63 fits a 64-bit lane), and confirmed equivalence by differential testing against the live best. Separately enumerated all 24 first-level orderings of the final mulmod block and the output orderings of the packed butterflies on a local anvil harness to find the remaining SWAP savings."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw-twiddle-fold-montgomery.json",
+    "reproduce": "pnp check research/submissions/nttfw-twiddle-fold-montgomery.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs the local evm-equivalence-v1 diagnostic with python3 + z3 + anvil; pnp export-source research/artifacts/nttfw-twiddle-fold-montgomery.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc666fe0Dc1B9bc2E30C75f71b6F514cA20c1e435",
+    "contributions": "I derived the twiddle-folded Montgomery identity, proved the per-lane bound, implemented the 192-reduction rewrite plus the final-block and butterfly reorderings in the Yul source, and verified the candidate by differential testing against the live best (50 random valid inputs, max-lane stress inputs, invalid inputs) and by anvil gas measurement (29,975 exec_gas on zero input). The base SSA LIFO-scheduled architecture and the upstream ZKNox reference are the work of their respective contributors, credited in prior art."
+  },
+  "limitations": "Local check only (local-dev-unverified) until hosted preflight passes. Equivalence theorem covers exact behavior and worst-case execution gas on all zero-value Prague calls matching the pinned specification; failure-path gas and revert payloads are not constrained beyond reverting on identical inputs."
+}
