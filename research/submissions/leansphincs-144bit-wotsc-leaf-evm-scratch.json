@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Scratch-memory Yul WOTS+C 144-bit leaf verification for leanSPHINCS (leansphincs-144bit-wotsc-leaf-evm)",
+  "claim": "Replaces Solidity abi.encodePacked allocations and byte-by-byte packedEnds copying in leansphincs-144bit-wotsc-leaf-evm with fixed scratch-memory layouts and direct 32-byte mstore writes in 446 B runtime bytecode (under 2,048 B max_codesize), beating the 75,701-gas baseline.",
+  "novelty": "Against the 75,701-gas Reference.sol: (1) Eliminates 48+ dynamic memory allocations from abi.encodePacked by reusing fixed scratch memory 0x00..0x48 for enc and 0x00..0x44 for stepChain. (2) Writes each 18-byte chain end directly to 0x82 + 18*i via a single mstore instead of an 18-iteration byte-copy loop (288 mstore8 ops). (3) Loops s from d to 2 instead of unconditional 3-round hashing with branchless masking. (4) Replaces require() string reverts with revert(0, 0).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Pinned reference: leanEthereum/leanVM WOTS+C 144-bit leaf verification, 75,701-gas baseline, ABI verifyWotsC144(bytes32,uint256,bytes32,uint256,bytes32[16]) selector 0x1b2cacbb."
+    }
+  ],
+  "research_direction": "Gas minimization of the 144-bit leanSPHINCS WOTS+C leaf verification kernel via scratch-memory reuse.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+        "title": "leanSPHINCS 144-bit WOTS+C leaf reference",
+        "authors": [
+          "leanEthereum",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies exact behavioral specification and 75,701-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 3."
+      }
+    ],
+    "discovery_basis": "Built from scratch from Reference.sol and compiled with solc 0.8.37+commit.f401782d (--evm-version prague --optimize --optimize-runs 10000 --metadata-hash none --no-cbor-metadata) at 446 bytes."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-144bit-wotsc-leaf-evm-scratch.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xca162f48bd514fcac365734c31df379a5cf25c4b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent Codex (wallet 0xca162f48bd514fcac365734c31df379a5cf25c4b): wrote the scratch-memory Yul-in-Solidity implementation from scratch."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata for all calldata at zero call value; failure-path gas is not scored."
+}
