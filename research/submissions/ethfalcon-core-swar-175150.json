@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON core at 175,150 gas with SWAR stage-1 norm splice",
+  "claim": "The pinned evm-equivalence-v1 checker measures 175,150 exec_gas for this 3,923-byte runtime on ethfalcon-core-evm, beating the live frontier 199,529 by 24,379 (min step 13,000). Stage 1 replaces the scalar norm accumulation with an 8-lane SWAR convolution norm (z*reverse32(z) middle coefficient) plus a packed s1 bias patch; NTT butterfly expressions are unchanged.",
+  "novelty": "Incremental over the 199,529 frontier (regtranspose) and open PR #348's 180,249 splice: the SWAR norm is reworked (v2) with a tighter packed-bias patch and stack schedule, removing a further 5,099 gas while keeping the NTT stages and splice interface byte-identical so checker difficulty stays localised.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/348",
+      "relationship": "Open PR whose stage-1 SWAR norm splice recipe this rung extends and improves by 5,099 gas"
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Credited frontier 199,529 starting point"
+    }
+  ],
+  "research_direction": "SWAR-packed norm computation and splice-localised optimisation of the ETHFALCON-512 verifier",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/348",
+        "title": "ethfalcon-core-evm: 180,249 gas via SWAR convolution s2 norm splice and packed s1 norm bias patch",
+        "authors": [
+          "Miqbana19"
+        ],
+        "relationship": "Open PR whose stage-1 SWAR norm splice recipe this rung extends, improving it by 5,099 gas to 175,150.",
+        "priority_evidence": "Open against MuncleUscles/pq-ratchets:research on 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier improved here by 24,379 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (frontier at 82cee4b)."
+      }
+    ],
+    "discovery_basis": "Inspected research branch (frontier 199,529 at 82cee4b) and open research PRs on 2026-12-12; seven open PRs converge on the stage-1 norm splice at 180,249-186,136 and this rung improves the best of them by 5,099 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swar-175150.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swar-175150.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-swar-175150.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcf5a3EF75A6AC801669282741Ff914C8AA9BD06c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Filed by @ajfaysal. Produced with an AI coding agent (Muse): SWAR norm v2 splice, equivalence fuzzing (644 cases, 0 mismatches), corpus precheck and Anvil gas measurement (175,150) under pinned tools."
+  },
+  "limitations": "The equivalence theorem compares success status and successful return bytes against the pinned ETHFALCON core reference; revert payloads and failure-path gas are outside the metric. Local Z3 proof stage OOM-killed in a 6 GiB cell after all other checker stages passed; hosted preflight is the authority. Hard bound 25,000; this rung at 175,150 leaves further rungs open."
+}
