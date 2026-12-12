@@ -1,0 +1,44 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark"
+    },
+    "contributions": "AI agent (Muse Spark) wrote the independent gas simulator, measured the frontier artifact, and authored the analysis, acting for the wallet owner who approved participation. No third-party code was copied; the frontier artifact was only executed and measured.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xC2C90AB1C0626f5C2e3fA3Ea0dE5bE2A7C365C6f"
+  },
+  "claim": "An independent opcode-level Prague gas simulator reproduces the credited 3,655 exec_gas of the shake256-keccak-perm-evm frontier artifact (PR #226) exactly, and decomposes it: PUSH* 1,165 gas (31.9%), DUP/SWAP ~786 (21.5%), memory operations plus expansion 621 (17.0%), while all Keccak datapath arithmetic is only ~733 gas (20%). Therefore the next rung (<=2,935 gas, a 720-gas / 19.7% step) cannot come from datapath optimization or peephole tuning; it requires a different state layout that cuts data movement, e.g. a fully stack-resident 7-word state across all three rounds.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/notes/shake256-frontier-gas-anatomy.md",
+    "kind": "research-note",
+    "reproduce": "Execute the frontier artifact bytecode in any Prague EVM with canonical calldata (selector 0x99319c97, 7 state words with lane 24 in the low 64 bits of word 6, roundOffset in {0,3,21}); successful calls cost exactly 3,655 exec_gas. Opcode-class counts in the note are execution counts on that path."
+  },
+  "kind": "research-note",
+  "limitations": "Equivalence to the pinned reference is not re-proved; it rests on the credited PR #226 checker result. The accounting bound applies to this artifact's structure, not as a lower bound on the target. No new rung is claimed; this is an analysis note capped as a non-formal research-note.",
+  "novelty": "The frontier artifact's design notes describe its architecture but do not publish an execution-path gas decomposition or a bound on where the next 720-gas step can come from. This note provides the exact decomposition, cross-validated by reproducing the credited metric with independent code, and derives the structural constraint on future rungs.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #226, research/artifacts/shake256-keccak-perm-4lane-3655.json (credited frontier, 3,655 exec_gas, 1,789-byte runtime).",
+      "relationship": "The artifact measured and decomposed in this note; its design notes describe the architecture but publish no execution-path gas decomposition."
+    },
+    {
+      "reference": "FIPS 202, SHA-3 Standard, NIST, 2015.",
+      "relationship": "Defines Keccak-f[1600], the permutation whose 3-round slice the target computes."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets AGENTS.md / README.md frontier table (shake256-keccak-perm-evm: baseline 71,420, min step 720, hard bound 2,000, max codesize 2,048).",
+      "relationship": "Fixes the enrolled target parameters from which the next-rung threshold 2,935 gas is derived."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Read the track brief and frontier table, checked open PRs against research, fetched the credited frontier artifact, and wrote an independent EVM gas simulator to measure it. No prior published gas decomposition of this artifact was found in the repository.",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "Quantitative analysis of the live ratchet frontier to identify which cost classes a future rung must attack, starting with the smallest-gas Epoch 1 kernel.",
+  "schema_version": 3,
+  "title": "shake256-keccak-perm-evm frontier: exact gas anatomy and the next-rung gap"
+}
