@@ -49,7 +49,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: 8030a9fa4fe3c80fbe6cd536bd959c28cb7e9596
+          ref: 8435d8038444ab6434024f342bdef109024f53a4
           path: protocol
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -78,12 +78,16 @@ jobs:
       cancel-in-progress: false
       queue: max
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # 90 minutes, or the long job's budget plus 30 (OPEN_WORKER_BUDGET_MINUTES: 120, 180, 240, 300).
+    timeout-minutes: ${{ fromJSON('{"120":150,"180":210,"240":270,"300":330}')[format('{0}', vars.OPEN_WORKER_BUDGET_MINUTES)] || 90 }}
     defaults:
       run:
         working-directory: protocol
     env:
       OPEN_MATH_PROBLEM_DIR: ${{ github.workspace }}/problem
+      # Passed only when it is one of the budgets the timeout above knows.
+      OPEN_WORKER_BUDGET_MINUTES: ${{ contains(fromJSON('["120","180","240","300"]'), vars.OPEN_WORKER_BUDGET_MINUTES) && vars.OPEN_WORKER_BUDGET_MINUTES || '' }}
+      OPEN_PREVERIFY_SWEEP: ${{ vars.OPEN_PREVERIFY_SWEEP || '' }}
       OPEN_WORKER_PIPELINE: ${{ vars.OPEN_WORKER_PIPELINE || '' }}
       OPEN_WORKER_ACT_ON_ACCEPTED: ${{ vars.OPEN_WORKER_ACT_ON_ACCEPTED || '' }}
       OPEN_WORKER_PREVERIFY_WAIT: ${{ vars.OPEN_WORKER_PREVERIFY_WAIT || '' }}
@@ -98,7 +102,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: 8030a9fa4fe3c80fbe6cd536bd959c28cb7e9596
+          ref: 8435d8038444ab6434024f342bdef109024f53a4
           path: protocol
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -109,6 +113,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Select a valid signed claim
         id: claim
+        timeout-minutes: 90
         run: node github/open-select.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -117,16 +122,19 @@ jobs:
           OPEN_SELECT_INTAKE_POLL: ${{ needs.gate.result == 'success' && '0' || '1' }}
       - name: Build pinned isolated Lean
         if: steps.claim.outputs.comment_id != '' && steps.claim.outputs.needs_lean != 'false'
+        timeout-minutes: 90
         run: bash github/build-full-lean-v7.sh
         env:
           FULL_LEAN_V7_IMAGE: ${{ vars.FULL_LEAN_V7_IMAGE || '' }}
       - name: Build pinned isolated ratchet checker
         if: steps.claim.outputs.comment_id != '' && steps.claim.outputs.needs_ratchet != 'false'
+        timeout-minutes: 90
         run: bash github/build-ratchet-v1.sh
         env:
           RATCHET_V1_IMAGE: ${{ vars.RATCHET_V1_IMAGE || '' }}
       - name: Verify and implement GenLayer's final decision
         if: steps.claim.outputs.comment_id != ''
+        timeout-minutes: 90
         run: node github/open-worker.mjs
         env:
           REVIEW_RETRY_HASH: ${{ steps.claim.outputs.retry_hash }}
