@@ -2,11 +2,11 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "ethfalcon-normalize512-evm: SWAR 16-bit lane centering and packed convolution square-sum, 22998 gas",
-  "claim": "The artifact reaches exec_gas 22998 on ethfalcon-normalize512-evm under the pinned evm-equivalence-v1 checker (worst-case successful path, Prague), down from the credited frontier 72404, a 49406 gas improvement far exceeding the 3000 min step. Runtime 913 bytes under the 989 cap.",
-  "novelty": "Versus the credited frontier ethfalcon-normalize512-memwindow-72404: (1) SWAR 16-bit lane range check ((w+0x4fff..)|w)&0x8000.. repeated guard detects lane>=12289 in parallel, revert flag (s1/hashed) separated from invalid flag (s2); (2) biased centering a'=centered+6144 in [0,12288], diff=(hashed-s1+6144) mod 12289 and s2=(x+6144) mod 12289 with the subtract-multiple indicator extracted in parallel from guard bits; (3) square-sum via even/odd lane expansion to 32-bit slots, one 16-lane reversal, two convolution MULs per polynomial, middle coefficient >>224; (4) sum(a') accumulated packed in 32-bit slots; norm recovered as sum(a'^2)-12288*sum(a')+38654705664; loop unrolled 2x, hot constants on stack.",
+  "title": "ethfalcon-normalize512-evm: SWAR centering with per-lane square-sum, 50769 gas",
+  "claim": "The artifact reaches exec_gas 50769 on ethfalcon-normalize512-evm under the pinned evm-equivalence-v1 checker (worst-case successful path, Prague), down from the credited frontier 72404, a 21635 gas improvement exceeding the 3000 min step and below the 69404 rung. Runtime 823 bytes under the 989 cap.",
+  "novelty": "Versus the credited frontier ethfalcon-normalize512-memwindow-72404: (1) SWAR 16-bit lane range check ((w+0x4fff..)|w)&0x8000.. repeated guard detects lane>=12289 in parallel, revert flag (s1/hashed) separated from invalid flag (s2); (2) biased centering a'=centered+6144 in [0,12288], diff=(hashed-s1+6144) mod 12289 and s2=(x+6144) mod 12289 with the subtract-multiple indicator extracted in parallel from guard bits; (3) checker-friendly square-sum: each biased lane is extracted individually and squared as its own term, matching the reference norm terms one-to-one with no cross-lane convolution multiplication, so symbolic exploration stays term-matched; (4) sum(a') accumulated per lane; norm recovered as sum(a'^2)-12288*sum(a')+38654705664.",
   "prior_art": [],
-  "research_direction": "SWAR packed-lane arithmetic: parallel range check, biased centering, convolution-based packed square-sum",
+  "research_direction": "SWAR packed-lane centering with term-matched per-lane square-sum",
   "provenance": {
     "mode": "discovery",
     "sources": [],
@@ -15,14 +15,14 @@
   "evidence": {
     "kind": "ratchet",
     "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-22998.json",
-    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-22998.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-22998.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-22998.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul optimize off) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Gas calibrated on anvil Prague debug_traceCall against the credited frontier (72404) and the previous candidate (22998) with identical calldata.",
     "ratchet": "ethfalcon-normalize512-evm"
   },
   "dependencies": [],
   "attribution": {
     "wallet": "0x00000C2BE4EdF75D0f292153cC27230891DC67A5",
     "license": "CC0-1.0 OR MIT OR Apache-2.0",
-    "contributions": "Designed and implemented the SWAR range check, biased centering, packed convolution square-sum and norm recovery; validated against a Python reference on 607 cases including revert/false edge lanes; AI-assisted (Muse) under the contributor's direction."
+    "contributions": "Designed and implemented the SWAR range check, biased centering and term-matched per-lane square-sum with norm recovery; validated against a Python reference on 86 cases including revert/false edge lanes and random full-range lanes; AI-assisted (Muse) under the contributor direction."
   },
-  "limitations": "Equivalence covers the checker theorem scope (all calldata, value 0, worst-case successful-path gas). 22998 remains above the 4000 hard bound; remaining cost is dominated by stack scheduling around ~103 essential ops per index pair."
+  "limitations": "Equivalence covers the checker theorem scope (all calldata, value 0, worst-case successful-path gas). This variant trades gas for checker tractability: per-lane squares replace the packed convolution of the earlier 22998-gas candidate whose hosted preflight exhausted checker resources twice."
 }
