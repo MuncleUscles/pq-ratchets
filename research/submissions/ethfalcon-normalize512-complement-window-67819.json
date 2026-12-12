@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Complemented s1 window and gt s2 range flag for ethfalcon-normalize512-evm",
+  "claim": "Artifact reaches 67819 exec_gas locally (anvil-measured, calibrated against the credited frontier) on ethfalcon-normalize512-evm, beating the credited frontier 72404 by more than the 3000 min step, by storing complemented s1 lanes (q-s1_i) in the memory window and using gt(v,12288) for the s2 range flag.",
+  "novelty": "Compared with the credited memory-window frontier (72404), this rung removes the per-lane q-s1 subtraction via a complemented s1 window (Qpack-s1word), replaces s2 iszero(lt(q,v)) flagging with gt(v,12288), simplifies the s1 SWAR flag, and keeps the loop pointer on stack top across the tail.",
+  "prior_art": [],
+  "research_direction": "Complemented-lane memory window and comparison simplification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built on the credited frontier artifact ethfalcon-normalize512-memwindow-72404 architecture (attributed in source) and upstream reference semantics; no open uncredited PR artifacts were copied or read. Earlier lower-gas SWAR/mod designs exhausted local checker memory, so this minimal-change solver-compatible rung was chosen."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-complement-window-67819.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-complement-window-67819.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-complement-window-67819.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0744bb50c072f5b92e7bbc1f2fcaf43c23e09b00",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original local design, hand assembly, anvil differential testing against a Python reference and the credited frontier, and checker verification; upstream semantics from ZKNoxHQ/ETHFALCON under MIT."
+  },
+  "limitations": "Equivalence covers success flag and returndata plus revert occurrence, not revert payload bytes or failure-path gas; metric remains far above the 4000 hard bound, so further rungs remain possible with packed dot-product norm evaluation."
+}
