@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 inverse NTT with deferred modular differences",
+  "claim": "The candidate measures 152,868 successful frame gas and 2,341 runtime bytes. The preceding credited result is 168,740 gas. The measured reduction is 15,872 against a required step of 5,900.",
+  "novelty": "The 31 selected additions retain ordinary unsigned representatives until a subsequent field operation. All selected additions fit in 256 bits. A later operation reduces modulo 12,289 before the result reaches any output lane.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+      "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+      "relationship": "Starting source for the three radix-8 passes, stack-preloaded twiddles, input range test and output packing."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream inverse NTT specification, psirev table, nm1modq scaling, and SWAR range check pinned by target.json."
+    }
+  ],
+  "research_direction": "Reduce successful EVM frame gas for ethfalcon-nttinv512-evm under its enrolled bytecode cap.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+        "title": "ETHFALCON 512-point inverse NTT with a folded final difference multiplier at 168,740 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+        "priority_evidence": "Credited in pr-128-befba22f198f-75df3fdbebab at 168,740 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+        "title": "ETHFALCON inverse NTT (n = 512) at 175,470 gas: stack-preloaded Pass 1 twiddles, pre-pushed-q 48/51-gas GS butterflies, and zero-JUMP Pass 3",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Starting source for the three radix-8 passes, stack-preloaded twiddles, input range test and output packing.",
+        "priority_evidence": "The research branch merges PR #120 from luclu. The supplied board frontier credits pr-120-3da869ca58e9-a394afbb5a88 at 175,470 exec_gas."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNox ETHFALCON _ZKNOX_NTTINV_vectorized",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Upstream inverse NTT specification, psirev table, nm1modq scaling, and SWAR range check pinned by target.json.",
+        "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      }
+    ],
+    "discovery_basis": "Checked the ledger, the public PRs, the pinned upstream reference and the Proof LEGO milestone index. The index returned no matching brick."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-inverse-deferred-differences.json",
+    "reproduce": "Run pnp check research/submissions/falcon-inverse-deferred-differences.json and pnp preflight PR_NUMBER --wait. An independent symbolic execution compared the accepted calldata domain and every returned lane to the credited predecessor, with an overflow and congruence check for each changed addition.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-128-befba22f198f-75df3fdbebab",
+      "use": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+      "importance": "Provides the preceding credited implementation and its measured cost."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, implemented and measured this schedule and checked its output and acceptance behavior."
+  },
+  "limitations": "Gas covers successful calls to this standalone kernel. The independent proof and corpus replay accompany local development. The pinned hosted checker must certify the exact revision before it can be signed."
+}
