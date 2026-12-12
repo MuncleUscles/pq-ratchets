@@ -1,1 +1,66 @@
-{"attribution":{"contributions":"Twiddle-folded Montgomery, lazy lane-1 sums with +65q bias correction, folded div-256 final scaling.","license":"CC0-1.0 OR MIT OR Apache-2.0","wallet":"0xFF3E7F521a99623e64AbD4b0AD39ce65CdAee0e2"},"claim":"24,474-byte Yul runtime measures 31,576 Prague gas for mldsa-nttinv256-packed-evm (-1,375 vs credited frontier PR #325 at 32,951; step 530, ceiling 32,421). Byte-identical solc 0.8.37 strict-assembly rebuild. Differential vs frontier bytecode: 1,500 random valid inputs, structured/max-lane/q-multiple patterns, lane-1-heavy inputs and revert edges all match on success flag and exact return data. Hosted check is authoritative.","dependencies":[{"id":"pr-325-frontier-32951","importance":"Establishes the previous awarded gas record and the schedule transformed here.","use":"Prior credited 32,951-gas frontier schedule."}],"evidence":{"artifact_path":"research/artifacts/mldsa-nttinv256-fold-lazy-div256-31576.json","kind":"ratchet","ratchet":"mldsa-nttinv256-packed-evm","reproduce":"Replay research/artifacts/mldsa-nttinv256-fold-lazy-div256-31576.json with pinned evm-equivalence-v1."},"kind":"algorithm","limitations":"Local differential and Prague gas evidence only; no local Z3 certification. Hosted pinned preflight checker is the authoritative equivalence and metric verdict.","novelty":"Stacks twiddle-folded Montgomery at all 224 packed sites, lazy lane-1 pass-1 sums, and div-256 final scaling on the credited schedule, with two corrections: packed bias constants are raised by +65q per lane (not +1q), because the lazy lane-1 sum (<2q) doubles through the sum path to ~64q at egress and a +1q raise lets diff lanes borrow across lanes on rare valid inputs; and the div-256 correction uses t = 256 - (S & 0xff) per lane, folding the +1 into the 256-pack constant and saving 3 gas per final site versus the ((~S) & 0xff) + 1 form.","prior_art":[{"reference":"https://github.com/MuncleUscles/pq-ratchets/pull/325","relationship":"Credited 32,951-gas frontier schedule this candidate transforms."},{"reference":"https://github.com/MuncleUscles/pq-ratchets/pull/376","relationship":"Open 31,672-gas candidate using the same three transform families; differential testing against the frontier bytecode found a valid-input counterexample (lane-1 borrow under its +1q bias raise), which the +65q raise here fixes, and this candidate measures 96 gas below it."},{"reference":"https://github.com/MuncleUscles/pq-ratchets/pull/318","relationship":"Open 31,947-gas candidate; hosted preflight failed with SIGKILL."}],"problem":"pq-ratchets","provenance":{"discovery_basis":"Independent re-derivation of the three transforms on the credited schedule, differential counterexample search that exposed the lane-1 borrow under a +1q bias raise, +65q bias correction, and the t = 256 - (S & 0xff) div-256 fold.","mode":"extension","sources":[{"authors":["duallazy"],"priority_evidence":"Merged frontier record predates this submission.","reference":"https://github.com/MuncleUscles/pq-ratchets/pull/325","relationship":"Prior credited frontier record and comparison baseline; schedule reused under CC0-1.0 OR MIT OR Apache-2.0.","title":"ML-DSA packed inverse NTT at 32,951 gas"},{"authors":["kkagebunsin"],"priority_evidence":"Open PR predates this submission.","reference":"https://github.com/MuncleUscles/pq-ratchets/pull/376","relationship":"Open candidate whose public transform descriptions overlap; bound correction and div-256 fold are this submission's delta.","title":"mldsa-nttinv256-packed-evm: 31,672 gas via twiddle-folded Montgomery, lazy lane-1 sum and div-256 final scaling"}]},"research_direction":"Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.","schema_version":3,"title":"ML-DSA packed inverse NTT at 31,576 gas via twiddle-folded Montgomery, sound lazy lane-1 sums and folded div-256 scaling"}
+{
+  "attribution": {
+    "contributions": "Twiddle-folded Montgomery, lazy lane-1 sums with +65q bias correction, folded div-256 final scaling.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xFF3E7F521a99623e64AbD4b0AD39ce65CdAee0e2"
+  },
+  "claim": "24,474-byte Yul runtime measures 31,576 Prague gas for mldsa-nttinv256-packed-evm (-1,375 vs credited frontier PR #325 at 32,951; step 530, ceiling 32,421). Byte-identical solc 0.8.37 strict-assembly rebuild. Differential vs frontier bytecode: 1,500 random valid inputs, structured/max-lane/q-multiple patterns, lane-1-heavy inputs and revert edges all match on success flag and exact return data. Hosted check is authoritative.",
+  "dependencies": [
+    {
+      "id": "pr-325-frontier-32951",
+      "importance": "Establishes the previous awarded gas record and the schedule transformed here.",
+      "use": "Prior credited 32,951-gas frontier schedule."
+    }
+  ],
+  "evidence": {
+    "artifact_path": "research/artifacts/mldsa-nttinv256-fold-lazy-div256-31576.json",
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttinv256-packed-evm",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-fold-lazy-div256-31576.json with pinned evm-equivalence-v1."
+  },
+  "kind": "algorithm",
+  "limitations": "Local differential and Prague gas evidence only; no local Z3 certification. Hosted pinned preflight checker is the authoritative equivalence and metric verdict.",
+  "novelty": "Stacks twiddle-folded Montgomery at all 224 packed sites, lazy lane-1 pass-1 sums, and div-256 final scaling on the credited schedule, with two corrections: packed bias constants are raised by +65q per lane (not +1q), because the lazy lane-1 sum (<2q) doubles through the sum path to ~64q at egress and a +1q raise lets diff lanes borrow across lanes on rare valid inputs; and the div-256 correction uses t = 256 - (S & 0xff) per lane, folding the +1 into the 256-pack constant and saving 3 gas per final site versus the ((~S) & 0xff) + 1 form.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier schedule this candidate transforms."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/376",
+      "relationship": "Open 31,672-gas candidate using the same three transform families; differential testing against the frontier bytecode found a valid-input counterexample (lane-1 borrow under its +1q bias raise), which the +65q raise here fixes, and this candidate measures 96 gas below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas candidate; hosted preflight failed with SIGKILL."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Independent re-derivation of the three transforms on the credited schedule, differential counterexample search that exposed the lane-1 borrow under a +1q bias raise, +65q bias correction, and the t = 256 - (S & 0xff) div-256 fold.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "duallazy"
+        ],
+        "priority_evidence": "Merged frontier record predates this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "relationship": "Prior credited frontier record and comparison baseline; schedule reused under CC0-1.0 OR MIT OR Apache-2.0.",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas"
+      },
+      {
+        "authors": [
+          "kkagebunsin"
+        ],
+        "priority_evidence": "Open PR predates this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/376",
+        "relationship": "Open candidate whose public transform descriptions overlap; bound correction and div-256 fold are this submission's delta.",
+        "title": "mldsa-nttinv256-packed-evm: 31,672 gas via twiddle-folded Montgomery, lazy lane-1 sum and div-256 final scaling"
+      }
+    ]
+  },
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "schema_version": 3,
+  "title": "ML-DSA packed inverse NTT at 31,576 gas via twiddle-folded Montgomery, sound lazy lane-1 sums and folded div-256 scaling"
+}
