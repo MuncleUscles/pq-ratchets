@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Direct calldata-to-return 9-word unrolled SWAR unpackZ kernel at 49,579 gas",
+  "claim": "The mldsa-unpackz256-packed-evm kernel uses at most 49579 execution gas on successful Prague zero-value calls within 18,376 B runtime bytecode, down from the 76,592-gas pinned baseline (-27013, 35.27%, required step 770). Decodes all 2,304 calldata bytes directly from calldata into return memory (0..8224) with zero intermediate bytes allocation or abi-encoded dynamic array copies, using a 4-iteration 18-word (64-group) unrolled Yul kernel with word-boundary straddle shifting (72 bswaps total vs baseline 128), single-mask XOR 64-bit byte swap, hoisted loop state variables, and packed 4x64-bit SWAR range-checking and canonical modular subtraction. Reproducible from embedded Yul source under solc 0.8.37 (--evm-version prague --optimize-runs 1000000 with optimizer disabled to avoid ConstantCodeCopy pools). Pending hosted evm-equivalence-v1 verification.",
+  "novelty": "Compiles to 18,376 bytes of Prague bytecode via four optimizations over ZKNox Reference.sol: (1) Zero-copy direct calldata-to-return streaming: reads calldata[4..2308] directly via CALLDATALOAD and writes the 256 packed canonical output words plus normOk flag straight to memory[0..8224] for return(0, 8224), eliminating calldata-to-memory bytes allocation, nested uint256[][] heap allocations, and post-loop ABI encoding; (2) 18-word / 64-group periodicity (4 iterations instead of baseline 128 x 18-byte pairs): unrolls two 9-word (32-group) periods per loop iteration so every 9-byte little-endian group is extracted either from a single byte-swapped 256-bit calldata word or one word-straddle shift, reducing 256-bit bswap evaluations from 128 to 72 (9 per 288-byte block) and eliminating 124 loop headers; (3) ConstantCodeCopy-free unrolled Yul (compiler.optimize=false) with single-mask XOR 64-bit swap ({let _a := and(w, m64); w := or(shl(64, _a), shr(64, xor(w, _a)))}) to prevent solc's backend from synthesizing (1<<192)-1 constants at runtime twice per word, saving 144 SHL/SUB ops; (4) Single-bit ok accumulation initialized to _B24 (clearing all non-bit-24 lanes up front so per-group updates omit trailing _B24 masks until final eq(ok, _B24)).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 unpackZ(bytes32[72]) ABI, strict coefficient range [79, 262065], packed 4x64-bit layout, and 76,592-gas baseline."
+    }
+  ],
+  "research_direction": "Direct calldata-to-return unrolled SWAR unpacking and norm verification for ML-DSA-44",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked pq-ratchets Epoch 2 frontier on mldsa-unpackz256-packed-evm (76,592-gas pinned baseline, zero open or merged competing PRs).",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM unpackZPacked ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 76,592-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2 main."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-direct-swar.json",
+    "reproduce": "solc 0.8.37 (--standard-json with language=Yul, evmVersion=prague, optimizer.enabled=false) reproduces the exact 18,376-byte runtime bytecode; pnp check verifies source-to-bytecode rebuild and 19/19 corpus checks; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 + revm).",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the zero-copy 18-word unrolled Yul SWAR unpacker, single-mask XOR 64-bit byte swap, _B24 single-bit norm accumulator, and differential test suite."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for mldsa-unpackz256-packed-evm, excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than custom error payloads; evm-equivalence-v1 verifies success-flag equality and identical returndata on success."
+}
