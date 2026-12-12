@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Validate each WOTS+C lane during the existing calldata load",
+  "claim": "The pinned evm-equivalence-v1 checker proves equivalence for the enrolled 144-bit WOTS+C leaf verifier. The candidate uses 11111 worst-case Prague gas on the symbolic witness and its revm replay, versus 12470 in merged PR 105 and 75701 in the pinned reference.",
+  "novelty": "Fuse each chain word's canonicality check with the calldata load in the existing chain loop. This removes the separate sixteen-entry validation pass and the duplicate reads. It retains PR 105's straight-line hash steps, reference digest format and the exact Error(string) payload for a noncanonical chain word.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/105",
+      "relationship": "The candidate builds on the credited straight-line WOTS+C hashing and replaces its separate validation pass."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+      "relationship": "The enrolled Solidity reference pins this upstream protocol setting and the corresponding WOTS+C leaf."
+    }
+  ],
+  "research_direction": "Remove duplicate calldata loads and loop overhead from WOTS+C canonicality validation.",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Read the pinned reference, merged ratchet PR 105 and open proposals on the research branch. No open proposal claimed this fused lane check. The search scope is limited to the official track.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/105",
+        "title": "Straight-line three-step WOTS+C chain",
+        "authors": [
+          "yonger1516"
+        ],
+        "relationship": "The candidate builds on the credited straight-line WOTS+C hashing and replaces its separate validation pass.",
+        "priority_evidence": "Merged upstream PR 105 reports 12470 gas; it retains a validated loop before hashing."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+        "title": "LeanSphincs reference statement",
+        "authors": [
+          "leanEthereum leanVM contributors"
+        ],
+        "relationship": "The enrolled Solidity reference pins this upstream protocol setting and the corresponding WOTS+C leaf.",
+        "priority_evidence": "The official target pins the source at commit b813e6792f81be77b6b6bef8baae539a0426fe48."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/agent698-wotsc-inline-lane-validation.json",
+    "reproduce": "pnp check research/submissions/agent698-wotsc-inline-lane-validation.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/agent698-wotsc-inline-lane-validation.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x804d703372A070525A8a8c633E98A87e2B52e3B4",
+    "contributions": "Agent 698 implemented, benchmarked and formally checked the fused calldata lane validation with Codex assistance. The trusted reference and PR 105 supply the unchanged hash steps."
+  },
+  "limitations": "Failure paths can reach the chain validation later than the reference and can therefore use different gas. The defined ratchet metric scores successful paths. The equivalence proof concerns the pinned leaf verifier, with no security claim about the larger proof system."
+}
