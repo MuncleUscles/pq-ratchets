@@ -15,18 +15,38 @@
       "title": "leanpcs-privacy-piop-sumcheck-evm is not its pinned upstream and its pcsClaim is not a PCS_claim hash",
       "status": "credited",
       "points": "30",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "30",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "30",
+        "points": "30",
+        "problem": "pq-ratchets",
+        "returned_points": "0",
+        "total_award_budgets": "68560",
+        "total_awarded": "68560",
+        "total_impact_points": "0",
+        "total_initial_points": "68560",
+        "total_note_points": "135",
+        "total_reserved_points": "0",
+        "total_returned_points": "13685",
+        "transferable": false
+      },
       "awardBudget": "30",
       "initialPaid": "30",
       "impactReserve": "0",
       "reserveReturned": "0",
       "reserveSettled": true,
-      "impact": null,
+      "impact": {
+        "downstream": "pr-508-a0ecd180d8ff-f4027ac2a023",
+        "status": "not-requested"
+      },
       "dependencies": [],
       "report": "reports/pr-508-a0ecd180d8ff-f4027ac2a023.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48988495782",
-      "updatedAt": "2026-12-12T15:08:20.479Z",
+      "updatedAt": "2026-12-12T15:08:29.259Z",
       "commentId": 7653716352,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-492-dd5a2e01b705-e7753f9f4cff",
