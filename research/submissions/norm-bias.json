@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 68,308 gas via bias-centered s1 lanes",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 68,308 worst-case Prague EVM execution gas with 847 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 4,096 gas (-5.66%, 1.37x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219), clearing the 69,404 qualifying ceiling by 1,096 gas, and 233,504 gas (-77.37%) below the 301,812-gas ZKNox ETHFALCON baseline. Differential-tested against the reference on 788 random + edge cases (s2 lanes at q-1/q/q+1/0/0xffff/0x8000/6144/6145, all-max/all-q/all-q+1/all-q-1, cs1/ch boundary reverts, malformed calldata), 0 mismatches.",
+  "novelty": "Keeps PR #219's entire fused 16-lane memory-window schedule and changes only the s1 centering arithmetic, per lane. The incumbent computes diff = (cs1 - hashed) mod q with ADDMOD, then centers with GT(diff, 6144) + MUL(-q) + ADD before squaring. This submission biases the ADDMOD operand instead: r = (cs1 + 6144 + (q - hashed)) mod q (one extra DUP6+ADD before the same ADDMOD), then squares (6144 - r) via DUP4+SUB. Since r = (diff + 6144) mod q, 6144 - r equals the negated centered representative of diff (diff = 6144 gives -6144 instead of +6144), so the squared term accumulated into the norm is identical for every lane. The GT and the MUL by -q disappear: 8 gas saved per lane x 512 lanes = 4,096 gas, and 32 fewer runtime bytes. The transform is purely per-lane arithmetic in the same shape the incumbent already proves (ADDMOD plus ADD/SUB); no word-parallel/SWAR lane packing is introduced, and the s2 range check, cs1/ch SWAR range flags, revert behavior, and epilogue are byte-identical to PR #219 apart from the shifted revert jump target.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (fused 16-lane zero-padded memory-window centered L2 norm verifier, 879 bytes). This submission keeps its schedule and only replaces the per-lane s1 GT/MUL centering with bias-centered ADDMOD arithmetic, cutting 4,096 gas (-5.66%) and 32 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/298",
+      "relationship": "Open PR claiming 65,236 gas via an ADDMOD-shift diff (10 Dec); no hosted preflight checks reported as of 12 Dec, so it is uncredited and has no equivalence verdict. This submission is an independently derived minimal-diff per-lane bias-centering change on PR #219's exact schedule at 68,308 gas; the credited frontier remains PR #219 at 72,404 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/364",
+      "relationship": "Our own open PR claiming 65,524 gas via a word-parallel SWAR s2 range check; hosted preflight failed with the isolated checker killed (SIGKILL, not judged). This submission deliberately avoids the SWAR shape and instead uses per-lane bias centering, which keeps the arithmetic form of the credited incumbent."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/354",
+      "relationship": "Open PR claiming 65,245 gas via SWAR word-level s2 out-of-range accumulation; hosted preflight failed and it is uncredited. Different technique from this submission's per-lane bias centering."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/82cee4ba0622e640438c92d47cecaa77638456fb/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via per-lane bias-centered modular arithmetic.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/82cee4ba0622e640438c92d47cecaa77638456fb/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ratchet(ethfalcon-normalize512-evm): fused 16-lane zero-padded memory-window centered L2 norm verifier at 72,404 gas",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live 72,404-gas incumbent beaten by 4,096 gas (-5.66%) by replacing only its per-lane s1 GT/MUL centering with bias-centered ADDMOD arithmetic.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets research branch (HEAD 82cee4b, 12 Dec 2026), the pnp list frontier (173 items, protocol 27216811), and open PR metadata: live credited incumbent PR #219 at 72,404 gas, qualifying ceiling 69,404. Lower open normalize PRs are uncredited (SWAR preflights failed/killed, #298 has no preflight run). This candidate was derived by disassembling the credited PR #219 blob and replacing its per-lane centering identity; differential-tested 494/494 + 294/294 against the reference, 0 mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/norm-bias.json",
+    "reproduce": "Run pnp check research/submissions/norm-bias.json with the pinned evm-equivalence-v1 checker (protocol 27216811) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 847-byte runtime (<= 989 B), symbolically prove full bitwise equivalence to the pinned reference, and measure 68,308 worst-case Prague execution gas (local fastgas harness: fastgas-normalize.sh yul work/norm-bias-s23.yul; differential test: difftest-normalize.py, 788 cases, 0 mismatches).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x001F6527251924996A63B10A1Cf951f7781a6a8E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Bias-centered s1 lane arithmetic for the normalize512 memory-window verifier: r = (cs1 + 6144 - hashed) mod q with (6144 - r)^2 replacing GT/MUL centering of (cs1 - hashed) mod q, byte-level surgery on the PR #219 verbatim blob preserving its schedule, differential testing (788 cases), and gas measurement (68,308 gas, -4,096 vs incumbent)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas (incl. the EIP-7623 total-gas floor, which binds on nonzero-heavy calldata on some clients and is outside the execution-gas metric), and forward/inverse NTT stages are out of scope."
+}
