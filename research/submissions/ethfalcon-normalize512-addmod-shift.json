@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,236 gas via ADDMOD-shift diff on memory-window frontier",
+  "claim": "Local candidate v6 executes in 65,236 worst-case Prague EVM execution gas with 847 bytes runtime.",
+  "novelty": "ADDMOD-shift diff centering and/or SWAR s2 range flag with lane-by-lane centering on memory-window extraction.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 77,264 gas (fused Pass B + SWAR range guard with 16-lane shift-and-mask unrolling). This zero-padded memory-window extraction cuts 4,860 gas (-6.29%) below it while remaining 110 bytes under the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via zero-padded memory-window lane extraction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "title": "ratchet(ethfalcon-normalize512-evm): fused Pass B + SWAR 16-lane normalize at 77,264 gas",
+        "authors": [
+          "phee24"
+        ],
+        "relationship": "Live 77,264-gas incumbent beaten by 4,860 gas (-6.29%) via zero-padded 128-byte memory-window lane extraction and zero-SWAP SWAR15.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets merged and open PRs on research (live incumbent PR #188 at 77,264 gas; all lower open PRs lack passing hosted preflight); no verified submission beats 77,264 gas with zero-padded 128-byte memory-window lane extraction."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-addmod-shift.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-v6.json with pinned evm-equivalence-v1 checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3B0760A6903c1358eAef782Ba83F1f17b3337784",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "gamespan88 with Muse replaced the frontier diff computation with an ADDMOD-shift form z=(h+18433-s1)%q, y=6144-z on the credited 72,404-gas memory-window rung, validated by local EVM simulation against reference semantics."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
