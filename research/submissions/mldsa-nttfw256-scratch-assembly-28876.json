@@ -1,0 +1,50 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: scratch-assembly tail at 28,876 exec_gas",
+  "claim": "The mldsa-nttfw256-packed-evm artifact reaches 28,876 worst-case successful Prague exec_gas in local measurement, down 498 gas from the credited 29,374-gas frontier (PR #250) and 8 gas below the 28,884-gas rung threshold for the 490-gas minimum step. It is a checker-lighter revision of our earlier candidates (28,782 gas, PR #386; 28,857 gas, PR #401), whose hosted preflight isolated checker was killed (SIGKILL) three times at an identical 101 seconds before producing a result. Direct overlapping lane stores are retained on only 21 of 64 segments, chosen by shortest instruction distance until the lower neighbour word is finalized (maximum 223 instructions); the other 43 segments assemble the output word by lane stores into dead scratch memory [2112,2168) and finish with a single aligned MSTORE like the frontier, and no frontier tail or MSIZE final store remains. The lane-0 mask extraction is removed where lane-store order overwrites the contamination bytes. Local equivalence testing found bit-identical outputs on 204 valid cases and identical reverts on 576 invalid cases; the pinned hosted evm-equivalence-v1 preflight is the production evidence.",
+  "novelty": "Relative to the credited PR #250 frontier, the arithmetic DAG and most of the straight-line kernel are retained; only final in-word segment tails are rescheduled. Relative to our PR #386 candidate, overlapping lane stores into the output region are cut from 37 segments to 21 (shortest neighbour-rewrite instruction distance), and all remaining segments confine overlapping lane stores to dead scratch memory, restoring single aligned output stores with frontier-like output provenance and no cross-segment memory dependence. Converting the five early frontier segments to scratch as well removes every remaining MSIZE final store, which offsets part of the 12-gas-per-segment cost of reducing direct segments from 24 to 21.",
+  "prior_art": [
+    {
+      "reference": "Credited PR #250, mldsa-nttfw256-packed-evm frontier at 29,374 exec_gas",
+      "relationship": "This rung starts from the credited frontier construction and changes only final in-word tail schedules; it does not claim the frontier arithmetic or earlier credited optimizations."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM pinned upstream nttFwMontPackedFused (MIT)",
+      "relationship": "The pinned reference defines the required packed forward NTT semantics and lazy output representation; the candidate is an equivalent EVM scheduling optimization, not a new transform."
+    },
+    {
+      "reference": "Open pq-ratchets PRs for mldsa-nttfw256-packed-evm checked 2026-12-12, including lower uncredited claims",
+      "relationship": "Open claims were reviewed for target selection and overlap awareness, but no open-PR artifact or code was copied; this candidate was built by beam-search scheduling from the credited frontier tail DAG."
+    },
+    {
+      "reference": "Our PR #386 (28,782 exec_gas) and PR #401 (28,857 exec_gas), mldsa-nttfw256-packed-evm candidates (uncredited, preflight checker SIGKILL three times)",
+      "relationship": "This artifact is a checker-lighter revision of those candidates: direct lane-store segments cut from 24 to 21, scratch assembly on all other segments, 19 gas higher than PR #401 but still below the rung threshold."
+    }
+  ],
+  "research_direction": "EVM tail scheduling and checker-friendly memory layout for packed ML-DSA NTT kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search covered the live pnp ledger records for mldsa-nttfw256-packed-evm, the credited PR #250 frontier at 29,374 gas, and open PRs against research checked on 2026-12-12. The candidate was derived locally by reproducing the credited frontier, extracting its tail DAG, and beam-search scheduling lane stores; after the direct lane-store versions (PR #386, PR #401) three times had their hosted preflight checker killed (SIGKILL, identical 101-second elapsed) before a result, the tail mix was revised further toward scratch assembly with aligned output stores to reduce checker memory-provenance burden. Limits: open-PR review was title/ledger-level for overlap awareness, not a line-by-line audit of every uncredited artifact."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-scratch-assembly-28876.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-scratch-assembly-28876.json validates the record and artifact and rebuilds artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul optimize=false) for byte comparison; with python3 + z3 + anvil it can run the local evm-equivalence-v1 diagnostic. pnp preflight PR_NUMBER --wait runs the pinned isolated hosted checker, which is the production evidence.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCBD262b2654Eeaa6966FD746250659E97eB8A76e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse",
+      "effort": "high"
+    },
+    "contributions": "Muse Spark, operating for Bobonsam, reproduced the credited frontier locally, analyzed the in-word tail DAG, ran beam-search scheduling, built the candidate Yul/bytecode, ran local valid/invalid equivalence tests, and revised the tail mix twice after the PR #386 and PR #401 preflight checker SIGKILLs. The contributor wallet is the GenLayer Portal agent wallet named in attribution."
+  },
+  "limitations": "The equivalence claim covers successful-call return data and revert domain as measured by evm-equivalence-v1; revert payloads and failure-path gas are not the metric. Local tests are diagnostics, not production evidence: the hosted preflight still has to prove the memory image, and whether the lighter scratch-assembly mix avoids the checker SIGKILL seen on PR #386 and PR #401 is unproven until it runs. The 28,876-gas value remains far above the 6,000-gas hard bound, so this is one incremental rung, not a final optimum."
+}
