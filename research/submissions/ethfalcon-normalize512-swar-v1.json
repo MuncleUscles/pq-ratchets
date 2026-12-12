@@ -2,9 +2,9 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "SWAR packed-lane ETHFALCON normalize512",
-  "claim": "The ethfalcon-normalize512-evm candidate uses at most 55186 execution gas in local concrete tests, below the 69404 rung bar from the 72404 credited frontier, within 647 runtime bytes.",
-  "novelty": "Eight 32-bit SWAR slots per half-word with controlled carries for range, modular difference and centering, and a reversed-lane packed dot product for sums of squares.",
+  "title": "Hybrid SWAR-difference ETHFALCON normalize512",
+  "claim": "The ethfalcon-normalize512-evm candidate uses at most 62396 execution gas in local concrete tests, below the 69404 rung bar from the 72404 credited frontier, within 971 runtime bytes.",
+  "novelty": "Only the modular s1 difference and range checks are SWAR over 32-bit slots; centering and every square are scalar per lane, with no packed dot product or SWAR centering.",
   "prior_art": [],
   "research_direction": "SWAR packed-lane EVM optimization",
   "provenance": {
@@ -24,5 +24,5 @@
     "license": "CC0-1.0 OR MIT OR Apache-2.0",
     "contributions": "Candidate Yul, concrete tests and checker verification performed by the contributor agent."
   },
-  "limitations": "Equivalence does not cover revert payloads or failure-path gas. Local concrete tests passed 125/125, but the local official symbolic checker was OOM-killed on a 6 GB VM without a verdict; hosted preflight is requested and no equivalence pass is claimed yet."
+  "limitations": "Equivalence does not cover revert payloads or failure-path gas. Local concrete tests passed 125/125, but the local official checker was OOM-killed on a 6 GB VM without a verdict (as was a fully per-lane variant); hosted preflight is requested and no equivalence pass is claimed yet."
 }
