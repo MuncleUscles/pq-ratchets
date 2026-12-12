@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: shifted-centering diff lanes at 65,236 gas",
+  "claim": "For ethfalcon-normalize512-evm (branch-free centered L2 norm + s2 range verifier, n=512, q=12289), the candidate uses 65,236 worst-case successful Prague execution gas in 847 bytes of runtime code. This saves 7,168 gas against the credited 72,404-gas frontier, more than the 3,000-gas required step (rung <= 69,404). Verified locally against the incumbent bytecode: 871 fuzz cases (random valid, edge lanes, out-of-range lanes, norm-bound constructions, short/long/wrong-selector calldata), 0 mismatches in status and returndata; the pinned checker proves equivalence and measures worst-case gas.",
+  "novelty": "One formula change inside the 16 diff lanes, everything else byte-identical to the credited incumbent. Incumbent: d=ADDMOD(c,q-a,q), centered=d+(d>6144)*(-q) via GT+MUL select. Candidate: t=ADDMOD(c,18433-a,q)=(c-a+6144) mod q, square (6144-t)^2, which equals centered^2 in both cases (checked exhaustively over d in [0,q)). This removes 16 GT, 16 cond*(-q) MUL selects and 16 ADD per iteration (14 gas/lane x 16 lanes x 32 iterations = 7,168), adds no branch, no SWAR word and no symbolic multiplication, and keeps every incumbent range-check constraint source intact (s1/c SWAR check and 16 scalar s2 LT checks unchanged), so the equivalence proof burden is no larger than the credited incumbent's.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited 72,404-gas incumbent: memory-window lane extraction, SWAR range checks, batch s2 extraction and loop structure retained byte-identically; only the diff-lane centering formula replaced."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON",
+      "relationship": "Upstream ETHFALCON falcon_normalize semantics (MIT): centered L2 norm bound and s2 canonical-range check."
+    }
+  ],
+  "research_direction": "Remove select/multiply centering from Falcon normalize diff lanes while keeping checker-provable structure.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "0xd5994dab72861d3258b98449a9444f35d5aefebe"
+        ],
+        "relationship": "Credited incumbent whose structure is extended here.",
+        "priority_evidence": "Public credited source before this submission."
+      }
+    ],
+    "discovery_basis": "Shifted-modulus centering identity (6144-((d+6144) mod q))^2 = centered(d)^2, measured against incumbent bytecode in a local EVM simulator reproducing 72,404 exactly."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "artifact_path": "research/artifacts/muse-normalize512-light-20261212.json",
+    "reproduce": "Run pnp check research/submissions/muse-normalize512-light-20261212.json. The artifact source contains the exact Yul runtime with SPDX MIT; solc rebuilds it and the pinned evm-equivalence-v1 checker proves equivalence and measures worst-case successful gas at 65,236."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x69D89d95b64b4D375fec7B72BBF634b57d061114",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the shifted-centering diff-lane formula, verified the identity exhaustively, fuzzed 871 cases against the incumbent bytecode. Work done by an AI coding agent (Muse) operated by the account holder."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone kernel on Prague. Deployment and whole-verifier integration costs are excluded."
+}
