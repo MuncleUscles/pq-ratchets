@@ -1,0 +1,45 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,765 gas via egress scalar-bias fold (PUSH-K mix)",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (credited frontier mldsa-nttfw256-dag-handoff-29374) to 28,765 (-609 gas, clearing the 490-gas minimum step) at 24,035 runtime bytes. The three per-word scalar egress biases (192 sites) are deleted, egress packing ORs become ADDs, and one packed correction K=2q*2^64+q*2^128+3q*2^192 per output word restores the frontier word bit-for-bit by exact linear arithmetic mod 2^256; the first 14 corrections push K directly, the rest load it from memory slot 2112.",
+  "novelty": "Egress scalar-bias fold: instead of materializing each lane bias with PUSH3+ADD, lanes are left offset by (0,2q,q,3q), packed by addition rather than OR, and corrected once per word with a single packed constant stored in memory. The l3' bias feeding MULMOD is kept so the mulmod input is bit-identical to the frontier. All other terms (Montgomery reductions, guards, scheduling) are unchanged from the credited frontier, keeping the equivalence term shape close to an already-verified artifact.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (mldsa-nttfw256-dag-handoff-29374, 29,374 gas)",
+      "relationship": "Credited live frontier and direct parent artifact; this rung is a mechanical patch of its bytecode (192 bias deletes, 192 OR->ADD, 64 packed corrections: 14 PUSH28 K, 50 MLOAD K from slot 2112) with all other instructions unchanged."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation, Montgomery twiddle constants and in-word egress equations from which the lane offsets (0,2q,q,3q) are derived."
+    },
+    {
+      "reference": "pq-ratchets credited lazy-bias/borrow-fold artifacts on other targets (ethfalcon-core-lazy-bias, mldsa-unpackz-borrow-fold)",
+      "relationship": "Generic lazy-bias technique family already present in the repo; the specific egress scalar-bias fold for this target was derived independently from the reference equations and frontier opcode patterns."
+    }
+  ],
+  "research_direction": "Egress scalar-bias folding for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited frontier (29,374) and open PRs against research on 2026-12-12. Derived lane offsets from the reference in-word equations, classified the 192 scalar bias sites and 192 packing ORs in the frontier bytecode by opcode pattern, and verified the packed-correction identity is exact linear arithmetic mod 2^256 with no lane bound needed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-egress-bias-fold-pushk-28765.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-egress-bias-fold-pushk-28765.json rebuilds the exact 24,035-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin). Concrete equivalence vs frontier: 152 valid + 93 invalid/extra simulator cases and Anvil Prague replay (29,374 vs 28,765 exec gas, byte-identical outputs). LOCAL CHECKER STATUS 2026-12-12: ok/ok output term differs from reference, decide() unknown/OOM locally (see candidates/NOTES2.md); hosted preflight not run.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc8e6F4579aF03EABA4D5a8086B271Ff50DF13E1C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Implemented egress scalar-bias fold patch (PUSH-K mix) on the credited frontier artifact, verified byte-for-byte solc rebuild, concrete simulator and Anvil equivalence, exact gas accounting (-609), and isolated the local-checker OOM to the ok/ok term difference."
+  },
+  "limitations": "Equivalence covers success flag and return payload as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. Local evm-equivalence-v1 checker does not pass this variant (ok/ok decide unknown/OOM on 6-8GB VM, isolated 2026-12-12); hosted certification required. Runtime remains above the 6,000-gas hard bound."
+}
