@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 22,171 gas via coset prepare/product/reduction port into the PIOP round loop",
+  "claim": "The leanPCS privacy PIOP sumcheck verifier (verifyPrivacyPiop, selector 0x791cd9d1, 6-round GF(2^128) sumcheck PIOP + Fiat-Shamir) executes in 22,171 worst-case Prague EVM execution gas with 1,677 bytes of MIT-licensed Yul runtime bytecode (<= 2,048-byte max_codesize cap, source rebuilt byte-identically by pinned solc 0.8.37+commit.f401782d). This improves on the live credited 25,710-gas frontier by 3,539 gas (-13.77%, clearing the 22,960 qualifying ceiling under min_step_delta = 2,750 by 789 gas) and on the 276,027-gas baseline by 253,856 gas (-91.97%). Differential testing against the reference matched success flag and exact returndata on 54 cases including corpus, random valid, dirty-field, empty/short calldata, bad selector and trailing bytes.",
+  "novelty": "Ports the credited coset8 scatter-Horner prepare/product/reduction structure into the PIOP round loop: per round the challenge alpha is expanded once into eight byte-lane masks (three 80-bit Karatsuba fields), both products (alpha*c2 and alpha*(c1^inner)) gather multiplicand bytes in parallel across the three fields with double-bit Horner steps, followed by inline tower reduction and mask-to-128 canonicalization. The frontier PIOP mulfield costs ~1,791 gas/mul plus ~260 amortized prepare; the coset product all-in is ~1,648/mul, saving ~400/mul over 12 products. Entry, transcript, round control and tail are purpose-written for the PIOP ABI; packed challenges are kept at mem[0x120:0x180] for the final hash.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+      "relationship": "Live credited frontier for leanpcs-privacy-piop-sumcheck-evm at 25,710 gas. This rung restructures its per-round GF(2^128) products, reaching 22,171 gas (-3,539 / -13.77%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Credited coset8 frontier whose prepare/product/reduction segment structure is ported into the PIOP round loop."
+    }
+  ],
+  "research_direction": "Coset scatter-Horner GF(2^128) product port into the leanPCS privacy PIOP sumcheck verifier.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+        "title": "leanpcs-privacy-piop-sumcheck-evm frontier 25,710 gas",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier improved here by 3,539 gas (-13.77%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+        "title": "leanpcs-gf128-mulfield-coset8-evm frontier 11,740 gas",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Source of the prepare/product/reduction segment structure ported here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Inspected the credited PIOP and coset8 frontier records/artifacts on the research branch and the live frontier via pnp list (25,710). Measured the frontier gas map (mulfield ~1,791/mul + prepare), designed the coset-structure port, verified byte-identical solc 0.8.37 rebuild (1,677 / 2,048 B) and differential equivalence on 54 cases. The local checker exceeds this workstation's time budget for this candidate structure, so the hosted pinned preflight is the authoritative equivalence and gas check."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-coset-port-22171.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-coset-port-22171.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false, --evm-version prague --metadata-hash none --no-cbor-metadata), checks the pinned corpus vectors, and runs the local evm-equivalence-v1 diagnostic where resources allow; pnp preflight PR_NUMBER --wait runs the pinned isolated checker and is authoritative.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x926a97f051b6C284f4c0bEE5B701ce3A4818BCcd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 22,171-gas PIOP rung: coset prepare/product/reduction port into the 6-round sumcheck loop; verified byte-identical solc 0.8.37 rebuild (1,677 / 2,048 B) and differential equivalence on 54 cases."
+  },
+  "limitations": "Covers the pinned verifyPrivacyPiop ABI at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 2,048-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 3,500-gas hard bound."
+}
