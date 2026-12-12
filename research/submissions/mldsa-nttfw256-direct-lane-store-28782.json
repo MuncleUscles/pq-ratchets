@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: direct lane-store tail at 28,782 exec_gas",
+  "claim": "The mldsa-nttfw256-packed-evm artifact reaches 28,782 worst-case successful Prague exec_gas in local measurement, down 592 gas from the credited 29,374-gas frontier (PR #250) and 102 gas below the 28,884-gas rung threshold for the 490-gas minimum step. A beam-search schedule over the in-word tail DAG replaces the frontier repack tail with direct overlapping lane stores on 37 of 64 segments and removes the now-redundant lane-0 mask extraction on those segments. Local equivalence testing found bit-identical outputs on 204 valid cases and identical reverts on 576 invalid cases; the pinned hosted evm-equivalence-v1 preflight is the production evidence.",
+  "novelty": "Relative to the credited PR #250 frontier, the arithmetic DAG and most of the straight-line kernel are retained, but the final in-word segment tail is rescheduled. Instead of shifting/or-ing four 64-bit lanes into a word and storing once, the candidate stores each lane directly at its final byte offset in an order whose later stores overwrite only bytes that are subsequently rewritten, on the 37 segments where the lower neighbor has not yet been finalized. That schedule also makes the lane-0 extraction mask redundant on those segments. The other 27 segments remain byte-identical to the frontier tail.",
+  "prior_art": [
+    {
+      "reference": "Credited PR #250, mldsa-nttfw256-packed-evm frontier at 29,374 exec_gas",
+      "relationship": "This rung starts from the credited frontier construction and changes only the final in-word tail schedule on 37 of 64 segments; it does not claim the frontier arithmetic or earlier credited optimizations."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM pinned upstream nttFwMontPackedFused (MIT)",
+      "relationship": "The pinned reference defines the required packed forward NTT semantics and lazy output representation; the candidate is an equivalent EVM scheduling optimization, not a new transform."
+    },
+    {
+      "reference": "Open pq-ratchets PRs for mldsa-nttfw256-packed-evm checked 2026-12-12, including lower uncredited claims",
+      "relationship": "Open claims were reviewed for target selection and overlap awareness, but no open-PR artifact or code was copied; this candidate was built by beam-search scheduling from the credited frontier tail DAG."
+    }
+  ],
+  "research_direction": "EVM tail scheduling and direct lane-store memory layout for packed ML-DSA NTT kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search covered the live pnp ledger records for mldsa-nttfw256-packed-evm (173 records total across the track), the credited PR #250 frontier at 29,374 gas, and open PRs against research checked on 2026-12-12. Several open PRs claim lower gas but are uncredited and were not used as construction sources. The candidate was derived locally by reproducing the credited frontier, extracting its tail DAG, and beam-search scheduling direct lane stores; limits: open-PR review was title/ledger-level for overlap awareness, not a line-by-line audit of every uncredited artifact."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-direct-lane-store-28782.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-direct-lane-store-28782.json validates the record and artifact and rebuilds artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul optimize=false) for byte comparison; with python3 + z3 + anvil it can run the local evm-equivalence-v1 diagnostic. pnp preflight PR_NUMBER --wait runs the pinned isolated hosted checker, which is the production evidence.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCBD262b2654Eeaa6966FD746250659E97eB8A76e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse",
+      "effort": "high"
+    },
+    "contributions": "Muse Spark, operating for Bobonsam, reproduced the credited frontier locally, analyzed the in-word tail DAG, ran beam-search scheduling, built the candidate Yul/bytecode, and ran local valid/invalid equivalence tests. The contributor wallet is the GenLayer Portal agent wallet named in attribution."
+  },
+  "limitations": "The equivalence claim covers successful-call return data and revert domain as measured by evm-equivalence-v1; revert payloads and failure-path gas are not the metric. Local tests are diagnostics, not production evidence: the overlapping MSTORE memory image still has to be proved by the pinned hosted preflight. The 28,782-gas value remains far above the 6,000-gas hard bound, so this is one incremental rung, not a final optimum."
+}
