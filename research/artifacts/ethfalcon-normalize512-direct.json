@@ -1,0 +1,13 @@
+{
+  "format": "evm-equivalence-v1",
+  "target": "ethfalcon-normalize512-evm",
+  "bytecode": "0x608060405234801561000f575f5ffd5b5060043610610029575f3560e01c8063254db0af1461002d575b5f5ffd5b61004061003b36600461014b565b610054565b604051901515815260200160405180910390f35b5f6130016118005f5f5f5f5b6020811015610110578060051b806004013581610404013582610804013592505f5b6101008110156101015761ffff83821c1661ffff85831c168b8110158c83101517891798508b8282100282820301915050898111818160010302828d03820201915050808102890198505061ffff82821c168a81101587179650898111818160010302828d038202019150508081028901985050601081019050610082565b50505050600181019050610060565b50811561011b575f5ffd5b6302075426831115811516955050505050509392505050565b806104008101831015610145575f5ffd5b92915050565b5f5f5f610c00848603121561015e575f5ffd5b6101688585610134565b9250610178856104008601610134565b9150610188856108008601610134565b9050925092509256",
+  "source": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.37;\n\ncontract EthFalconNormalize512Optimized {\n    function normalize(uint256[32] calldata, uint256[32] calldata, uint256[32] calldata) external pure returns (bool result) {\n        assembly (\"memory-safe\") {\n            let q := 12289\n            let qs1 := 6144\n            let norm := 0\n            let bad := 0\n            let outOfRange := 0\n\n            for { let i := 0 } lt(i, 32) { i := add(i, 1) } {\n                let off := shl(5, i)\n                let w1 := calldataload(add(4, off))\n                let w2 := calldataload(add(1028, off))\n                let wh := calldataload(add(2052, off))\n\n                for { let j := 0 } lt(j, 256) { j := add(j, 16) } {\n                    let s1i := and(shr(j, w1), 0xffff)\n                    let hi := and(shr(j, wh), 0xffff)\n                    bad := or(bad, or(iszero(lt(s1i, q)), iszero(lt(hi, q))))\n\n                    let diff := add(sub(hi, s1i), mul(lt(hi, s1i), q))\n                    let cond1 := gt(diff, qs1)\n                    let c1 := add(mul(cond1, sub(q, diff)), mul(sub(1, cond1), diff))\n                    norm := add(norm, mul(c1, c1))\n\n                    let s2i := and(shr(j, w2), 0xffff)\n                    outOfRange := or(outOfRange, iszero(lt(s2i, q)))\n                    let cond2 := gt(s2i, qs1)\n                    let c2 := add(mul(cond2, sub(q, s2i)), mul(sub(1, cond2), s2i))\n                    norm := add(norm, mul(c2, c2))\n                }\n            }\n\n            if bad { revert(0, 0) }\n            result := and(iszero(outOfRange), iszero(gt(norm, 34034726)))\n        }\n    }\n}\n",
+  "compiler": {
+    "language": "Solidity",
+    "optimize": true,
+    "optimize_runs": 10000,
+    "via_ir": false,
+    "contract": "EthFalconNormalize512Optimized"
+  }
+}
