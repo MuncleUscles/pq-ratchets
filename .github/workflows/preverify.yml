@@ -16,26 +16,35 @@ on:
   # Sweep: pre-verifies the oldest funded claim that has no result and no run.
   schedule:
     - cron: '4-59/15 * * * *'
+  # GitHub starts scheduled runs on these repositories only a few times a day, so the sweep
+  # also runs whenever a worker run ends. Only that run's conclusion is read: a run that
+  # was skipped whole (a comment that is no claim) starts no sweep.
+  workflow_run:
+    workflows: ['Open research adjudication']
+    types: [completed]
 permissions:
   actions: read
   contents: read
   packages: read
 jobs:
+  # A variable that is not set is null, and GitHub compares null with a string as numbers,
+  # so null equals '0'. format() makes the variable a string before it is compared.
   preverify:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'schedule' && !contains(fromJSON('["0","off","false"]'), vars.OPEN_PREVERIFY_SWEEP)) ||
+      (github.event_name == 'schedule' && !contains(fromJSON('["0","off","false"]'), format('{0}', vars.OPEN_PREVERIFY_SWEEP))) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'skipped' && !contains(fromJSON('["0","off","false","schedule"]'), format('{0}', vars.OPEN_PREVERIFY_SWEEP))) ||
       (github.event.action == 'created' && github.event.issue.pull_request && (startsWith(github.event.comment.body, 'Open-Mathematics-Claim: ') || startsWith(github.event.comment.body, 'Open-Mathematics-Process: '))))
     environment: protocol
     # One job for every trigger except the sweep, which runs one job per slot.
     strategy:
       fail-fast: false
       matrix:
-        slot: ${{ fromJSON(github.event_name == 'schedule' && vars.OPEN_PREVERIFY_SWEEP_SLOTS || '[0]') }}
+        slot: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_run') && vars.OPEN_PREVERIFY_SWEEP_SLOTS || '[0]') }}
     concurrency:
-      # A sweep slot runs one claim at a time; a later tick waits for it.
-      group: open-preverify-${{ github.event.issue.number || inputs.comment_id || github.event_name == 'schedule' && format('sweep-{0}', matrix.slot) || format('batch-{0}-{1}', inputs.preverify_offset, github.run_id) }}
+      # A sweep slot runs one claim at a time; a later tick waits for it, and a newer waiting tick replaces it.
+      group: open-preverify-${{ github.event.issue.number || inputs.comment_id || (github.event_name == 'schedule' || github.event_name == 'workflow_run') && format('sweep-{0}', matrix.slot) || format('batch-{0}-{1}', inputs.preverify_offset, github.run_id) }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -56,7 +65,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: f13f1c82d24ef4ceb6341560ac9beb3039ae5742
+          ref: 8030a9fa4fe3c80fbe6cd536bd959c28cb7e9596
           path: protocol
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
