@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Dilithium inverse NTT: ping-pong radix-8/4 schedule with derived twiddles, folded extra factors and joint butterfly scheduling (74,642 exec_gas)",
+  "claim": "Reaches 74,642 exec_gas on ethdilithium-nttinv256-evm (live best 78,626; minimum step 2,800; required <=75,826), removing 3,984 gas from the live best by combining CT butterflies with lazy reduction, a ping-pong group-major buffer with sequential MSIZE stores, per-row derived twiddles with remaining extra factors folded into single MULMODs, reversed pass-1 lane stores compensated by a stack-resident address adjustment, and jointly scheduled butterfly/scale ordering that minimizes DUP/SWAP/PUSH shuffling.",
+  "novelty": "Versus the live best (78,626, jointly scheduled radix-4 GS butterflies with ADDMOD-canonical arithmetic and XOR packing): this rung keeps CT butterflies with lazy reduction (MULMOD-canonical t, bounded sums canonicalized once at scaling), replaces scattered stores with ping-pong sequential MSIZE stores into a group-major buffer, derives shared twiddles once per row (w32b, z128/z256 chains) and folds every remaining extra twiddle/scale factor into a single MULMOD via a pre-multiplied (z*extra) operand, stores pass-1 lanes reversed to eliminate per-lane pops (compensated by a stack-resident base adjustment in pass 2), and jointly schedules butterfly and scale/pack ordering in pass 2 and phase X to cut stack-shuffling gas.",
+  "prior_art": [],
+  "research_direction": "EVM gas optimization of lattice NTT kernels: memory-layout ping-ponging and twiddle sharing",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared against the live frontier artifact (78,626 exec_gas, jointly scheduled radix-4 GS schedule) and the baseline reference (ZKNoxHQ/ETHDILITHIUM nttInv). Opcode profiling of the frontier and of an intermediate 78,809 candidate showed stack shuffling (DUP/SWAP/PUSH) as the dominant residual cost; the schedule was reworked around that profile."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-nttinv-20261208232856.json",
+    "reproduce": "pnp check research/submissions/r-nttinv-20261208232856.json rebuilds the bytecode from artifact.source with solc 0.8.37 (strict assembly, prague, optimize=false, runs=200) and compares byte-for-byte; local EVM execution matches the Python reference inverse NTT on 1,000 random polynomials plus an edge suite (zero, q-1 lanes, lane==q, 0xffffffff lane, short/bad-selector/value/trailing/empty calldata), with constant 74,642 gas on every success path.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8cFBb37Fe19F7353bf22332d1BC23B21E90B9967",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the optimized EVM runtime (pass schedule, ping-pong memory layout, derived-twiddle sharing, lazy-reduction butterflies, branch-free validation), verified correctness and gas locally, and prepared this submission."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data only; revert payloads (empty REVERT) and failure-path gas are not compared. Success-path gas is input-independent (no data-dependent branches on the success path), so the symbolic worst case equals the measured 78,809 exec_gas. The rung stays far above the 6,000 hard bound. Codesize 2,226 bytes is within the 2,397-byte target cap."
+}
