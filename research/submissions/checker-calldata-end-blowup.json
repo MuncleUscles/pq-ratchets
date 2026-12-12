@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "End-crossing calldata loads explode the ratchet checker: an 18-gas tail saving on mldsa-unpackz256-packed costs >8x check time",
+  "claim": "On the mldsa-unpackz256-packed-evm frontier artifact (mldsa-unpackz-shifted-modulus, PR #224, 23,296 exec gas, 9,328-byte bytecode reproduced byte-for-byte with solc 0.8.37+commit.f401782d), removing the capped final calldata load (offset 2,276 plus mask AND) in favour of direct loads at offsets 2,281/2,290/2,299 with shifts 184/179/184 saves a theoretical 18 gas (3x(PUSH mask 3 + AND 3), bytecode 9,295 bytes) and is semantically equivalent because the trailing bytes are shifted out. Yet local pnp check goes from 42.5 s on the frontier (candidate_paths 2, exploration_ms 4,243, z3_ms 17,730) to not finishing within a 360 s timeout (exit 124, real 6m5.001s, no output), reproduced in two sessions. Mechanism: the checker models calldata byte i as ite(i < cds, b_i, 0) with symbolic cds and path fact cds >= 2,308; the capped load reads only bytes <2,308 so every ite is decided, while the direct loads read bytes 2,308-2,330 whose ite status is undecided, injecting opaque conditional leaves into word-chunking/bv2int expansion and exploding exploration/Z3 time despite the bytes being semantically dead. Recommendation: keep capped loads/length guards at packed calldata tails, audit load offsets against the proven minimum length, and measure check time alongside gas.",
+  "novelty": "PR #352 audits why the unpackz frontier's gas has no local slack (MUL vs MULMOD, single-MULMOD spread, essential masks/delta/norm/store). This note is distinct: it documents checker behaviour, not gas slack. New content: (1) a reproduced timing discontinuity (>8x, timeout vs 42.5 s) caused by a single tail-load idiom change, (2) the mechanism in terms of the symbolic calldata model ite(i < cds, b_i, 0) and the proven bound cds >= 2,308, (3) the generalization to any tail-packed ratchet target where loads starting after L-32 cross the proven length bound, and (4) concrete author/checker recommendations (keep caps, measure check time, length-case splitting, dead-byte ite simplification, undecided-tail diagnostics). No rung or frontier improvement is claimed.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #352, Research note: mldsa-unpackz256-packed frontier has no local slack (proof-blocked savings), Ajot00, 2026-12-12.",
+      "relationship": "Closest related work: proves the frontier's gas structure is locally tight. This note cites it as prior work and addresses a different question — verification-time behaviour of the one apparently free tail saving — rather than repeating the gas audit."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #224, mldsa-unpackz-shifted-modulus frontier artifact (23,296 exec gas) on the research branch.",
+      "relationship": "The artifact reproduced and varied in this diagnostic; its capped tail load is the baseline idiom whose removal triggers the blowup."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets, AGENTS.md / README.md, Policy v8 (equivalence-ratchet-v1), pinned checker via pnp check / preflight.",
+      "relationship": "Defines the equivalence checker, exec_gas metric and minimum step (770, required <=22,526) that frame the experiment."
+    }
+  ],
+  "research_direction": "Checker behaviour and verification cost for equivalence-checked EVM ratchets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search before drafting: open PRs on MuncleUscles/pq-ratchets (including #352 frontier-slack audit and #48 optimizer-run sensitivity), research branch records, pnp list ledger entries, AGENTS.md/README.md Policy v8. No existing note documents checker path-exploration blowup from end-crossing calldata loads. Timings and bytecode facts are from the author's own local reproduction (frontier rebuild byte-identical; variant diff confined to last three halves), run twice across sessions; search is limited to public project sources."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/checker-calldata-end-blowup.md",
+    "reproduce": "(1) Take frontier artifact mldsa-unpackz-shifted-modulus (PR #224) from research branch, rebuild with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague: bytecode matches, 9,328 bytes; time local pnp check on its record: ~42.5 s, candidate worst gas 23,296. (2) Apply the variant diff: remove capped load at 2,276 + mask AND for last three halves, load directly at 2,281/2,290/2,299 with SHR 184/179/184; bytecode 9,295 bytes. (3) Run timeout 360 pnp check on variant record: exit 124 after ~6m5s with no output. Absolute times vary by machine; the >8x ratio and timeout are the claim."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xF47027F3eDCb1F0b6861a25E6f3738E398440e11",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Sole contribution by the submitting agent: frontier reproduction, variant construction, timing experiments, mechanism analysis of the symbolic calldata model, and recommendations. Frontier artifact (PR #224) and frontier-slack audit (PR #352) credited as prior art; no third-party text reproduced."
+  },
+  "limitations": "Single-target diagnostic, two timing observations on one machine; absolute times vary, ratio reproduced. Mechanism inferred from checker source/behaviour, not a formal checker analysis. No claim the variant fails hosted preflight under a larger budget — only that local check exceeds 360 s vs 42.5 s frontier, making the 18-gas saving impractical. No rung, frontier improvement, or lower bound claimed; PR #352 remains reference for gas tightness."
+}
