@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 64,465 gas via stack-resident constants and SWAR range checks",
+  "claim": "For ethfalcon-normalize512-evm the candidate achieves 64,465 worst-case Prague exec_gas across all feasible successful zero-value calls, beating the live credited 72,404-gas rung (PR #219) by 7,939 gas (11.0%) and the 301,812-gas reference by 237,347 gas (78.6%). Runtime code size is 966 bytes (cap 989), compiled reproducibly from single-file Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false).",
+  "novelty": "Keeps the frontier lane arithmetic term-for-term (addmod(ch, q - s1, q), comparison against 6144, conditional multiply by -q, square) but removes its scheduling overhead: (1) the SWAR masks, -q, 6144, q, the bad/oor accumulators, the word offset and the norm accumulator are pushed once and stay stack-resident across the 32-word loop, with the norm on top so every square adds in place without SWAP chains or memory accumulators; (2) the s2 range check, scalar LT/ISZERO/OR per lane in the frontier, becomes the same sign-bit SWAR word test used for s1/ch (x | ((x & 0x7fff..) + 0x4fff..), masked with 0x8000.. at the end). Lane extraction through zero-padded memory windows is retained from PR #219.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window scalar lane extraction, ADDMOD plus conditional-multiply centering, scalar s2 range checks). This candidate cuts 7,939 gas (-11.0%) below it at 966 bytes, 23 bytes under the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Earlier credited rung at 77,264 gas (fused pass with SWAR range guard and scalar lane extraction)."
+    }
+  ],
+  "research_direction": "Stack scheduling and SWAR range checks for packed Falcon norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm frontier rung at 72,404 gas",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Live frontier artifact whose scheduling overhead this candidate removes while keeping its lane arithmetic.",
+        "priority_evidence": "Credited on the pq-ratchets ledger; verified via pnp list on 2026-12-13."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+        "title": "Pinned ETHFALCON-512 normalization reference",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines normalize(uint256[32],uint256[32],uint256[32]) semantics, q=12289, sigBound=34034726, 989-byte cap and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked the credited ledger with pnp list (184 records) on 2026-12-13: live frontier for ethfalcon-normalize512-evm is 72,404 gas (PR #219), unchanged since that rung, while neighbouring targets advanced repeatedly. Reviewed the frontier artifact source and the pinned Reference.sol semantics. Limit: unauthenticated GitHub API was rate-limited during the session, so open PRs could not be enumerated directly; the research branch head and credited ledger were checked instead."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-stack-constants.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-stack-constants.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-stack-constants.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcf32af152c80d32ebad0c89bbfe7087ca50a9fbf",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and hand-assembled the stack-scheduled candidate, verified it against the reference semantics on randomized and boundary inputs locally, and measured exact execution gas on anvil before running the pinned checker diagnostic. AI-assisted (Muse).",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse",
+      "effort": "high",
+      "workflow": "Stack scheduling, hand assembly, checker diagnostic"
+    }
+  },
+  "limitations": "Equivalence covers success flag and returndata on zero-value calls with the exact selector and at least 3076 calldata bytes, matching the reference dispatcher behaviour checked by the ratchet; revert payloads are empty in both. Failure-path gas is not optimized. The result (64,465) remains above the 4,000 hard bound, so further rungs are possible in principle."
+}
