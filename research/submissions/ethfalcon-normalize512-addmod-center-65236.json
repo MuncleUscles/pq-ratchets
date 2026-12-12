@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,236 gas via ADDMOD-bias centering of the s1 lanes",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,236 worst-case Prague EVM execution gas with 847 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 7,168 gas below the live credited 72,404-gas frontier, exceeding the 3,000-gas min_step_delta. The only change from the frontier artifact is the s1 centering: instead of d = addmod(hashed, q - s1, q) followed by a GT/MUL/ADD select subtracting q when d > 6144, the candidate computes d = addmod(hashed, (q + 6144) - s1, q) and c = 6144 - d, which is the negated centered representative; since only c*c enters the norm the sign is free. That replaces the 20-gas select with a single DUP4/SUB (6 gas) and the bias is free (PUSH2 0x4801 replaces DUP2 at the same 3 gas), saving exactly 14 gas on each of the 512 lanes.",
+  "novelty": "The credited frontier (zero-padded memory-window lane extraction) centers each s1 lane with a branch-free select: DUP4/DUP2/GT/DUP6/MUL/ADD (20 gas) after the ADDMOD. Folding the half-modulus bias 6144 into the ADDMOD input and subtracting from 6144 afterwards yields the negated centered representative with no comparison or multiplication, because the norm only consumes the square. Loop structure, memory windows, SWAR range guards and the s2 pass are unchanged from the frontier, so the symbolic checker explores the same program shape with strictly fewer operations per lane. Open PRs on this target reach lower measured gas via SWAR/packed centering, but their preflights fail (checker killed/timeout); this rung keeps the checker-friendly scalar structure of the credited frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas (zero-padded 128-byte memory-window lane extraction). This candidate is a direct derivative changing only the 16 inlined s1 centering sequences."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Checker-friendly scalar centering: fold constants into ADDMOD instead of post-selects",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Live credited frontier beaten by 4,096 gas via ADDMOD-bias centering; loop, guards and s2 pass retained.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Reviewed credited rungs for ethfalcon-normalize512-evm in research/submissions and open PRs on the target (235 open PRs track-wide; normalize512 candidates with lower measured gas fail hosted preflight with checker killed/timeout, e.g. PR #496). The ADDMOD-bias centering identity was derived and verified locally against the frontier bytecode on valid, invalid-lane-at-every-position, random and malformed-calldata suites with zero mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-addmod-center-65236.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-addmod-center-65236.json rebuilds the 847-byte bytecode from artifact.source via solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false) and runs the local evm-equivalence-v1 diagnostic with python3 + z3 + anvil; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4F35F6ef48d07f971487175bb7590b0288097C05",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived the ADDMOD-bias centering identity, transformed the credited frontier bytecode, verified equivalence locally (valid/invalid/random/malformed suites, worst-case 65,236 gas) and authored this record with AI coding assistance."
+  },
+  "limitations": "Equivalence covers success/revert status and the 32-byte return value at call value 0; revert payloads and revert-path gas are not compared (the revert path is unchanged from the frontier). At 65,236 gas the rung remains far above the 4,000 hard bound; further rungs need a checker-friendly packed norm, which open PRs have not yet achieved within the preflight budget."
+}
