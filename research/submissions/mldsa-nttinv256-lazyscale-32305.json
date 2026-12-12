@@ -1,0 +1,53 @@
+{
+ "schema_version": 3,
+ "problem": "pq-ratchets",
+ "kind": "algorithm",
+ "title": "ML-DSA packed inverse NTT at 32,305 gas via Group A ADDMOD-to-ADD, widened packed biases and lazy-scale multiplier folding",
+ "claim": "24,413-byte Yul runtime measures 32,305 Prague gas for mldsa-nttinv256-packed-evm (-646 vs credited PR #325 at 32,951; step 530, ceiling 32,421). Local evidence: structLogs and receipt exec gas both 32,305; difftest vs reference 0/892 mismatch (640 random full-domain lanes <2^52 over 16 seeds, 80 near-max, 60 canonical, 40 random 2^40/2^48, boundary/sparse/revert cases), including a seed-42 full-domain counterexample that broke an earlier bias sizing. Hosted evm-equivalence-v1 check is authoritative; local Z3 verdict not obtained (checker OOM on 6 GiB VM for the predecessor variant).",
+ "novelty": "On the credited #325 schedule: (1) converts the 64 Group A ADDMOD sites (addends < q, SHL-packed lane 1) to ADD, deleting the per-site modulus DUP (-8 gas/site); lane 1 then carries [0,2q) and its butterfly sums reach 8q (phase 2), 16q and 64q (phase 3), so every packed diff bias is widened to stay strictly above the lane-1 excursion: phase-2 biases 2q and 8q, phase-3 biases 16q, 32q and 64q per lane (all multiples of q, same PUSH length, 0 gas); (2) folds the 0x3ffe final multiplier into the feeding Montgomery twiddles of 16 output pairs by scaling those pairs' lazy residues by 16382 (feeding twiddles 0x7eafd->0x2e2610, 0x27cefe->0x6d2e19; paired 0x7b60bc->0x3681ff; 0x3ffe multiplier becomes 1 and its PUSH+MUL are deleted, -8 gas/pair); (3) elides the first guard OR (accumulator starts at 0; the MLOAD that expands memory to 192 bytes for MSIZE shifts is popped instead) and uses PUSH0 as the invalid jump destination for both revert checks (-6 gas).",
+ "prior_art": [
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+   "relationship": "Credited 32,951-gas frontier; this submission extends its schedule and dataflow."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+   "relationship": "Open 31,947-gas candidate; hosted preflight failed with SIGKILL, unverified at time of writing."
+  }
+ ],
+ "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+ "provenance": {
+  "mode": "extension",
+  "sources": [
+   {
+    "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+    "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+    "authors": [
+     "Pras454"
+    ],
+    "relationship": "Prior credited frontier record and comparison baseline; schedule, ingress and Montgomery dataflow inherited.",
+    "priority_evidence": "Merged frontier record predates this submission."
+   }
+  ],
+  "discovery_basis": "Re-derived ADDMOD addend bounds on the #325 schedule (Group A addends < q vs Group B resident-modulus sites), lane-1 bound propagation through both butterfly phases showing the packed diff biases must widen to 2q/8q (phase 2) and 16q/32q/64q (phase 3) to keep every packed subtraction borrow-free with unreduced lane-1 sums, and a scale-component analysis of the final butterfly pairs showing 16 pairs whose lazy residues can be scaled by 16382 through their feeding Montgomery twiddles alone."
+ },
+ "evidence": {
+  "kind": "ratchet",
+  "artifact_path": "research/artifacts/mldsa-nttinv256-groupa-lazyscale-32305.json",
+  "reproduce": "Replay research/artifacts/mldsa-nttinv256-groupa-lazyscale-32305.json with pinned evm-equivalence-v1.",
+  "ratchet": "mldsa-nttinv256-packed-evm"
+ },
+ "dependencies": [
+  {
+   "id": "pr-325",
+   "use": "Prior credited 32,951-gas frontier.",
+   "importance": "Establishes the previous awarded gas record and the schedule extended here."
+  }
+ ],
+ "attribution": {
+  "wallet": "0xdcd2ff13d34160b4dAf1c72511Dda102A6d71862",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Group A ADDMOD-to-ADD with widened packed biases, lazy-scale 0x3ffe multiplier folding for 16 output pairs, first guard OR elision, PUSH0 revert destination."
+ },
+ "limitations": "Local Prague anvil measurement and difftest evidence only; hosted certification is authoritative. If open PR #318 (31,947 claimed) credits first, this rung is below the then-current step and would need rework."
+}
