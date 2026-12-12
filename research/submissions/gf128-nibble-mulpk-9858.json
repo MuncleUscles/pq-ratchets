@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-gf128-mulfield-coset8-evm: nibble-table packed mulpk at 9,858 gas",
+  "claim": "The foldCoset8 GF(2^128) coset-fold kernel (leanpcs-gf128-mulfield-coset8-evm) runs in 9,858 exec_gas worst case on successful Prague calls, down from the 11,740 live frontier, by packing two products into 128-bit lanes and evaluating each Karatsuba carryless product with a 16-entry nibble table T[k]=clmul(k,B) built at fixed memory 0..511 plus Horner over the 16 challenge nibbles. Success flag and returndata match the pinned reference for all calldata at zero value.",
+  "novelty": "Frontier (scatter-horner, 11,740) uses bit-plane masks over 3 packed 80-bit lanes, where table lookup indices differ per lane. This rung packs 2 products in 128-bit lanes so one scalar nibble index serves both lanes: the table build uses only basis B and B<<1 with XOR/shift transitions (231 gas per pcl), challenge nibbles of both limbs are pre-packed SWAR-style into one index word (plus idxX=C^(C>>64) for the cross term), and entry validation is fused into a single revert jump. Hand assembly, 1,610 B.",
+  "prior_art": [],
+  "research_direction": "Nibble-table carryless multiplication with two-product lane packing for GF(2^128) tower folds",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Reviewed credited rungs and open PRs on MuncleUscles/pq-ratchets (frontier leanpcs-coset8-scatter-horner-11740; open PRs #387 nibble-Horner ~9,960 and #372 ~10,088) and the upstream leanPCS mulfield draft. Local EVM simulator calibrated to reproduce reference 161,193 and frontier 11,740 exactly; candidate measured 9,858 and verified against a Python GF(2^128) implementation on 100 random + edge inputs and 31 revert cases. Limits: local measurement is diagnostic; pinned checker decides."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/gf128-nibble-mulpk-9858.json",
+    "reproduce": "pnp check research/submissions/gf128-nibble-mulpk-9858.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/gf128-nibble-mulpk-9858.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4aebe9b5343415f8b32ba9e560ce1af634e3498b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Agent-designed hand assembly: generator with symbolic stack assembler, nibble-table mulpk design, local verification."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata; revert payloads and failure-path gas are not compared. 9,858 stays above the 3,000 hard bound. Table loads use masked nibble indices at a fixed base; checker provability of the 192 data-dependent-address loads is the main risk."
+}
