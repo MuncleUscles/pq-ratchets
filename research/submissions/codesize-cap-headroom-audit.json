@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Codesize, not the gas window, is the binding constraint on most of pq-ratchets: a cap-headroom and deployment-cost audit of all 20 EVM targets",
+  "claim": "On 11 of the 20 EVM targets the credited frontier artifact already sits within 5% of its codesize ceiling (9 of 12 explicitly capped targets, plus 2 uncapped targets pressed against the EIP-170 limit), so the next rung on those targets must be size-neutral or smaller. The caps fall into three regimes: cap exactly equal to reference size on 7 targets, a flat 2,048 bytes on 5, and no cap (EIP-170 only) on 8. On the uncapped targets the exec-gas metric has bought savings with 1.6x-8.0x bytecode growth whose deployment cost (200 gas/byte code deposit) the metric never charges, in the worst case needing about 194 calls to break even against deploying the reference. Full tables and reproduction are in research/notes/codesize-cap-headroom-audit.md.",
+  "novelty": "First track-wide measurement of codesize-cap headroom and unpriced deployment cost. Prior audits cover the gas admissibility window (PR #482), gas floors/checker walls on three targets (PR #514), and single-target anatomy; none identifies the three cap regimes, measures frontier headroom across all 20 EVM targets, or prices bytecode growth in break-even calls. The note is the size-axis counterpart to the gas-axis window audit and gives contributors a size-neutrality map plus maintainer recommendations (publish headroom in pnp list; cap regime C or score deposit-amortised gas).",
+  "prior_art": [
+    {
+      "reference": "PR #482 admissible-window audit (ratchet-window-audit)",
+      "relationship": "Gas-axis counterpart: arithmetic window hard_bound <= m <= best-step. This note measures the orthogonal size axis."
+    },
+    {
+      "reference": "PR #514 effective admissibility audit",
+      "relationship": "Gas floors and checker walls on three targets; does not measure codesize headroom track-wide."
+    },
+    {
+      "reference": "research/notes/keccak24-and-gate-floor.md",
+      "relationship": "Proves keccak24 frozen; that circuit target is excluded from this EVM audit."
+    },
+    {
+      "reference": ".open-math/open-policy.json max_codesize policy note",
+      "relationship": "States caps block straight-line unrolling; this note shows regime C has no such block and quantifies consequences."
+    }
+  ],
+  "research_direction": "Codesize caps, deployment-cost accounting, and rung admissibility for equivalence-checked EVM ratchets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read merged research notes, scanned open-PR note titles (200 PRs) for duplication, read baselines/*/target.json caps and reference sizes on main, matched credited frontier metrics to merged artifacts on research, and recomputed all tables with a local script over pinned config/artifact JSON."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/codesize-cap-headroom-audit.md",
+    "reproduce": "Recompute from baselines/<target>/target.json max_codesize, reference.hex lengths, and merged research/artifacts bytecode lengths matched to credited frontier metrics (pnp list); the note's method section gives the exact procedure and snapshot date."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xEB1f89dB0Ba8aEF769ADffC4034FB666951aCdFe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Audit, computation and drafting by an AI coding agent (Muse) under the account holder's direction."
+  },
+  "limitations": "Snapshot audit: frontier values move as pending PRs credit, so tables date quickly. Deployment break-even uses the 200 gas/byte code-deposit price and ignores constructor/initcode differences. Descriptive audit, not a proof; credit depends on jury assessment of usefulness."
+}
