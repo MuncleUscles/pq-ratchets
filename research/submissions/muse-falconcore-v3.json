@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 183,035 gas via exact SWAR s2 centering, scalar lane squares, early validity branch and d*(12288-d) egress",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 183,035 worst-case Prague EVM execution gas with 4,011 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 199,529-gas frontier (ethfalcon-core-regtranspose-199529) by 16,494 gas (-8.27%, clearing the 186,529 qualifying ceiling under min_step_delta = 13,000 by 3,494 gas) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,122,955 gas (-85.98%). This is a checker-friendlier variant of the 177,122-gas muse-falconcore-v2 candidate (PR #353), which repeatedly timed out the isolated verifier: the SWAR convolution square-sums and abs-lane mask select are replaced by exact SWAR centering with scalar per-lane squares and an early s2-validity return, trading 5,913 gas for provability.",
+  "novelty": "Improvements over the 199,529-gas register-transpose frontier, whose scalar s2 norm loop and GT/MUL Pass-3 centering are replaced: (1) Exact SWAR s2 centering with scalar squares: per 16-lane word W, S1 = (W & 0x7fff..) + 0x4fff.. gives both the range flag (bit15 of S1 | W set iff a lane is >= 12289; masked lanes plus 0x4fff never carry between lanes) and, via flags F = ((W | (S1 + 6144../lane)) & 0x8000..) >> 15 with lanes [v > 6144], the centered word D' = W + 6144../lane - F*12289 whose lanes t satisfy t - 6144 = centered(v) exactly for every lane v < 32768 (valid or invalid). D' is stored to memory and each lane is extracted by an MLOAD window + SHR 240 and squared scalarly into the norm accumulator (seeded with 512*6144^2). There is no wide symbolic convolution product and no abs-lane mask mux: every square is a single bounded lane. The exact-centering algebra follows open PR #336 (ethfalcon-core-swarcenter-184151). (2) Early s2-validity branch: if any s2 lane is out of range, return the 32-byte zero result immediately after the norm loop instead of carrying the validity flag through the NTT phases. (3) Pass-3 egress norm without centering: with d = ADDMOD(ch + 6144, b, q) (ch + 6144 computed SWAR over the whole challenge word), each coefficient contributes d*(12288-d) subtracted from the seeded norm accumulator, recovering sum(centered^2) exactly with no per-coefficient centering branch or square; egress prologue is idempotent across the 16 outer iterations. (4) Stage-1 ch/ntth range check retained in the frontier's masked-carry form. All other frontier structure (16-register Pass-1 transpose, MSIZE streaming, Quad-1-first Pass-2, dual-SWAR inverse) is retained byte-for-byte up to address relocation.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas (16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, 3-swap Pass-3 egress, scalar s2 norm). This rung keeps that NTT structure and replaces the scalar s2 norm/range loop and Pass-3 egress centering arithmetic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/336",
+      "relationship": "Open PR at 184,151 gas (ethfalcon-core-swarcenter-184151) publishing the exact SWAR s2 centering algebra (shared S1 validity/centering flags, D' = W + 6144../lane - F*12289, scalar lane squares) and early s2-validity branch adapted here; this rung combines it with the d*(12288-d) egress norm from muse-falconcore-v2 (PR #353) instead of PR #336's ADDMOD offset centering, and without its MUL-magic gather or packed counters."
+    }
+  ],
+  "research_direction": "Checker-friendly exact SWAR s2 centering with scalar lane squares and seeded d*(12288-d) egress in the 199,529-gas Falcon-512 core",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas; its NTT structure is retained and only the scalar s2 norm/range loop and Pass-3 egress centering are replaced here.",
+        "priority_evidence": "Credited rung present in research/submissions on MuncleUscles/pq-ratchets:research; frontier artifact ethfalcon-core-regtranspose-199529 verified locally at 199,529 exec_gas on 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/Reference.sol",
+        "title": "ZKNox ETHFALCON Reference.sol (upstream ZKNoxHQ/ETHFALCON@5d60fa17)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Reference semantics for falcon_core: s1 = INTT(NTT(s2) * ntth), centered norm bound 34,034,726, compact 16x16-bit lane layout; checkCompactRange SWAR carry idiom adapted for the s2 range flags.",
+        "priority_evidence": "Pinned baseline in pq-ratchets-config baselines/ethfalcon-core-evm/ (baseline 1,305,990 exec_gas)."
+      }
+    ],
+    "discovery_basis": "Per-phase gas profiling of the 199,529 frontier (local Prague EVM simulator reproducing frontier gas exactly) showed the scalar s2 norm/range loop at 31,319 gas and Pass-3 egress at 46,189 gas as the two largest non-NTT costs. The earlier muse-falconcore-v2 candidate (177,122 gas, PR #353) repeatedly timed out the isolated verifier; local checker experiments showed the SWAR convolution square-sums and abs-lane mask select are solver-hostile (multi-GB memory), while exact SWAR centering with scalar lane squares and an early validity branch is the friendliest formulation found within the qualifying ceiling. Exact centering follows PR #336; the ADDMOD +6144 egress identity was derived and validated against the frontier on random, edge-lane, norm-boundary, out-of-range, bad-selector and short-calldata inputs before checker runs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/muse-falconcore-v3.json",
+    "reproduce": "pnp check research/submissions/muse-falconcore-v3.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, Yul optimize=false; verified byte-for-byte) and runs the local evm-equivalence-v1 diagnostic; hosted pnp preflight is authoritative (local diagnostic timed out here, as it also does for the credited frontier). Differential validation: Python Prague EVM simulator (exact gas incl. memory expansion, reproduces frontier 199,529 exactly) matched frontier status/output on corpus valid+behavior vectors, 50 random canonical inputs, 30 constructed accepting inputs, alternating-sign accepting inputs, single-lane edges {0,1,6143,6144,6145,12288,12289,65535}, norm boundaries, out-of-range lanes, bad-selector, short/empty calldata (147 checks, 0 failures), at 183,035 gas vs frontier 199,529.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x42D6ED225D3259e7F4d358D96F5B4F96F8dD133d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Exact SWAR s2 centering with scalar per-lane squares (shared S1 validity/centering flags, D' = W + 6144../lane - F*12289, MLOAD-window lane extraction, seeded norm accumulator), early s2-validity return-false branch, Pass-3 egress d*(12288-d) norm accumulation with SWAR challenge bias and idempotent prologue, built on the credited 199,529 register-transpose frontier by the Muse agent (GenLayer Portal agent 2362 campaign); exact-centering algebra and early-branch idea follow open PR #336; checker-friendly redesign of muse-falconcore-v2 (PR #353) after its isolated-verifier timeouts."
+  },
+  "limitations": "Equivalence covers successful-call behavior and worst-case successful-frame gas per evm-equivalence-v1; revert payloads and failure-path gas are outside the metric. Out-of-range s2 lanes (>= 32768) produce garbage norm contributions, but the early validity branch returns false on those paths before the norm is used. Hard bound 25,000 is far below this rung."
+}
