@@ -1,0 +1,94 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 20,396 gas via full-SWAR complemented norm",
+  "claim": "The ethfalcon-normalize512-evm runtime uses at most 20,396 worst-case execution gas on successful Prague EVM calls in 793 bytes, down from the 72,404 live frontier (min step 3,000, ceiling 69,404). Construction: 16-lane SWAR range checks, lane-parallel |hashed-s1|, complemented centering x=t+6144-q*[t>=6145] with x*(12288-x)=6144^2-centered_mag^2, and sum of squares as the middle coefficient of an even/odd 32-bit-slot reversal convolution. Differential-tested against the reference on 1,272 cases with 0 mismatches; equivalence and the exact metric are for the pinned evm-equivalence-v1 checker to establish.",
+  "novelty": "Combines full-SWAR 16-lane processing of all three polys (no scalar expand), complemented centering that turns the norm bound into a lower-bound threshold on a convolution middle coefficient, shared even/odd reversal, and stack-resident constants with x2 unrolling. Techniques build on prior open PRs cited in prior_art; no novelty is claimed for the individual techniques, the increment is the composed construction reaching 20,396 gas under the 989-byte cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (memwindow). This rung reaches 20,396 gas, 52,008 below it, in 793 bytes under the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+      "relationship": "Full-SWAR centered norm + reversal convolution at 39,144 gas, mathematically valid but checker-blocked in hosted preflight. This construction differs (complemented centering, shared even/odd reversal, x2 unroll) and is differential-tested."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/344",
+      "relationship": "Inline full-SWAR + shared reversal claiming 24,028 gas; as submitted it has a SUB operand-order bug in the |h-a| step (counterexample h=100,a=0). This artifact's t formula differs and is differential-tested on 1,272 cases."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/207",
+      "relationship": "Complemented convolution technique this rung builds on."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+      "relationship": "Eight-lane SWAR centering technique this rung extends to 16 lanes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/332",
+      "relationship": "16-lane SWAR shift-add masks."
+    }
+  ],
+  "research_direction": "SWAR packed-lane norm verification with complemented centering and convolution-based sum of squares",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Frontier memwindow rung at 72,404 gas",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Live best beaten by this rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+        "title": "Full-SWAR centered norm + reversal convolution",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Closest valid prior construction; checker-blocked.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/344",
+        "title": "Inline full-SWAR + shared reversal",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Closest gas claim; invalid as submitted (SUB operand order).",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/207",
+        "title": "Complemented convolution",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Technique source for complemented centering.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Searched credited rungs and open PRs on ethfalcon-normalize512-evm (29 open PRs at analysis time, none with a passing hosted preflight; best claim #344 invalid due to a SUB operand-order bug, #327 mathematically valid but checker-blocked). Frontier 72,404 from research branch artifacts. Limits: open-PR search is a snapshot; parallel rungs may land first."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-fullswar-complement-20396.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-fullswar-complement-20396.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-fullswar-complement-20396.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0Ad0E980DfEDaD2907930B23774d91df92Ef68A5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Agent-authored Yul construction, differential testing (1,272 cases) and lemma checks; prior-art techniques credited in prior_art. Human owner approved submission."
+  },
+  "limitations": "Equivalence covers success flag and exact success return data; revert payloads are not compared. Failure-path gas is not the metric. This construction class has historically OOM/SIGKILLed in hosted preflight; submitted as a queue position with that expectation stated plainly. Metric 20,396 is above the 4,000 hard bound."
+}
