@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 66,710 gas via two-pass range branch and scalar ADDMOD norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 66,710 Prague frame exec_gas (anvil trace measurement, constant across valid inputs) with 901 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuild with pinned solc 0.8.37+commit.f401782d byte-for-byte). This is 5,694 gas below the live 72,404-gas verified best (PR #219), clearing the 3,000-gas min step with 2,694 gas of margin, and 235,102 gas below the 301,812-gas ZKNox ETHFALCON baseline. Local equivalence 363/363 plus 384/384 additional cases against a Python model of Reference.sol semantics including edge, out-of-range, precedence and exact norm-boundary cases. This replaces the earlier biased-diff revision of this PR, whose lane-parallel SWAR difference word the pinned equivalence checker could not prove within its memory budget.",
+  "novelty": "Two-pass decomposition shaped for the pinned equivalence checker: pass 1 validates all three compact arrays with SWAR range accumulation (w | ((w & 0x7fff-per-lane) + 0x4fff-per-lane)) and branches before any norm work -- s1/hashed violations revert, s2 violations return false -- so no SWAR flag term appears in the success return value. Pass 2 computes the norm with per-lane scalar differences d = addmod(h, q-s, q) on raw memory-window-extracted lanes, branchless centering c = x - q*(x > 6144), and per-lane square accumulation. Separating the range branch from the norm formula keeps every lane term in the shape the checker lifts cleanly, at a measured cost of only 926 gas over the unprovable fused biased-diff design.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Finalized frontier record at 72,404 gas / 879 B for this target; comparison point. This candidate keeps the frontier's per-lane ADDMOD difference shape but replaces its scalar s2 range phase with a SWAR range pass branched before the norm, and fuses lane extraction through an unaligned memory window."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream falcon_normalize and falcon_checkCompactRange (MIT) define the semantics and the SWAR range-accumulation shape reused here."
+    }
+  ],
+  "research_direction": "Checker-shaped two-pass Falcon normalize: SWAR range validation branched before a scalar ADDMOD norm, so equivalence proof terms stay lane-local.",
+  "provenance": {
+    "discovery_basis": "Derived from the enrolled MIT reference semantics, the frontier gap analysis of 2026-12-12, and the checker memory failure of this PR's earlier biased-diff revision; compared against the finalized record and open PR list.",
+    "mode": "extension",
+    "sources": []
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-two-pass-66710.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-two-pass-66710.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x013e05bd53DdC8d7bFdd34ae2CEaaD9e90deA596",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the two-pass checker-shaped decomposition, SWAR range branch, memory-window lane extraction and branchless centering; implemented the Yul runtime and verified equivalence, gas and byte-for-byte rebuild locally."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data for the enrolled normalize ABI under Prague semantics; revert payloads and failure-path gas are not compared by the checker. Local anvil measurement gives 66,710 frame exec_gas; the pinned symbolic checker measures the exact worst case and is the production evidence. Only the enrolled target interface is covered."
+}
