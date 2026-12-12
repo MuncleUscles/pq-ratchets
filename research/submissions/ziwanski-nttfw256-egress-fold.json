@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: three-constant egress fold over the affine whole-word tail, 26,711 gas",
+  "claim": "For mldsa-nttfw256-packed-evm this pure-Yul runtime reaches 26,711 worst-case Prague execution gas across all feasible successful zero-value calls, beating the credited 29,374-gas frontier (PR #250) by 2,663 gas and the best open rung, PR #399 at 27,235 gas, by 524 gas. Runtime size 24,050 bytes, 229 bytes smaller than #399.",
+  "novelty": "Incremental technique over open PR #399 (affine whole-word egress on the #314 bias-propagated schedule). With R = 2^64 the #399 tail evaluates (1+R+R^2+R^3)l0 + (1+R-R^2-R^3)v2 + (1-R)u + (R^2-R^3)z + B using four lane-basis constants loaded from memory. Two identities, (R^2-R^3) = R^2(1-R) and (1+R-R^2-R^3) = (1-R)(1+R)^2, collapse the last three terms into one product, (1-R) * (R^2*z + (1+R)^2*v2 + u), so the tail needs only three constants and one fewer multiply: 66 gas and 20 ops instead of 74 gas and 22 ops, with the same stack suffix [l0,u,v2,z] and only one extra SWAP1. The 0x8a0 constant (R^2-R^3) is no longer stored, 0x860 now holds (1+R)^2 instead of (1+R-R^2-R^3), and the frame frontier drops from 0x8c0 to 0x8a0. Net 8 gas per tail over 64 tails plus the dropped store and its memory expansion: 524 gas. Guard jump destinations are relocated for the removed bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/399",
+      "relationship": "Starting schedule: the affine whole-word egress whose 64 tails this rung re-factors from four lane-basis constants to three."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+      "relationship": "Base dataflow of the #399 schedule: the bias-propagated Montgomery butterflies and the per-word packed bias B are unchanged here."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream behavioural specification and twiddle/Montgomery dataflow, MIT licensed, from which the packed forward NTT is derived."
+    }
+  ],
+  "research_direction": "Collapse the egress lane-basis constants by algebraic factorisation",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/399",
+        "title": "mldsa-nttfw256-packed-evm: stack-ordered affine egress, 27,235 gas",
+        "authors": [
+          "shah5248"
+        ],
+        "relationship": "Starting schedule: the affine whole-word egress whose 64 tails this rung re-factors from four lane-basis constants to three.",
+        "priority_evidence": "Open PR #399, created 2026-12-12T07:18Z, claims 27,235 gas and is the lowest open claim on this target."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+        "title": "mldsa-nttfw256-packed-evm: butterfly bias propagation with selective twiddle-folded Montgomery reduction",
+        "authors": [
+          "shah5248"
+        ],
+        "relationship": "Base dataflow of the #399 schedule: the bias-propagated Montgomery butterflies and the per-word packed bias B are unchanged here.",
+        "priority_evidence": "Credited rung at 27,823 gas before #399; its bias-propagation dataflow is the substrate both #399 and this rung edit."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM: Montgomery NTT for Dilithium",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream behavioural specification and twiddle/Montgomery dataflow, MIT licensed, from which the packed forward NTT is derived.",
+        "priority_evidence": "The pinned epoch-2 upstream for this target; its nttFwMontPackedFused and _fwTableMont define the reference semantics."
+      }
+    ],
+    "discovery_basis": "Prior-art search covered the credited ledger for this target (best 29,374, PR #250) and the open PR list on MuncleUscles/pq-ratchets (185 open PRs at 2026-12-12T11:00Z), diffed target by target to find the true frontier: PR #399 at 27,235 is the lowest open claim on mldsa-nttfw256-packed-evm, with #434 (28,765), #415 (28,876) and #397 (28,574) above it. The artifact was fetched from #399's head and reproduced exactly at 27,235 gas before any edit. Limits: the search is limited to this repository's PRs and the credited ledger; it does not cover unpublished work, and a PR landing after this check may move the frontier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ziwanski-nttfw256-egress-fold.json",
+    "reproduce": "pnp check research/submissions/ziwanski-nttfw256-egress-fold.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul object, --strict-assembly --evm-version prague --bin, optimize=false per artifact.compiler) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ziwanski-nttfw256-egress-fold.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd03d5102467c29540F723aB57638B314846F1828",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Own implementation by ziwanski with AI assistance (DeepSeek V4.1 Flash 1017 Abliterated on the nanobot harness): reproduction of PR #399 at 27,235 gas, a symbolic stack simulation of all 8,052 instructions to confirm no dead code, constant folding or usable CSE remained, derivation of the two factorisation identities, bytecode patch with guard relocation, and local gas/equivalence testing. Starting schedule is public PR #399; upstream transform ZKNOX ETHDILITHIUM (MIT). No artifact copied wholesale."
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata; revert payloads are not compared. Worst-case gas is the symbolic maximum over feasible successful calls as measured by the pinned checker. The hard bound of 6,000 is far below; this rung is a 524-gas increment over the best open claim, and the remaining gap to the next rung after #399 (26,745) is 34 gas, so the margin is thin and a later PR may supersede it."
+}
