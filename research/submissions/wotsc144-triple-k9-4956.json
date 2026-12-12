@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanSPHINCS WOTS+C leaf at 4956 gas via three step buffers and digit-zero dispatch",
+  "claim": "Candidate runtime (2048 bytes) measures 4956 worst-case successful Prague exec_gas locally against the credited 5,716-gas frontier (min step 760, required <=4,956), max codesize 2,048, with 513 symbolic paths (9 digit-zero dispatches plus the guard revert). Every successful path costs 4,955 or 4,956 gas; the worst case occurs exactly when chain 1's digit is zero (about a quarter of valid inputs), so the gas witness is dense. Local differential testing against a Python transcription of the pinned reference agrees on return/revert behavior (500 trials incl. mutations/truncation/extra calldata). Hosted checker verdict pending.",
+  "novelty": "Three chain preimage buffers spaced 82 bytes apart with step bytes preset in setup, eliminating per-step ADRS byte updates while keeping the y-store spill clear of the next seed. Nine chains dispatch on the base-four digit via an enc AND mask (tight three-hash execution for digit zero, steps 1-2 with the d-(step+1) truncated selection mask otherwise); seven chains are branchless with the same mask. The first processed chain is branchless chain 0, whose chain byte is already zero in every setup header, saving its chain-byte writes. Suffix blocks carry a balancing JUMPDEST so tight and suffix paths cost the same, making the worst-case gas witness dense. Fused OR-accumulation guard and a single stack-resident constant (68) keep the runtime at exactly 2,048 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+      "relationship": "Credited 5,716-gas frontier: single buffer, stack fragments, reference mask on 4 chains and d-(step+1) mask on 12."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/290",
+      "relationship": "Open hybrid branch/mask dispatch claiming 4,834 gas; hosted preflight timed out (not judged). This candidate stays within the 1,024 symbolic path budget with 9 dispatches."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/168",
+      "relationship": "Three step buffers at 5,663 gas; author reported inconclusive pinned checker result. This candidate uses 82-byte buffer spacing, preset step/chain bytes and digit-zero dispatch on top of step buffers."
+    }
+  ],
+  "research_direction": "Reduce chain address construction and conditional updates in standalone EVM verification of 144-bit Winternitz signatures.",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Starting from the credited single-buffer frontier, tested digit-zero dispatch within the symbolic path budget, truncated selection masks, three preset step buffers at 82-byte spacing, first-chain chain-byte preset, stack-constant release and suffix gas balancing with local differential testing.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+        "title": "Verify the leanSPHINCS WOTS+C leaf at 5,716 gas with a single chain buffer",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Credited frontier this candidate extends.",
+        "priority_evidence": "Public reference or submission available before this contribution."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm",
+    "artifact_path": "research/artifacts/wotsc144-triple-k9-4956.json",
+    "reproduce": "Run pnp check research/submissions/wotsc144-triple-k9-4956.json. The listing in artifact.source assembles byte-for-byte to the runtime."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x47fE8079997d5CCFf6040f6c1F9f0B85E33bEeb8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate developed and differentially tested locally; prior art credited above."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone leaf on Prague and sits exactly at the 4,956 rung threshold. Excludes transaction overhead, deployment and full-signature verification. Checker provability of the dispatch paths and the sign-mask selection is the main risk; hosted preflight verdict required before signing."
+}
