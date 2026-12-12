@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-gf128-mulfield-coset8-evm: spread-digit tower fold at about 10,102 gas",
+  "claim": "The artifact computes the leanPCS GF(2^128) k=3 WHIR coset fold (8->4->2->1, 7 tower multiplications, xor-sum ok flag, revert on non-canonical top bits) in about 10,102 worst-case exec_gas, below the 11,740-gas credited frontier by more than the 1,600 minimum step, in 2,042 runtime bytes (cap 2,048). The pinned checker is the deciding measurement.",
+  "novelty": "Spread-digit arithmetic with concrete memory offsets only: elements spread by 4 (a0 bit i at 4i, a1 at 4i+1), 3-clmul Karatsuba form, 64x64 digit rectangle covered by 7 groups each with a <=15-digit side so integer MUL digit coefficients stay <=15 and parity is recovered by 0x1111 masks (two masks per group, products combined unmasked first). Spread-form reduction, level-specific challenge piece precomputation. No data-indexed memory access; optimizer disabled.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Direct live frontier (11,740 gas). This rung replaces scatter accumulation with packed dual-limb nibble-Horner tables rebuilt per challenge."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Pinned upstream MIT specification (161,193 gas baseline) defining GF(2^128) MULFIELD and foldCoset8."
+    }
+  ],
+  "research_direction": "Gas optimization of the leanPCS GF(2^128) MULFIELD coset fold via spread-digit multiplication with concrete memory offsets.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+        "title": "leanpcs coset8 scatter-Horner 11,740 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct live frontier extended here.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "leanPCS MULFIELD draft",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Upstream specification and reference semantics.",
+        "priority_evidence": "Pinned commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      }
+    ],
+    "discovery_basis": "Local design and measurement: solc 0.8.37 Yul optimizer disabled, 2,042-byte runtime, about 10,102 gas by local EVM execution; correctness differential-tested against the reference semantics on randomized, edge, non-canonical and short-calldata vectors."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-coset8-nibble-horner.json",
+    "reproduce": "pnp check research/submissions/leanpcs-coset8-nibble-horner.json rebuilds the 2,042-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (Yul, optimizer disabled, prague) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact PR bytes.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xD45438F541ABb609dDC24cC38Dfa8fA77F7842e3",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Kernel design, implementation, local verification, submission record."
+  },
+  "limitations": "Optimizer must stay disabled (optimized build is larger and slower here). No claim beyond the checker equivalence domain (value 0, prague)."
+}
