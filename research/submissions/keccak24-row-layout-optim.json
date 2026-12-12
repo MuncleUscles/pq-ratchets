@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Dead-store elimination in staged Keccak round code",
+  "claim": "Candidate rebuilt from the credited generator with only two narrow scratch-store removals; gas is provisional pending the pinned checker.",
+  "novelty": "Isolated experiment removing only the edge+40 spill and offset-40 scratch writes. All offset-800 writes are restored from the credited generator pending checker confirmation.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+      "relationship": "Direct credited 22,437-gas frontier and generator starting point; this candidate preserves its reverse-chi and alternating-row-layout algorithm while eliminating unobserved scratch writes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+      "relationship": "Earlier audit of the 22,861-gas predecessor; reviewed as target-specific prior art, not a competing improved artifact."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+      "relationship": "Pinned upstream helper defining the enrolled clean 800-byte Keccak-f[1600] permutation behavior."
+    }
+  ],
+  "research_direction": "Eliminate unobserved scratch-memory writes while preserving the stack schedule and staged Keccak cut invariants.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+        "title": "Keccak-f[1600] in 22,437 gas with alternating row layouts",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Direct credited frontier and generator used as the starting point. This candidate preserves its reverse-chi and alternating-row-layout algorithm while eliminating unobserved scratch writes.",
+        "priority_evidence": "Merged on 2026-12-11; current credited frontier before this candidate."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+        "title": "Audit of the 22,861-gas predecessor (7,435-instruction audit)",
+        "authors": [
+          "weixbao666"
+        ],
+        "relationship": "Earlier audit of the predecessor; reviewed as target-specific prior art. This candidate does not claim or reuse a new technique from that note.",
+        "priority_evidence": "Public open research PR, inspected before this candidate."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+        "title": "ETHFALCON Keccak-f[1600] helper",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream helper defining the clean 800-byte permutation and enrolled baseline behavior.",
+        "priority_evidence": "Pinned upstream baseline used by the enrolled target."
+      }
+    ],
+    "discovery_basis": "Compared the current credited ledger entry and target pull requests. PR #322 is the direct 22,437-gas frontier and the generator starting point; PR #273 is the only open target PR found and is an earlier audit note, not a competing improved artifact. The enrolled ETHFALCON helper is retained as the pinned upstream behavioral reference. Reproduced the credited generator byte-for-byte before editing, then traced all generator MLOAD/MSTORE sites and removed only stores whose values have no later read or returned-state use. The search scope was this repository history and its enrolled upstream reference; no exhaustive external-implementation survey is claimed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak24-row-layout-optim.json",
+    "reproduce": "pnp check research/submissions/keccak24-row-layout-optim.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak24-row-layout-optim.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x16f2cd6c231cdA8C66c1cEd166503a4595Dfb1BA",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Extended the credited PR #322 generator. Traced memory reads and writes, removed unobserved scratch stores while preserving stack effects, regenerated all 25 stage cuts, and verified exact source-to-bytecode reproduction. ChatGPT assisted with code review and patch drafting; the pinned isolated checker has not yet run.",
+    "agent": {
+      "model": "ChatGPT GPT-6"
+    }
+  },
+  "limitations": "No performance claim is made until the isolated checker verifies Keccak equivalence and measured gas."
+}
