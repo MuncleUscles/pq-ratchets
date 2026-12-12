@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 175,150 gas via rescheduled stage-1 ingress and loop-body scheduling",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 175,150 worst-case Prague EVM execution gas with 3,923 bytes of runtime, clearing the 186,529-gas ceiling required to advance the 199,529-gas frontier by the 13,000-gas minimum step.",
+  "novelty": "Starting from the credited 199,529-gas core, the stage-1 ingress sequence is replaced by a rescheduled variant and the eight loop bodies are rescheduled by a beam search over instruction orderings. Arithmetic expression forms, packed-lane layouts and memory streaming structure of the frontier are preserved; only instruction scheduling and stack discipline change, keeping the equivalence proof obligations in the same shape as the credited frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas (16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, 3-swap Pass-3 egress). This candidate reschedules its stage-1 ingress and loop bodies."
+    }
+  ],
+  "research_direction": "Reduce worst-case Prague execution gas for the fused ETHFALCON-512 verification core below 186,529.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "The candidate starts from the credited 199,529-gas core bytecode and reschedules its stage-1 ingress and loop bodies.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (frontier artifact ethfalcon-core-regtranspose-199529)."
+      }
+    ],
+    "discovery_basis": "Extension of the credited 199,529-gas ethfalcon-core-evm frontier: stage-1 ingress and loop bodies rescheduled by beam search; measured 175,150 worst-case Prague gas on the pinned corpus with zero mismatches."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Local evidence: worst-case gas 175,150 measured on the pinned corpus in a local EVM reproducing the frontier's credited 199,529 exactly; zero success/return mismatches on valid and behavior corpora and 60 mutated fuzz inputs. Hosted checker verdict is authoritative.",
+  "dependencies": [],
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-core-evm",
+    "artifact_path": "research/artifacts/ethfalcon-core-stage1v2-175150.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-core-stage1v2-175150.json with the pinned verifier; it rebuilds the 3,923-byte runtime from the Yul source and runs the evm-equivalence-v1 checker."
+  },
+  "attribution": {
+    "wallet": "0xcf5a3EF75A6AC801669282741Ff914C8AA9BD06c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "DevFaysal and Muse rescheduled the credited core's stage-1 ingress and loop bodies with a beam search, verified equivalence on the pinned corpus plus fuzz mutations, and measured Prague gas in a local EVM reproducing the frontier's credited 199,529 exactly."
+  }
+}
