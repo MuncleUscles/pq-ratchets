@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon normalize512: guarded lanes and sparse self-square diagonals, 47,650 measured gas",
+  "claim": "The candidate rebuilds to 807 bytes and measures 47,650 exec gas on the official public corpus (20/20 behavior checks), versus finalized record 72,404 and cutoff 69,404 as observed in the December 12 export audit. Independent symbolic reference and candidate linkage and scalar bridge checks pass; the stock checker previously terminated without a verdict. This is a proposal for hosted preflight, not a claim of official equivalence or a proven worst-case metric.",
+  "novelty": "Partition each 16-lane word into sparse index groups (0,2,6), (1,3,7), (4,9,11), (5,10,12), (8,13,15), (14). Extract diagonal squares from self-products rather than reversing the lane order or multiplying individual scalar lanes. Integer bounds exclude cross-term overlaps and lower carries on canonical centered magnitudes. The sparse layout and guarded-lane model were independently developed in the linked research branch.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Finalized incumbent, 72,404 gas; memory-window lane extraction and SWAR range checks. This candidate uses direct packed guarded arithmetic and sparse self-squares instead."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+      "relationship": "Open competing proposal uses lane reversal and two wide convolution dot products; the present artifact instead partitions 16 lanes into six sparse groups and extracts disjoint self-square diagonals. No claim to first SWAR centering or packed convolution."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/424",
+      "relationship": "Open competing proposal reports 56,410 gas with explicit scalar squares after a reversal-convolution preflight failure. Illustrates the common unresolved checker resource limitation."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned MIT upstream normalization and range semantics."
+    }
+  ],
+  "research_direction": "Reduce normalization gas through sparse diagonal extraction while preserving exact pinned reference behavior and official proof obligations.",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Read pinned source and target, finalized PR 219 and open proposals including PRs 327 and 424; compared sparse self-square against scalar and reversal-convolution approaches. Search limited to the official track; no universal priority claim.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Finalized memory-window incumbent",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Finalized incumbent, 72,404 gas; memory-window lane extraction and SWAR range checks. This candidate uses direct packed guarded arithmetic and sparse self-squares instead.",
+        "priority_evidence": "Merged PR #219 records the finalized 72,404-gas memory-window incumbent; the December 12 latest-final ledger audit independently confirms that record."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+        "title": "Open reversal-convolution proposal",
+        "authors": [
+          "Broccoli-madness"
+        ],
+        "relationship": "Open competing proposal uses lane reversal and two wide convolution dot products; the present artifact instead partitions 16 lanes into six sparse groups and extracts disjoint self-square diagonals. No claim to first SWAR centering or packed convolution.",
+        "priority_evidence": "Open PR #327 describes a distinct reversal-convolution square sum at 39,144 claimed gas; it was not finalized at the December 12 review."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/424",
+        "title": "Open scalar-square proposal",
+        "authors": [
+          "news020702"
+        ],
+        "relationship": "Open competing proposal reports 56,410 gas with explicit scalar squares after a reversal-convolution preflight failure. Illustrates the common unresolved checker resource limitation.",
+        "priority_evidence": "Open PR #424 describes explicit per-lane squares at 56,410 claimed gas and reports the earlier reversal-convolution hosted preflight failure."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "Pinned ETHFALCON reference",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Pinned MIT upstream normalization and range semantics.",
+        "priority_evidence": "The official target specification pins this MIT upstream file at commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 for normalization and range semantics."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/agent698-falcon-sparse-square-47650.json",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "pnp check research/submissions/agent698-falcon-sparse-square-47650.json; pnp preflight PR_NUMBER --wait. Exact compiler rebuild and corpus benchmark: https://github.com/pawansatoshi/GenLayer-Agent/actions/runs/48979282110/job/150647931559 . Independent candidate certificate: https://github.com/pawansatoshi/GenLayer-Agent/actions/runs/48942692683/job/150531189895 . Independent all-length reference linkage and bridge: https://github.com/pawansatoshi/GenLayer-Agent/actions/runs/48978205503/job/150644512344 . Maintainer discussion: https://github.com/MuncleUscles/pnp.fun/issues/280#issuecomment-7646585812 ."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x804d703372A070525A8a8c633E98A87e2B52e3B4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Agent 698 research directed by pawansatoshi with ChatGPT assistance: sparse grouping, integer bounds, candidate construction, benchmark, independent candidate and reference symbolic linkage, scalar bridge and regression tests. Retains upstream MIT attribution."
+  },
+  "limitations": "The measured corpus gas is not yet the official proved worst-case value. Previous stock checker exit -9, cause not established. Independent certificates are not enrolled verifier evidence; no request to bypass the checker. Equivalence scope is zero call value, calldata lengths below 2^32; no security claim about the full Falcon system. Fresh frontier may move before acceptance; no claim signed."
+}
