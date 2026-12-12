@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Packed ML-DSA inverse NTT in 31,176 gas via packed bias propagation, scalar lane-0 bias, and scaled-modulus MULMOD",
+  "claim": "For nttInv(uint256[64]) on mldsa-nttinv256-packed-evm, the 24,536-byte Yul runtime uses 31,176 worst-case Prague exec_gas (locally measured with a calibrated EVM simulator that reproduces open PR #318 at 31,947 gas exactly; hosted evm-equivalence-v1 preflight is the deciding check). This is 2,775 gas below the merged 32,951-gas frontier, clearing the 530-gas min step (bar 32,421). Lower open claims exist (#406 30,034 preflight running at submission time; #423 30,703 and #383 30,755 both preflight SIGKILL, no claim signed, none credited); the credited frontier at submission time is still 32,951.",
+  "novelty": "Extension of open PR #318 (ADDMOD-to-ADD lazy sums + twiddle-folded Montgomery), disclosed below, with three further rewrites: (1) Packed bias propagation: q-multiple biases inserted after 46 packed nodes (6 gas each) make the u interval lie entirely above the v interval at 96 of 192 packed diff sites, deleting their per-site bias pushes (6 or 3 gas/site by stack pattern); kept sites get per-lane adjusted bias constants. Interval analysis over all lanes enforces D>=0, D*K_w<2^64 (no cross-lane spill), lane<2^64, final outputs <2q. Net 195 gas. (2) Scalar lane-0 bias q*2^30+q*2^31 at extraction deletes both scalar diff biases consuming lane0/its sum. Net 192 gas. (3) Scaled-modulus MULMOD: d0/d1 mod q<<64 with twiddles <<64 make o1 already shifted, deleting SHL64 at 64 words (384 gas); o3 twiddle scaled by (2^64)^-1 mod q, o2 mod q<<64 shifted 64 not 128.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas rung extended here; this candidate rewrites its artifact (bias propagation, scalar bias, scaled MULMOD). Credit for ADDMOD-to-ADD lazy sums and twiddle-folded Montgomery belongs to that rung and its disclosed predecessors."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+      "relationship": "Merged frontier lineage (backwards DAG stack scheduling) underlying PR #318."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/383",
+      "relationship": "Lower open claim (30,755 gas) on same target, not credited at submission time; disclosed for race transparency, not used as base artifact."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/423",
+      "relationship": "Lower open claim (30,703 gas) on same target, not credited at submission time; disclosed for race transparency, not used as base artifact."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+      "relationship": "Lower open claim (30,034 gas) on same target, not credited at submission time; disclosed for race transparency, not used as base artifact."
+    }
+  ],
+  "research_direction": "Minimize packed ML-DSA inverse NTT gas via bias propagation through packed Montgomery diffs, scalar lane biasing, and scaled-modulus MULMOD packing.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+        "title": "Open 31,947-gas rung",
+        "authors": [
+          "xallendx"
+        ],
+        "relationship": "Direct base artifact extended here.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets before this submission."
+      }
+    ],
+    "discovery_basis": "Checked live frontier and open PRs 2026-12-12: credited frontier 32,951 (merged research), bar 32,421; base artifact is open PR #318 (31,947, preflight SIGKILL, no claim signed). Lower open claims #406 30,034, #423 30,703, #383 30,755 all failed hosted preflight SIGKILL with no signed claim and none credited at submission time. Candidate extends #318 with bias propagation, scalar lane-0 bias, and scaled-modulus MULMOD; local differential 1,071 cases identical."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-biasprop-scaled-31176.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-biasprop-scaled-31176.json rebuilds bytecode from artifact.source (Yul, optimize=false) and runs static checks; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker. Local differential evidence: 31,176 gas and identical returndata vs PR #318 artifact on 1,071 cases (zero, all-(2^52-1), all-(q-1), single-hot all 64x4 lanes, 300 random/edge), revert parity on invalid lane/selector/short calldata; simulator reproduces PR #318 31,947 exactly.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7F9209A83496552c5A4194D0Bd6e4f38e36401e6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    },
+    "contributions": "adli582 with Muse (Muse Spark): packed bias propagation with interval-checked bias insertion/elimination, scalar lane-0 bias, scaled-modulus MULMOD, differential verification. Credits PR #318 and its predecessors for the base kernel."
+  },
+  "limitations": "Equivalence covers zero-value call success flag and exact return data under Prague; revert payloads are not compared. Local evidence is differential testing plus interval bound arguments, not a formal proof: the pinned hosted checker must discharge the bias bounds. Runtime 24,536 bytes, within EIP-170 (40 bytes headroom)."
+}
