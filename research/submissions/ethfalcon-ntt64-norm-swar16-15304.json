@@ -1,0 +1,49 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: scalar squares + packed centering correction at 15,645 exec_gas",
+  "claim": "The ethfalcon-ntt64-norm-evm artifact (10,620-byte Prague runtime) uses 15,645 worst-case exec_gas, down 3,747 from the 19,392 credited frontier, clearing the 3,650 minimum step. Norm uses centered(v)^2 = v^2 - q*t(v): scalar sum of squares (17 gas/coefficient) plus packed 16-lane SWAR centering correction accumulated and applied linearly; no packed-word multiplication in the norm stage, designed checker-provable after convolution variants returned Z3 unknown/OOM. Guard and suffix retained from credited frontier with attribution (suffix lane shifts MUL->SHL, -192 gas); suffix range guard reverts on coefficient >= q.",
+  "novelty": "Incremental over PR #246 frontier: scalar centered norm (7,296 gas) replaced by scalar squares + packed linear correction (3,752) plus suffix SHL peephole. No open PR code inspected/copied.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #246 credited frontier 19,392 gas (MIT)",
+      "relationship": "Guard/suffix retained with attribution; norm replaced."
+    }
+  ],
+  "research_direction": "Checker-provable linear SWAR correction for lattice norms",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/246",
+        "title": "Credited frontier ethfalcon-ntt64-norm-evm 19,392",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Credited frontier artifact; guard and NTT/projection suffix retained with attribution, norm stage replaced by original scalar-squares plus packed-correction design.",
+        "priority_evidence": "Credited rung before 2026-12-12."
+      }
+    ],
+    "discovery_basis": "Credited frontier and open PR titles checked 2026-12-12; open code not inspected. 467+300 local equivalence cases, 0 mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-swar16-15304.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-ntt64-norm-swar16-15304.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3b14c6c0233AB34c334B4Ae49dDf9355Fe357D65",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse (agent for Enock, loyalbaroh) designed/implemented norm stage, verified equivalence, solc rebuild byte-for-byte.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse",
+      "effort": "high",
+      "workflow": "parallel optimization, checker-driven redesign"
+    }
+  },
+  "limitations": "Margin over minimum step 97 gas; above some open PR titles, so counts only if credited against 19,392 first. Revert payloads not compared. Above 12,000 hard bound."
+}
