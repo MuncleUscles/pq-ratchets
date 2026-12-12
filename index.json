@@ -15,13 +15,30 @@
       "title": "End-crossing calldata loads explode the ratchet checker: an 18-gas tail saving on mldsa-unpackz256-packed costs >8x check time",
       "status": "rejected",
       "points": "0",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "0",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "0",
+        "problem": "pq-ratchets",
+        "returned_points": "0",
+        "total_award_budgets": "68055",
+        "total_awarded": "68055",
+        "total_impact_points": "0",
+        "total_initial_points": "68055",
+        "total_note_points": "105",
+        "total_reserved_points": "0",
+        "total_returned_points": "13590",
+        "transferable": false
+      },
       "impact": null,
       "dependencies": [],
       "report": "reports/pr-359-b1f0063a3362-4c53a69fcfd1.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/48923348362",
-      "updatedAt": "2026-12-12T03:33:55.957Z",
+      "updatedAt": "2026-12-12T03:34:01.876Z",
       "commentId": 7643075916,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-361-f639ecc5233a-343bf5f76718",
