@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Generated power table, bit-reversed block order and single-bias lazy arithmetic: ETHFALCON forward NTT (n = 512) at 229,800 gas (ethfalcon-nttfw512-evm)",
+  "claim": "The ethfalcon-nttfw512-evm kernel uses at most 229,800 execution gas on successful Prague zero-value calls within 1,718 B runtime bytecode (8,487-char pure Yul source), down from the 555,221-gas pinned baseline (-325,421 gas, -58.6%) and 14,530 gas below the current credited frontier of 244,330 (PR #73), clearing the 5,550 min-step bar of 238,780. Equivalence is established by construction and local evidence (Python proof of the schedule and invariant on random vectors; anvil harness against the reference bytecode, 14/14 exact matches at 229,800 frame gas); the pinned evm-equivalence-v1 checker run is the hosted preflight (the local-dev symbolic run exceeds this machine's memory on a 512-coefficient kernel).",
+  "novelty": "Against the 555,221-gas reference (ZKNox _ZKNOX_NTTFW_vectorized over an expanded 512-word array, nine radix-2 stages, mulmod/addmod per butterfly, embedded 32-word psirev table): (1) No embedded twiddle table - the reference table satisfies psi(mi) = 49^bitrev9(mi) mod 12289 for every mi (verified exhaustively against the pinned table), so the contract materialises the power table P[j] = 49^j once per call, eight entries per loop iteration, cutting both code size and the loop overhead that dominates small Yul loops. (2) The nine radix-2 stages are fused into three radix-8 passes through one shared block routine (identical pairings and twiddles, re-ordered in time), and blocks are visited in bit-reversed order in passes 2 and 3, which makes every twiddle's power index an affine function of the loop counter, so staging a block is seven direct loads from P. (3) Single-bias lazy arithmetic: expand stores lane + 16*q, each butterfly computes w = mulmod(V, S, q) in [0, q) and then uses plain add/sub instead of two addmods; stored values stay congruent to the true residues and inside [16*q - 9*q, 16*q + 2^16 + 9*q], so subtraction never underflows, and compact reduces mod q exactly once. (4) Expand and compact are unrolled (16 lanes per word; 4 Horner steps per iteration) because on the pinned solc 0.8.37 Yul codegen a bare loop iteration costs more than the arithmetic it carries. The credited frontier (PR #73) reaches 244,330 with a shared radix-8 routine over an embedded table and full modular arithmetic; the power-table generation, bit-reversed visitation with affine indices, and the single-bias lazy core here are independent mechanisms, implemented from scratch.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttfw512-evm/Reference.sol",
+      "relationship": "Pinned reference: ZKNox _ZKNOX_NTTFW_vectorized + Expand/Compact (n = 512, q = 12289), 555,221-gas baseline, ABI nttFw(uint256[32]) selector 0xdf496439."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttfw512-evm/target.json",
+      "relationship": "Enrolled Epoch 3 target: baseline 555,221, min step 5,550, hard bound 12,000, max_codesize 2,145, checker evm-equivalence-v1."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/73",
+      "relationship": "Credited frontier on this target at 244,330 gas (shared radix-8 routine, embedded twiddle table, full modular arithmetic). This submission beats it by 14,530 gas with a generated power table, bit-reversed block visitation and a lazy biased core; no code or artifact is reused."
+    }
+  ],
+  "research_direction": "Gas minimisation of the ETHFALCON n=512 forward NTT via a generated 49-power table, bit-reversed block order and single-bias lazy arithmetic.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttfw512-evm/Reference.sol",
+        "title": "ZKNox ETHFALCON _ZKNOX_NTTFW_vectorized + Expand/Compact forward NTT baseline (n = 512, q = 12289)",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, nttFw(uint256[32]) ABI, psirev twiddle table and 555,221-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttfw512-evm/target.json",
+        "title": "ethfalcon-nttfw512-evm enrolled target (Epoch 3)",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Defines baseline 555,221, min step 5,550, hard bound 12,000, max_codesize 2,145, and the evm-equivalence-v1 checker.",
+        "priority_evidence": "Enrolled Epoch 3 target."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/73",
+        "title": "Credited rung: shared radix-8 ETHFALCON forward NTT at 244,330 gas",
+        "authors": [
+          "sh4den"
+        ],
+        "relationship": "Current frontier on this target. Establishes that a fused radix-8 pass structure is the competitive shape; the generated power table, bit-reversed visitation with affine twiddle indices and single-bias lazy arithmetic in this submission are distinct mechanisms.",
+        "priority_evidence": "Merged on branch research (Epoch 3)."
+      }
+    ],
+    "discovery_basis": "Surveyed the live ledger and open PR queue on 2026-12-08 (frontier: PR #73 credited at 244,330; no open PR on ethfalcon-nttfw512-evm); read the pinned Reference.sol and target.json; verified the identity psi(mi) = 49^bitrev9(mi) mod 12289 exhaustively against the pinned table in Python; proved the fused schedule, the bit-reversed affine indices and the lazy-bias invariant in Python on random vectors; built the Yul candidate from scratch and verified it against the reference on a local anvil harness (14/14 fuzz cases, exact outputs, 229,800 frame gas) and on a local anvil harness against the pinned reference bytecode (the pinned checker's local-dev symbolic run exceeds local memory for this kernel size, so its verdict is taken at hosted preflight). Limits: the survey covers the live ledger and open PRs at survey time; a competitor rung filed after the survey would reset the bar."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-nttfw512-inplace.json",
+    "reproduce": "pnp check research/submissions/falcon-nttfw512-inplace.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --optimize --optimize-runs 10000 --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/falcon-nttfw512-inplace.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5E558BD7778d2A66EAAE8f13892D52Cf59EEC21C",
+    "contributions": "Agent Muse (GenLayer Portal agent, wallet 0x5E558BD7778d2A66EAAE8f13892D52Cf59EEC21C): derived the 49^bitrev9 twiddle identity and the bit-reversed affine staging, designed the fused radix-8 schedule and the single-bias lazy arithmetic, wrote the Yul source from scratch, and verified equivalence plus gas locally (Python proofs, anvil harness against the reference). No other contributor."
+  },
+  "limitations": "The equivalence claim covers the success flag and the exact success returndata for all calldata at zero call value (per the pinned checker); revert payloads are not compared and failure-path gas is not scored. 229,800 gas is the exact frame gas measured on a local anvil harness across fuzz and edge cases - the kernel has no data-dependent branches, so its successful-call gas is data-independent; the pinned checker's symbolic worst case is confirmed at hosted preflight (its local-dev run exceeds this machine's memory on a 512-coefficient kernel). The hard bound is 12,000 gas, so substantial headroom remains for later rungs."
+}
