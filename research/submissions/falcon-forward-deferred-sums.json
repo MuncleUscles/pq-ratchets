@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 forward NTT with deferred intermediate sums",
+  "claim": "The candidate measures 154,312 successful frame gas and 2,133 runtime bytes. The preceding credited result is 165,064 gas. The measured reduction is 10,752 against a required step of 5,550.",
+  "novelty": "The 48 selected additions retain ordinary unsigned representatives until a subsequent field operation. All selected additions fit in 256 bits. A later operation reduces modulo 12,289 before the result reaches any output lane.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/136",
+      "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+      "relationship": "Starting implementation for the radix-8 split, first two arithmetic schedules, derived roots and pre-pushed modulus. This extension replaces final-pass scheduling and output packing."
+    }
+  ],
+  "research_direction": "Reduce successful EVM frame gas for ethfalcon-nttfw512-evm under its enrolled bytecode cap.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/136",
+        "title": "ETHFALCON forward NTT in 165,064 gas with overlapping 16-bit lane stores and stack-fed final blocks",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+        "priority_evidence": "Credited in pr-136-583fab211b88-23edb72a08f9 at 165,064 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+        "title": "ETHFALCON forward NTT (n = 512) in 173,189 gas: pre-pushed-q 48/51-gas butterflies, hoisted Pass B twiddles, and PUSH32-packed roots",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Starting implementation for the radix-8 split, first two arithmetic schedules, derived roots and pre-pushed modulus. This extension replaces final-pass scheduling and output packing.",
+        "priority_evidence": "The supplied board frontier credits PR #115 as pr-115-d01702f6db25-161aa55c2c92 at 173,189 exec_gas and 475 points."
+      }
+    ],
+    "discovery_basis": "Checked the ledger, the public PRs, the pinned upstream reference and the Proof LEGO milestone index. The index returned no matching brick."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-forward-deferred-sums.json",
+    "reproduce": "Run pnp check research/submissions/falcon-forward-deferred-sums.json and pnp preflight PR_NUMBER --wait. An independent symbolic execution compared the accepted calldata domain and every returned lane to the credited predecessor, with an overflow and congruence check for each changed addition.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-136-583fab211b88-23edb72a08f9",
+      "use": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+      "importance": "Provides the preceding credited implementation and its measured cost."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, implemented and measured this schedule and checked its output and acceptance behavior."
+  },
+  "limitations": "Gas covers successful calls to this standalone kernel. The independent proof and corpus replay accompany local development. The pinned hosted checker must certify the exact revision before it can be signed."
+}
