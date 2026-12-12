@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanSPHINCS WOTS+C leaf with three step templates",
+  "claim": "The candidate measures 5,663 successful frame gas and 1,577 runtime bytes. The preceding credited result is 6,532 gas. The measured reduction is 869 against a required step of 760.",
+  "novelty": "Reuse three preimage buffers for the three chain steps and change only the address byte that holds the chain index. Select chain values using a one-bit predicate. Compute the sum of the sixteen base-four digits with parallel additions.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/113",
+      "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+      "relationship": "Upstream leanSPHINCS 144-bit WOTS+C leaf specification matched by the enrolled baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/100",
+      "relationship": "Introduced the overlapping 18-byte leaf store pattern reused at fixed address 0x60."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/105",
+      "relationship": "Live credited frontier (12,470 gas) superseded by this 6,532-gas pure-Yul rung."
+    }
+  ],
+  "research_direction": "Reduce successful EVM frame gas for leansphincs-144bit-wotsc-leaf-evm under its enrolled bytecode cap.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/113",
+        "title": "leansphincs-144bit-wotsc-leaf-evm: pure-Yul fused validation and unrolled 16-chain WOTS+C at 6,532 gas",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+        "priority_evidence": "Credited in pr-113-415278118393-4a3b53ef5a64 at 6,532 gas."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+        "title": "leanEthereum/leanVM formal/Statement/LeanSphincs.lean (MIT)",
+        "authors": [
+          "leanEthereum/leanVM contributors"
+        ],
+        "relationship": "Upstream leanSPHINCS 144-bit WOTS+C leaf specification matched by the enrolled baseline.",
+        "priority_evidence": "Pinned in target.json at commit b813e6792f81be77b6b6bef8baae539a0426fe48."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/100",
+        "title": "Direct assembly of the 338-byte leanSPHINCS WOTS+C leaf preimage",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Introduced the overlapping 18-byte leaf store pattern reused at fixed address 0x60.",
+        "priority_evidence": "Merged and credited on MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/105",
+        "title": "Straight-line three-step WOTS+C chain for the 144-bit leanSPHINCS leaf at 12,470 gas",
+        "authors": [
+          "yonger1516"
+        ],
+        "relationship": "Live credited frontier (12,470 gas) superseded by this 6,532-gas pure-Yul rung.",
+        "priority_evidence": "Merged and credited on MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked the ledger, the public PRs, the pinned upstream reference and the Proof LEGO milestone index. The index returned no matching brick."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc-step-templates.json",
+    "reproduce": "Run pnp check research/submissions/wotsc-step-templates.json and pnp preflight PR_NUMBER --wait. An independent proof checks calldata acceptance and all 50 Keccak preimages in order against the pinned compiled reference. Equal preimages give a common digest at every step. It then proves the returned leaf and the digit-sum flag agree.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-113-415278118393-4a3b53ef5a64",
+      "use": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+      "importance": "Provides the preceding credited implementation and its measured cost."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, implemented and measured this schedule and checked its output and acceptance behavior."
+  },
+  "limitations": "Gas covers successful calls to this standalone kernel. The independent proof and corpus replay accompany local development. The pinned hosted checker must certify the exact revision before it can be signed."
+}
