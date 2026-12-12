@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 69,067 gas via ADD-count, biased ch, SWAR-add flags",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 69,067 worst-case Prague EVM execution gas with 875 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 3,337 gas (-4.61%, 1.11x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219), clearing the 69,404 qualifying ceiling by 337 gas, and 232,745 gas (-77.11%) below the 301,812-gas ZKNox ETHFALCON baseline. Differential-tested against the reference on 466 random + edge cases (s2 lanes at q-1/q/q+1/0/0xffff/0x8000/6144/6145, cs1/ch boundary lanes 12288/12289/0x7fff/0x8000/0xb001/0xffff with valid-max neighbours, malformed calldata), 0 mismatches.",
+  "novelty": "Keeps PR #219's fused 16-lane memory-window schedule and changes four things. (1) s2 validity: the per-lane ISZERO+OR invalid flag becomes ADD of the LT(q) valid flags, with the epilogue requiring count == 512 (saves 3 gas/lane). (2) The hashed word is stored biased by +11293 per lane and each s1 lane uses NOT cs1 instead of sub(q, cs1): ADDMOD(hashed+11293, NOT cs1, q) = (hashed-cs1) mod q because 11293 + (2^256-1) is 0 mod 12289 (2^256 mod 12289 = 997); saves 3 gas/lane minus one PUSH32+ADD per word. (3) The cs1/ch SWAR range flag w | ((w & L) + B) with L=0x7fff/lane, B=0x4fff/lane simplifies to w | (w + B): if every lane is valid (<0x3001) then lane+B < 0x8000, no inter-lane carry occurs and no bit15 is set; if a lane is invalid, either it is >=0x8000 (bit15 of w) or in [0x3001,0x7fff] (lane+B >= 0x8000 sets bit15), and any carry into a neighbour can only add false bit15s in a word that already reverts. This deletes one DUP+AND per word. (4) The bad accumulator stays on stack top through the SWAR section, deleting its writeback shuffle. Total saving 3,337 gas and 4 runtime bytes vs PR #219.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (fused 16-lane zero-padded memory-window centered L2 norm verifier, 879 bytes). This submission keeps its schedule and applies ADD-count s2 validity, biased-ch/NOT-cs1 ADDMOD operands, the w|(w+B) SWAR flag simplification, and bad-on-top scheduling, cutting 3,337 gas (-4.61%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/298",
+      "relationship": "Open PR claiming 65,236 gas via an ADDMOD-shift diff (10 Dec); no hosted preflight checks reported as of 12 Dec, so it is uncredited and has no equivalence verdict. This submission is independently derived from the credited PR #219 blob at 69,067 gas; the credited frontier remains PR #219 at 72,404 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/364",
+      "relationship": "Our own open PR claiming 65,524 gas via a word-parallel SWAR s2 range check; hosted preflight failed with the isolated checker killed (SIGKILL, not judged). This submission does not use a SWAR s2 check; s2 validity is per-lane LT counting."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/366",
+      "relationship": "Our own open PR claiming 68,308 gas via bias-centered s1 lanes; hosted preflight failed with the isolated checker killed (SIGKILL, not judged). This submission keeps the incumbent GT/MUL centering and instead changes validity counting, ADDMOD operand form, and the SWAR flag formula."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/354",
+      "relationship": "Open PR claiming 65,245 gas via SWAR word-level s2 out-of-range accumulation; hosted preflight failed and it is uncredited. Different technique: this submission counts s2 validity per lane and only simplifies the incumbent cs1/ch SWAR flag."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/82cee4ba0622e640438c92d47cecaa77638456fb/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via validity counting and flag-formula simplification.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/82cee4ba0622e640438c92d47cecaa77638456fb/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ratchet(ethfalcon-normalize512-evm): fused 16-lane zero-padded memory-window centered L2 norm verifier at 72,404 gas",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live 72,404-gas incumbent beaten by 3,337 gas (-4.61%) by ADD-count s2 validity, biased-ch/NOT-cs1 operands, w|(w+B) SWAR flags, and bad-on-top scheduling.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets research branch (HEAD 82cee4b, 12 Dec 2026), the pnp list frontier (174 items, protocol 27216811), and open PR metadata: live credited incumbent PR #219 at 72,404 gas, qualifying ceiling 69,404. Lower open normalize PRs are uncredited (SWAR/bias preflights failed/killed, #298 has no preflight run). This candidate was derived by disassembling the credited PR #219 blob and applying the four transforms above; differential-tested 466/466 against the reference, 0 mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/norm-swaradd.json",
+    "reproduce": "Run pnp check research/submissions/norm-swaradd.json with the pinned evm-equivalence-v1 checker (protocol 27216811) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 875-byte runtime (<= 989 B), symbolically prove full bitwise equivalence to the pinned reference, and measure 69,067 worst-case Prague execution gas (local fastgas harness: fastgas-normalize.sh hex work/norm-swaradd-s28.hex; differential test: difftest-normalize.py, 466 cases, 0 mismatches).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x001F6527251924996A63B10A1Cf951f7781a6a8E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "ADD-count s2 validity, biased-ch store with NOT-cs1 ADDMOD operands, w|(w+B) SWAR range-flag simplification, and bad-on-top scheduling for the normalize512 memory-window verifier; byte-level surgery on the PR #219 verbatim blob preserving its schedule, differential testing (466 cases), and gas measurement (69,067 gas, -3,337 vs incumbent)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas (incl. the EIP-7623 total-gas floor, which binds on nonzero-heavy calldata on some clients and is outside the execution-gas metric), and forward/inverse NTT stages are out of scope."
+}
