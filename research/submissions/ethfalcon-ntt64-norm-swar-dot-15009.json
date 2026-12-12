@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 15,009 gas via 16-lane SWAR centered norm with convolution dot products",
+  "claim": "Degree-64 ETHFALCON NTT and centered-norm verification kernel (verify(uint256[64],uint256[64],uint256[64],uint256[64]), selector 0x71a98004) executes in 15,009 worst-case Prague EVM execution gas with 13,600 bytes of MIT-licensed Yul runtime bytecode (verbatim assembly, solc 0.8.37). This cuts 4,383 gas (-22.60%, clearing the 3,650-gas min_step_delta by 733 gas) below the live 19,392-gas credited incumbent (PR #246) and 350,259 gas below the 365,268-gas baseline.",
+  "novelty": "Keeps PR #246's 4-lane T = 2^64 NTT/projection kernel but replaces its scalar norm stage (128 DIV centered-square blocks) and 128 scalar s1/s2 range checks with 8 SWAR groups of 16 coefficients: overlapping MSTOREs pack 16-bit lanes while an OR accumulator guards any input >= 16384; a single SWAR compare flag centers u = r + 8192 by subtracting 12289 above the half point and a second flag word detects lanes >= 12289, together covering every non-canonical s1/s2 entry. Lanes are reversed by 128/64/32-bit swap stages, split even/odd into 32-bit-spaced fields, and each parity square sum is recovered from one convolution dot-product MUL of u against reversed (16384 - u) fields whose coefficients fit 32 bits, so the norm stage needs no DIV/MOD and no per-lane extraction. c/h retain the incumbent scalar range checks, and PUSH9 2^64; MUL throughout the kernel is peepholed to PUSH1 64; SHL, saving a further 192 gas. Because packing expands memory to 64 bytes instead of the incumbent 32, the kernel's MSIZE append slots shift by 32 and its append-slot MLOAD offsets are patched accordingly.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/246",
+      "relationship": "Live credited incumbent for ethfalcon-ntt64-norm-evm at 19,392 gas (4-lane T = 2^64 Karatsuba radix-4 SWAR NTT kernel with scalar DIV norm). Its NTT/projection kernel is retained here; the SWAR norm stage, SWAR s1/s2 range guard and PUSH9 peephole cut 4,383 gas (-22.60%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/122",
+      "relationship": "Prior 23,234-gas credited milestone (2-lane square-zero encoding)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-ntt64-norm-evm",
+      "relationship": "Pinned 365,268-gas ETHFALCON degree-64 NTT and norm verification reference implementation."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-64 NTT and norm verification via 16-lane SWAR centered-norm dot products.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/246",
+        "title": "ethfalcon-ntt64-norm-evm 19,392-gas credited incumbent",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live frontier rung beaten by 4,383 gas; NTT/projection kernel retained and credited.",
+        "priority_evidence": "Credited record pr-246 in pnp list, metric 19392, checked 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-ntt64-norm-evm",
+        "title": "Pinned ETHFALCON-64 NTT and norm EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the degree-64, q = 12289 verify ABI and 365,268-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked pnp list credited records (frontier 19,392, PR #246) and open PRs on research targeting ethfalcon-ntt64-norm-evm on 2026-12-12; the design was derived independently from the credited incumbent bytecode structure without copying any open PR code. Limits: search covered this repository's credited rungs and open PR titles, not unpublished work."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-swar-dot-15009.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-ntt64-norm-swar-dot-15009.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37 to the exact 13,600-byte runtime, symbolically prove equivalence to Reference.sol, and verify concrete Prague execution at 15,009 worst-case gas. Local differential fuzzing against the incumbent and an independent Python reference (712 cases including edge, out-of-range and norm-bound inputs) showed 0 mismatches.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x69D89d95b64b4D375fec7B72BBF634b57d061114",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 16-lane SWAR centered-norm stage (overlapping-store packing, OR guard, SWAR centering/range flags, lane reversal, even/odd convolution dot products), removed the scalar s1/s2 range checks it subsumes, applied the PUSH9-to-SHL peephole to the retained PR #246 kernel, and fuzz-verified the resulting bytecode, with AI assistance."
+  },
+  "limitations": "Covers the standalone degree-64, q = 12289 verify(uint256[64],uint256[64],uint256[64],uint256[64]) frame (selector 0x71a98004) under the pinned Prague evm-equivalence-v1 frame gas metric; revert payloads and failure-path gas are not compared. Deployment cost, transaction calldata gas, and degree-512 packed Falcon verification are out of scope. The 15,009-gas result stays above the 12,000-gas hard bound."
+}
