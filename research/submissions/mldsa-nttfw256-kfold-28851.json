@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,851 gas via packed-constant in-word bias folding",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 to 28,851 (-523 gas, clearing the 490-gas minimum step) by folding in-word output biases into one packed constant, verified by evm-equivalence-v1.",
+  "novelty": "Folds the three in-word output biases (q, 2q, 2q) of every packed word into a single packed constant K=(3q<<192)|(q<<128)|(2q<<64) stored once in memory, replacing per-word bias additions and OR packing with shift-add packing plus one K addition per word, on top of the frontier backwards DAG schedule.",
+  "prior_art": [
+    {
+      "reference": "mldsa-nttfw256-dag-handoff-29374 (29,374 gas frontier)",
+      "relationship": "Previous live frontier; this candidate keeps its DAG schedule and arithmetic, changing only in-word bias/packing materialization."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Packed-constant bias folding in the in-word output stage of packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Started from the credited 29,374-gas frontier artifact in the research clone and folded its in-word biases into one packed constant."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-kfold-28851.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-kfold-28851.json rebuilds the runtime with solc 0.8.37 (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3B0760A6903c1358eAef782Ba83F1f17b3337784",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Implemented packed-constant in-word bias folding on the frontier schedule; local candidate only, not submitted."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas."
+}
