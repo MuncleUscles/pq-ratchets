@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "A complete slot-collision obstruction for two eight-field ML-DSA Mersenne gathers",
+  "claim": "A single masked product modulo 2^k-1 cannot gather the 144-bit packed input into either of two unpackZ eight-slot geometries for any admissible k, any slot permutation or any bit order within a slot.",
+  "novelty": "A lane collision on two one-hot inputs rejects an entire multiplier bit for every assignment. All 7470 geometry/width/rotation cases are checked. Prior sampling at one modulus leaves both completeness and alternative widths open.",
+  "research_direction": "Identify which EVM gather architectures can fuse the two modular products in packed ML-DSA unpacking.",
+  "limitations": "Two fixed support geometries, one product, a Mersenne modulus, and no mixing preprocessing. No gas improvement or general decoding lower bound.",
+  "prior_art": [
+    {
+      "relationship": "Source of the pinned delta-swap mask and the two-product construction.",
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/224"
+    },
+    {
+      "relationship": "Prior basis-input analysis and sampled slot permutations at width 256; motivates this exhaustive width and slot-independent certificate.",
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/352"
+    }
+  ],
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read PR 224 source, upstream reference, PR 352 note and the current research branch. Derived and implemented the slot-collision criterion independently for both layouts."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xB74c34b99e191b807C229e4EfDf3E3f72ED1959B",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "huckof1 with Codex: model, collision criterion, implementation and exhaustive finite check. Prior art and borrowed reference mask identified in the note."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/unpackz-mersenne-slot-obstruction.md",
+    "reproduce": "Run the embedded Python 3 listing without -O. Each layout reports 3735 impossible rotations, followed by two positive controls. The note derives why each collision excludes every multiplier containing that set bit."
+  }
+}
