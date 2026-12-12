@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,279 gas via twiddle-folded Montgomery",
+  "claim": "24,290-byte Yul runtime measures 32,279 Prague exec_gas for mldsa-nttinv256-packed-evm (-672 vs PR #325 at 32,951; step 530, ceiling 32,421). Byte-identical solc 0.8.37 rebuild. Hosted check is authoritative.",
+  "novelty": "Folds each twiddle into the Montgomery constant at all 224 packed sites: m = (D * (w * -q^-1 mod 2^32)) & M32 replaces the ((D*w) & M32) * -q^-1 & M32 chain, saving 3 gas per site. Exact because every multiplicand lane D < 2^30 (max about 64q by the frontier bias schedule), so D*K_w lanes stay below 2^62 with no cross-lane spill. Frontier schedule, ingress and stack hand-off from PR #325 are unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier and direct base; only the 224 packed Montgomery sites are folded."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+      "relationship": "Twiddle-folded Montgomery technique on the forward NTT, adapted here to the inverse transform."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/340",
+      "relationship": "Open candidate claiming the same 32,279 gas via the same fold at all 224 sites; disclosed, schedule independently re-derived from the frontier artifact."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/376",
+      "relationship": "Open candidate claiming 31,672 gas combining the fold with a lazy lane-1 sum and div-256 final scaling."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream inverse NTT semantics, twiddle constants and Montgomery dataflow (MIT)."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct credited frontier base extended here.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+        "title": "Twiddle-folded Montgomery reduction on the forward NTT",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Source of the fold technique adapted here.",
+        "priority_evidence": "Open PR predates this submission; technique credited."
+      }
+    ],
+    "discovery_basis": "Counted 224 unfolded packed Montgomery sites in the PR #325 frontier runtime; lane-bound argument from the bias schedule (multiplicand lanes below 64q < 2^30) gives no cross-lane spill for D*K_w; differential-tested against reference and frontier on valid, boundary and reverting calldata."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-folded32279.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-folded32279.json",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x500C37De7d511B6B1A0AEfFBEeec44148dcB074d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Twiddle-folded Montgomery rewrite of the PR #325 frontier runtime at all 224 packed sites, with lane-bound argument and differential testing."
+  },
+  "limitations": "Local evm-equivalence-v1 diagnostic OOM-killed on this VM (6 GiB cgroup) twice at about 150 s, while the PR #325 frontier artifact passes locally in 47 s at 32,951; hosted certification is authoritative and may still SIGKILL as PR #318 did. Open PRs #340 and #376 claim the same or lower gas for this target."
+}
