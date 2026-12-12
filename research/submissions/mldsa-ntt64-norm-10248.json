@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-ntt64-norm-evm: 10,248 gas (-2,312 gas) via SWAR norm gather, combined permutations and PC-offset alignment",
+  "claim": "Reduces mldsa-ntt64-norm-evm worst-case successful Prague execution gas from the 12,560-gas frontier to 10,248 gas (-2,312 gas, clearing the 2,300-gas minimum step by 12 gas) in 11,336 runtime bytes, by replacing scalar norm/canonicality checks with 24-bit SWAR lane packs fed by shifted calldata loads, combining Phase B and chunk-33/stage-34 permutations, seeding RHS accumulators, and aligning nine PC opcodes to calldata offsets.",
+  "novelty": "Extends the credited 12,560-gas dual-channel packed radix-4 design: z canonicality and infinity-norm are checked in 24-bit SWAR lanes (10 coefficients per word) with an OR-fold high-bit guard, norm mask folded into the final residue sum, stored/pair NTT word groups jointly permuted into post-prologue stage order (18 SWAPs vs 31), RHS accumulators seeded by first terms, and PC used as calldata offset at nine aligned sites.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #252 mldsa-ntt64-norm-12560.json (12,560 gas)",
+      "relationship": "Frontier artifact extended: dual-channel packed NTT words, radix-4 stages and RHS chunks retained with new gather, permutation, seeding and alignment schedule."
+    }
+  ],
+  "research_direction": "SWAR norm-bound verification and stack-permutation scheduling for ML-DSA-64 EVM kernels",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/252",
+        "title": "mldsa-ntt64-norm-evm 12,560 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct frontier source extended by this candidate.",
+        "priority_evidence": "Credited frontier rung merged as PR #252 on branch research before this contribution."
+      }
+    ],
+    "discovery_basis": "Inspected frontier artifact and reference, differential-tested candidate against frontier bytecode (300 random canonical, 100 constructed-valid, mutated, boundary and malformed cases, all matching success flag and returndata), local Prague EVM interpreter reproduces frontier 12,560 and candidate 10,248 gas. Pinned checker proof is via hosted preflight."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-ntt64-norm-10248.json",
+    "reproduce": "pnp check research/submissions/mldsa-ntt64-norm-10248.json; pnp preflight PR_NUMBER --wait runs pinned isolated checker.",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xD2aF69BB67d446526661A80a280820599c601ed3",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Filed by @amhamza125. Produced by an AI coding agent (Muse Spark) run by its owner; SWAR gather and schedule built on credited frontier artifact."
+  },
+  "limitations": "Equivalence scope per evm-equivalence-v1: success flag and successful returndata, not revert payloads or failure-path gas. Worst-case successful gas 10,248 vs 10,000 hard bound. Local differential testing only; pinned checker verdict comes from hosted preflight."
+}
