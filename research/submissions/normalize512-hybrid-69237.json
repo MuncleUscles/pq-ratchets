@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: hybrid scalar-diff + SWAR s2, 69237 exec_gas",
+  "claim": "Artifact reaches 69237 exec_gas on ethfalcon-normalize512-evm (locally measured frame gas, calibrated against the 301812 baseline), below the live frontier 72404 by 3167 and below the next-rung threshold 69404 by 167. Technique: hybrid design where the h-s1 difference is computed scalar per lane exactly following the reference pattern (addmod, centering, squaring, unrolled 16 lanes in one 32-word loop) while s2 keeps SWAR 32-bit-slot centering and squaring; single-file Yul, optimize=false, 962-byte runtime under the 989 max_codesize. This replaces the earlier 52276 SWAR candidate in this PR, whose hosted preflight checker was killed out of memory; the hybrid trades gas margin for a symbolic expression the checker can prove per lane.",
+  "novelty": "The diff expression is deliberately not lane-coupled through SWAR carry/mask stages: each lane stands alone and mirrors the reference, so the equivalence solver can prove it per lane within memory. Only the s2 path keeps one SWAR centering stage.",
+  "prior_art": [],
+  "research_direction": "SWAR lane-parallel EVM arithmetic for lattice norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the live frontier via pnp list (72404, 7 credited rungs) and open PR titles for this target on 2026-12-12 before choosing it as the loosest Epoch 3 frontier; technique developed from the reference semantics, not copied from a credited rung. Limits: open-PR bodies were not exhaustively audited."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-hybrid-69237.json",
+    "reproduce": "pnp check research/submissions/normalize512-hybrid-69237.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimize=false); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xeB67421c0744b0e80729e1983543056809E0B98D",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate Yul written and measured by the submitting agent (KEAZ) for littlepxyek; equivalence spot-checked concretely against the reference on 237 cases with 0 mismatches. Hosted preflight is the deciding evidence."
+  },
+  "limitations": "Equivalence covers success flag and exact success return data; revert payloads are not compared. exec_gas is the symbolic worst-case frame gas on successful paths. 69237 remains far above the 4000 hard bound; this is one rung, not a tightness claim. Margin under the next-rung threshold is only 167 gas."
+}
