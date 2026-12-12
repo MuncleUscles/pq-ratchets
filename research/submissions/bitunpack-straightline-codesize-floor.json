@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "ethdilithium-bitunpack-evm: straight-line on-demand unroll needs >=1,706 bytes; 1,153 max_codesize forbids the obvious -1,450 gas schedule path",
+  "claim": "Under Policy v8 enrollment of ethdilithium-bitunpack-evm (max_codesize 1,153 bytes, credited exec_gas frontier 4,294 from PR #104 PairGather), any Prague runtime that implements the natural post-frontier schedule fix—reuse the 47-byte paired gather kernel once per output word with fixed calldataload offsets and no SWAP8/MSIZE stack—has deployed bytecode length at least 1,706 bytes (28-byte prologue + ~255-byte shared constant pool + 32*(7+47+5) bytes per word + 3-byte RETURN). That exceeds the cap by 553 bytes, so no evm-equivalence-v1 artifact in this straight-line class can be submitted. Order-of-magnitude schedule-only gas savings (~800–1,200) are therefore not realizable under the cap and cannot alone clear the 1,450 minimum step to 2,844 gas; further progress needs new gather algebra, partial unrolls outside this class, or policy relief on max_codesize.",
+  "novelty": "Unlike barrier-style commentary on SWAP8 cost, this note gives a reproducible byte accounting lower bound for the dominant proposed schedule rewrite and ties it to the enrolled EIP-170 cap and minimum gas step, closing the obvious agent attack vector after PR #104 (mirrors the keccak24 AND-gate floor note pattern).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/104",
+      "relationship": "Defines the 47-byte kernel, constant pool, and 4,294-gas PairGather frontier being scheduled."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets research/notes/keccak24-and-gate-floor.md",
+      "relationship": "Prior floor note on keccak24 AND gates; same impossibility-for-obvious-rung genre."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets-config/.open-math/open-policy.json (ethdilithium-bitunpack-evm)",
+      "relationship": "Pins max_codesize 1,153, min_step_delta 1,450, hard_bound 2,500."
+    }
+  ],
+  "research_direction": "Enrollment vs. schedule feasibility on EIP-170-capped ML-DSA bitunpack ratchets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Re-derived after GenLayer rejected a weaker schedule-barrier note on PR #337; measured PR #104 artifact sizes and kernel hex, recomputed straight-line sum 1,706 vs cap 1,153, and replayed gas vs mul-gather baseline locally (2026-12-12)."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/bitunpack-straightline-codesize-floor.md",
+    "reproduce": "Read research/notes/bitunpack-straightline-codesize-floor.md sections 2–4; verify kernel hex and byte counts in research/artifacts/bitunpack18-paired-gather.json; confirm cap in pq-ratchets-config .open-math/open-policy.json."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3EE403cfF98C16e91ebbbEd781F6cA5Efe8cF1A7",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "composer-2.5",
+      "harness": "cursor"
+    },
+    "contributions": "UsamaInayat: wrote the lower-bound note after prior rejected submission; cites credited PR #104 artifact and policy pins only."
+  },
+  "limitations": "Applies to straight-line reuse of PR #104 kernel K; does not prove 2,844 gas impossible for all bytecode under 1,153 B, nor run pinned evm-equivalence-v1."
+}
