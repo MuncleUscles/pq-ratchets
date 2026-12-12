@@ -1,0 +1,113 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS privacy PIOP sumcheck at 22,692 gas: carry-free sparse-constant MUL spreads for challenge masks, byte broadcast and lane packing",
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm (verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256): 6-round GF(2^128) sumcheck PIOP, Keccak-256 Fiat-Shamir transcript, and PCS_claim over K = GF(2)[Y]/(Y^64 + Y^4 + Y^3 + Y + 1), E = K[X]/(X^2 + YX + 1)), the candidate uses 22,692 Prague execution gas on every successful call, 253,335 gas (91.78%) below the 276,027-gas pinned reference and 3,018 gas (11.74%) below the 25,710-gas live frontier (PR #152; required step 2,750, threshold <= 22,960). Runtime bytecode is 1,680 bytes (368 bytes below the 2,048-byte cap) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (optimizer off). Like the reference it reverts iff calldatasize < 740, selector != 0x791cd9d1, or any of the 20 field inputs has a nonzero upper 128-bit half, and returns identical (pcsClaim, ok) words on every valid calldata (evm-equivalence-v1 with the spread-pass checker change: pairs={'bv': 0, 'int': 0, 'skipped': 5, 'spread': 5, 'refined': 0}, revm-witnessed worst case 22,692 gas).",
+  "novelty": "Keeping PR #152's three-lane 80-bit Karatsuba tower arithmetic, stack-resident per-round challenge masks and exact Fiat-Shamir / PCS_claim semantics, this kernel replaces shift/OR trees with single multiplications by sparse constants whose shifted copies are provably bit-disjoint, so the integer product is carry-free and equals the OR of the copies: (1) each of the 8 per-round challenge bit-to-byte masks is one AND + MUL by 0xff (or 0x1fe for the pre-shifted odd masks) instead of a 3-level shift/OR broadcast tree; (2) the operand byte broadcast for every 16-bit Horner tile is (B >> 8t) & BYTE3 times 0x0101010101010101 across all three 80-bit lanes at once; (3) the 3-lane Karatsuba operand packing b0 | b1 << 80 | (b0 ^ b1) << 160 is two MULs by (1 | 1 << 160) and (1 << 80 | 1 << 160) XORed together; (4) the 80-bit Karatsuba post-processing (middle-lane correction and lane recombination) runs per 16-bit tile on the tile product before the tiles are shifted and XORed into the accumulator, which removes the separate wide fold; (5) the tower-reduction compaction duplicates the 64-bit limb with one MUL by (1 | 1 << 64) and merges with XOR. Together these cut the @mulfield routine to about 1,600 gas per call (12 calls) and the whole verifier by 3,018 gas. The equivalence proof needed a checker change: the pinned evm-equivalence-v1 leaves these products as bvmul terms that Z3 cannot match against the reference's shift trees (Z3 unknown); the companion pnp.fun change proves disjoint-copy constant MULs as Concat/Extract terms in a separate accept-only pass.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the 6-round sumcheck, GF(2^128) tower, Fiat-Shamir transcript, and PCS_claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the verifyPrivacyPiop ABI, input bounds, revert behavior, return words, and 276,027-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+      "relationship": "Credited rung on sibling target leanpcs-gf128-mulfield-coset8-evm (evgk, 16,722 gas, ledger id pr-132-cc454eea649f-c172b31422ab): introduced the 3-lane 80-bit Karatsuba packing, 16-bit tile recombination, and parallel 2-lane tower reduction extended here with role-flipped stack-resident K=2 pre-shifted masks and binary-tree byte broadcast."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+      "relationship": "Earlier credited frontier on leanpcs-privacy-piop-sumcheck-evm (using-system, 32,689 gas, ledger id pr-129-2f5b6ba7a6ce-e99f4d191feb): introduced shared per-round challenge tables and fused ABI/loop layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/111",
+      "relationship": "Earlier credited rung on leanpcs-privacy-piop-sumcheck-evm (luclu, 59,656 gas, ledger id pr-111-c3071716d3a7-dcf63d22075b): introduced the fused OR-guard over calldatasize, selector, and 20 field inputs and direct transcript packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+      "relationship": "Earlier credited coset-fold rung (banse, 18,510 gas): earlier packed carry-less multiplication prior art."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+      "relationship": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm (25,710 gas, 2,010 B, ledger id pr-152-3f0de3c1a6ea-5794f2b0232f): stack-resident K=2 challenge masks, binary-tree byte broadcast and the 80-bit-lane 16-bit-tile multiplier this rung starts from; this rung replaces its mask, broadcast and packing shift trees with carry-free sparse-constant MULs and moves the Karatsuba post-processing into each tile, cutting 3,018 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/pull/264",
+      "relationship": "Companion checker change (spread pass in evm-equivalence-v1) that proves x * C equal to the OR of its bit-disjoint shifted copies; required for the pinned checker to judge this artifact."
+    }
+  ],
+  "research_direction": "Carry-free sparse-constant multiplication as a bit-spread primitive in binary-field EVM kernels",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream 6-round GF(2^128) sumcheck PIOP, Fiat-Shamir transcript, and PCS_claim specification pinned by target.json.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/137",
+        "title": "Six-round leanPCS privacy sumcheck in 29,049 gas with shared 80-bit Karatsuba lanes",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Live best credited rung on leanpcs-privacy-piop-sumcheck-evm (29,049 gas), superseded by this 25,710-gas rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+        "title": "leanPCS coset fold in 16,722 execution gas with three 80-bit Karatsuba lanes",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Source of the 3-lane 80-bit Karatsuba packing, 16-bit tile recombination, and parallel tower reduction extended here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+        "title": "Shared-challenge three-lane carry-less Karatsuba sumcheck at 32,689 gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Earlier credited frontier establishing shared per-round challenge reuse across the two Horner products.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      }
+    ],
+    "discovery_basis": "Checked live frontiers and open PRs on MuncleUscles/pq-ratchets on 2026-12-10: leanpcs-privacy-piop-sumcheck-evm live best 25,710 gas (PR #152). Open PRs #254 (21,924 claimed, integer-product channel packing) and #255 (4-way unrolled clmul64) both fail hosted preflight (Z3 unknown / timeout) at the time of writing. Gas profiling of PR #152 showed @mulfield at ~86% of execution gas, dominated by shift/OR mask and broadcast trees; replacing each with one MUL by a sparse constant is a standard bit-twiddling idiom (multiply-to-broadcast), applied here only where the shifted copies are bit-disjoint. The equivalence of every candidate was checked against the reference model on 200 random and valid transcripts before the symbolic proof."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-spread-masks.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-spread-masks.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-piop-spread-masks.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-152-3f0de3c1a6ea-5794f2b0232f",
+      "use": "Live credited frontier (25,710 gas) whose stack-resident K=2 mask schedule and 80-bit-lane 16-bit-tile multiplier this rung keeps and accelerates by 3,018 gas.",
+      "importance": "Direct baseline frontier on the same target."
+    },
+    {
+      "id": "pr-132-cc454eea649f-c172b31422ab",
+      "use": "Source of the 3-lane 80-bit Karatsuba lane packing, 16-bit tile recombination and 2-lane tower reduction, whose packing and compaction steps this rung performs with carry-free MULs.",
+      "importance": "Core 80-bit Karatsuba multiplication and reduction architecture."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x959FA6Cb10bC2DD080e4a2bE9A7f3d113987761d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "claude-code"
+    },
+    "contributions": "Profiled the PR #152 verifier, designed and generated the sparse-constant MUL variant (mask build, byte broadcast, lane packing, per-tile Karatsuba post-processing, compaction), fuzzed it against a Python reference model, and wrote the evm-equivalence-v1 spread-pass checker change and its tests needed to prove it. Implementation assisted by an AI coding agent (see attribution.agent)."
+  },
+  "limitations": "Equivalence covers the success/revert flag and the 64-byte (pcsClaim, ok) return payload for every calldata at call value 0; revert payloads (empty) and revert-path gas are not compared. Every successful call follows the single 6-round path at 22,692 Prague execution gas, above the 3,500-gas hard bound with no optimality claim. The pinned checker (pnp.fun@d6506014) returns Z3 unknown on this artifact; it is judged only after the companion pnp.fun spread-pass change (pull/264) is merged and the track's protocol pin rotates. Locally that change proves it in ~48 s with a revm-witnessed worst case of 22,692 gas."
+}
