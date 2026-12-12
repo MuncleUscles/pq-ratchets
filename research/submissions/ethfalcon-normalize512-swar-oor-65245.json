@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,245 gas via SWAR word-level s2 out-of-range accumulation",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,245 worst-case Prague EVM execution gas with 807 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte cap, verbatim source rebuilt byte-identically by pinned solc 0.8.37+commit.f401782d). This improves on the live credited 72,404-gas frontier by 7,159 gas (-9.89%, clearing the 69,404 qualifying ceiling under min_step_delta = 3,000 by 4,159 gas) and on the 301,812-gas baseline by 236,567 gas (-78.38%).",
+  "novelty": "Splice into the credited 72,404-gas memory-window frontier: the s2 compact-range test is done SWAR word-level instead of 16 per-lane comparisons. Per calldata word, oor |= w2 | ((w2 & 0x7fff..) + 0x4fff..) accumulates out-of-range evidence across all 16 lanes at once, checked against ~0x7fff.. once at the end; the per-lane range blocks are removed and revert jump targets patched. The centered L2 norm computation is unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas (zero-padded memory-window lane extraction) improved here by 7,159 gas (-9.89%)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_normalize pinned by the target (301,812-gas baseline)."
+    }
+  ],
+  "research_direction": "SWAR word-level range accumulation for ETHFALCON-512 normalization.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded memory-window lane extraction",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier improved here by 7,159 gas.",
+        "priority_evidence": "Merged on research branch."
+      }
+    ],
+    "discovery_basis": "Inspected credited frontier artifact/record, live frontier via pnp list, and open PRs. Verified byte-identical solc 0.8.37 rebuild (807/989 B) and differential equivalence against reference and frontier including out-of-range paths."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-oor-65245.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-oor-65245.json rebuilds bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false); pnp preflight PR_NUMBER --wait runs the pinned isolated checker and is authoritative.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x926a97f051b6C284f4c0bEE5B701ce3A4818BCcd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 65,245-gas rung: SWAR word-level s2 out-of-range accumulation splice into the credited frontier; verified rebuild and differential equivalence."
+  },
+  "limitations": "Pinned normalize ABI, n=512 q=12289, zero call value, Prague frame-gas metric, 989-byte cap. Equivalence covers success/revert and exact successful return data; revert payloads, deployment/calldata/failure-path gas out of scope. Above the 4,000 hard bound."
+}
