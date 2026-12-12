@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-gf128-mulfield-coset8-evm: residue-mod-4 Karatsuba clmul64 at 9,757 measured gas",
+  "claim": "The leanPCS GF(2^128) coset-8 fold (leanpcs-gf128-mulfield-coset8-evm, selector 0xebfa1a74) runs in 9,757 Prague execution gas (constant, branchless success path; local Prague simulator, pending pinned evm-equivalence-v1 checker confirmation) in 1,385 runtime bytes (cap 2,048). Against the 11,740-gas credited frontier this is a 1,983-gas improvement, clearing the 1,600 min_step_delta by 383 gas (cutoff 10,140).",
+  "novelty": "Two folds per round run in parallel in 128-bit lanes of one 256-bit word. mulfield is Karatsuba over three clmul64 products with a packed-lane reduce128. clmul64 splits the challenge half into low 60 bits plus top 4 bits: the low part uses residue classes modulo 4 (a_i/b_j keep bits i+4k/j+4k, so a_i*b_j has coefficients <=15 in 4-bit fields at residue (i+j) mod 4; same-residue products are XOR-accumulated and masked once per residue for coefficient parity), and the top-4 correction clmul(ahigh,B)<<60 is branchless via SAR sign masks (no symbolic jump targets, constant gas). Rounds unrolled 8->4->2->1.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/522",
+      "relationship": "Open parallel PR (9,687 measured gas, sparse residue Karatsuba) below this artifact; disclosed: if it merges first this rung no longer clears the step."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/516",
+      "relationship": "Open parallel PR at 10,055 gas, above this artifact but below the 10,140 cutoff."
+    },
+    {
+      "reference": "research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Credited frontier 11,740 gas (scatter-Horner) this artifact is measured against."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Pinned upstream MIT specification (161,193 gas baseline)."
+    }
+  ],
+  "research_direction": "Minimize GF(2^128) coset-8 fold gas via residue-mod-4 carry-less multiplication, lane-parallel Karatsuba and packed reduction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "leanPCS MULFIELD draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Pinned upstream MIT reference specification.",
+        "priority_evidence": "Pinned commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/522",
+        "title": "sparse residue Karatsuba at 9,687 measured gas",
+        "authors": [
+          "pawansatoshi"
+        ],
+        "relationship": "Open parallel candidate below this artifact, found in prior-art search 2026-12-13; not used as source.",
+        "priority_evidence": "Open PR created 2026-12-12T16:29:23Z."
+      }
+    ],
+    "discovery_basis": "Frontier from pnp list (184 records, credited min 11,740, cutoff 10,140); open research PRs checked on GitHub 2026-12-13 (242 open): #522 at 9,687 and #516 at 10,055 on this target. Artifact independently generated (hand assembler) and equivalence-tested vs an independent Python reference (703 harness + 1,500 random cases, 0 failures; 15 revert cases)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-gf128-residue4-karatsuba-9757.json",
+    "reproduce": "pnp check research/submissions/leanpcs-gf128-residue4-karatsuba-9757.json rebuilds the bytecode from artifact.source (Yul, optimizer off) with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5E58d93b24Ce6f2492B44CC4D1Ff0270AED5A55A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "kalengkondom with Muse (Muse Spark) designed and generated the residue-mod-4 clmul64 Karatsuba artifact and local equivalence/gas testing. Upstream leanEthereum MIT specification credited; no third-party code copied."
+  },
+  "limitations": "Equivalence covers zero-value call success flag and canonical return data; revert payloads and revert-path gas are not compared. 9,757 is locally measured; pinned checker verdict is the production evidence. Gap to the 3,000-gas hard bound is 6,757 gas. Open PR #522 (9,687) is below this artifact."
+}
