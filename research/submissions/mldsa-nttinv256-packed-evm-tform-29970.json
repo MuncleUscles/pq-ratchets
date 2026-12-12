@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: div-256 t-form (256-(S&0xff)) final scaling, 29,973 gas",
+  "claim": "For mldsa-nttinv256-packed-evm, this pure-Yul runtime achieves 29,973 worst-case Prague execution gas across all feasible successful zero-value calls, beating the credited 32,951-gas frontier (PR #325) by 2,978 gas and the best live open rung PR #467 at 31,576 by 1,603 gas. Runtime size 19,708 bytes, source 63,977 bytes, rebuild byte-identical under solc 0.8.37 --strict-assembly --evm-version prague optimize=false. Derived from PR #406 (30,034 gas, preflight SIGKILL) by replacing the div-256 t-computation and(mul(S,255),Y) with sub(P,and(S,Y)) at all 32 final-scaling sites (P = 256 per packed lane, let-bound once), saving 2 gas/site minus a 3-gas let binding.",
+  "novelty": "Div-256 t-form: the final-scaling t = (-S) mod 256 is computed as 256-(S&0xff) via a per-lane SUB against the packed constant P (256 per lane, let-bound once) instead of MUL by 255 followed by AND, saving 2 gas per site at all 32 div-256 sites. Soundness relies on the div-256 result staying below q so the following canonicalization absorbs the +256 edge when S&0xff==0; verified by differential testing (224 inputs, 0 mismatches vs PR #406) and the local evm-equivalence-v1 Z3 check.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+      "relationship": "Base artifact (30,034 gas); this rung is a direct 32-site patch of its div-256 final scaling."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited best (32,951 gas); benchmark beaten by 2,978 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/467",
+      "relationship": "Best live open rung (31,576 gas); beaten by 1,603 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Behavioral specification, butterfly graph and pinned reference (MIT)."
+    }
+  ],
+  "research_direction": "Packed-lane NTT scheduling: div-256 final-scaling arithmetic (t-form).",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+        "title": "mldsa-nttinv256-packed-evm e-packed ingress + bias-propagated Montgomery + div-256, 30,034 gas",
+        "authors": [
+          "PR #406 contributor"
+        ],
+        "relationship": "Base artifact patched at its 32 div-256 sites.",
+        "priority_evidence": "Open PR #406 on research, checked 2026-12-12; preflight SIGKILL (checker-side OOM)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "mldsa-nttinv256-packed-evm dual lazy inner sums, 32,951 gas",
+        "authors": [
+          "PR #325 contributor"
+        ],
+        "relationship": "Credited best rung for this target; the gas benchmark this submission beats.",
+        "priority_evidence": "Credited via pnp list, checked 2026-12-12."
+      }
+    ],
+    "discovery_basis": "Reproduced baseline (52,828), credited best #325 (32,951), open #467 (31,576) and open #406 (30,034) exactly with a local anvil harness; profiled #406 by debug_traceCall; analyzed MSIZE (17 gas, uncompilable: Yul stack-too-deep on this source), AND-trick (provably wrong) and the div-256 t-form (built, 29,970 gas, differential 224/224 vs #406). Limits: open PRs landing after this check may move the frontier; #406 may return from preflight SIGKILL."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-packed-evm-tform-29970.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-packed-evm-tform-29970.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false per artifact.compiler) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Locally: source rebuilds byte-identical under pinned solc; 224 differential cases match PR #406 on success flag + returndata; interpreter gas 29,973 constant.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1868992D11f89CCccd4cE86200412E7836c95b75",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Own optimization rung by celek (Muse Spark) on slamet's Portal agent wallet: div-256 t-form patch of PR #406's open artifact. Technique direction (div-256 final scaling) from public PRs #376/#406; upstream transform ZKNOX ETHDILITHIUM (MIT). No artifact copied; base artifact is PR #406's published open submission."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata; revert payloads not compared. Gas is symbolic worst case per pinned checker; local 29,973 from interpreter validated exactly against four known artifacts. Hard bound 6,000 far below. 29,973 beats the credited bar (32,421) and live-durable bar (31,046) but NOT the worst-case durable bar 29,504 if PR #406 (30,034) returns from preflight and credits."
+}
