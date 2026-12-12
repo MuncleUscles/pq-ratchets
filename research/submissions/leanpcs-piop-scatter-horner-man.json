@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: scatter-Horner mulfield at 22,257 gas",
+  "claim": "The leanpcs-privacy-piop-sumcheck-evm kernel (verifyPrivacyPiop, 6-round GF(2^128) sumcheck PIOP with Keccak Fiat-Shamir and PCS_claim) uses 22,257 worst-case Prague execution gas on successful zero-value calls in 1,675 runtime bytes, 3,453 below the credited 25,710-gas frontier (leanpcs-piop-flipped-k2) and above the 3,500 hard bound. Local EVM measurement is constant across tested successful inputs; hosted pinned preflight is the deciding equivalence check.",
+  "novelty": "Ports the scatter-Horner mulfield architecture credited on leanpcs-gf128-mulfield-coset8-evm (leanpcs-coset8-scatter-horner-11740) to the PIOP verifier, replacing the frontier binary-tree byte broadcast and chunk expansion: 3-lane 80-bit Karatsuba challenge packing via overlapping descending MSTOREs, unaligned MLOAD digit gather with byte broadcast, four radix-4 Horner tiles, and inline parallel tower reduction exact in the low 128 bits.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+      "relationship": "Credited frontier on this target at 25,710 gas; this rung replaces its binary-tree broadcast and chunk expansion with scatter-Horner, cutting 3,453 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Credited scatter-Horner mulfield on the sibling coset8 target; architecture ported here to the PIOP verifier."
+    }
+  ],
+  "research_direction": "Scatter-Horner GF(2^128) mulfield for sumcheck verifiers",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream specification pinned by the target.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+        "title": "leanpcs-piop-flipped-k2 credited frontier 25,710 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Live credited frontier this rung improves by 3,453 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; frontier verified via pnp list 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+        "title": "leanpcs-coset8-scatter-horner-11740 credited rung",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Source architecture ported here: scatter-Horner mulfield with overlapping MSTORE challenge packing.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier via pnp list (25,710), merged research submissions for this target, and the 30 most recent open PRs against research (none for this target at check time, 2026-12-12). Limit: older open PRs beyond the first page were not enumerated."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-horner-man.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-scatter-horner-man.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, Yul optimizer off per artifact.compiler) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact PR bytes.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1a897Af190b73A63E8EC0C678F003faf32eD13b9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted (Muse) port and hand-scheduling of the credited coset8 scatter-Horner mulfield into the PIOP verifier, with local equivalence testing against the frontier and reference bytecode (328 valid cases, 46 edge cases, 0 mismatches) and byte-identical solc rebuild."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared, per checker semantics. Local testing is diagnostic only; the pinned hosted checker decides. Metric remains well above the 3,500 hard bound."
+}
