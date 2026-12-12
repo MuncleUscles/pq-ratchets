@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "ETHDILITHIUM 18-bit unpacking needs six terms in a direct carry-free gather",
+  "claim": "For the 18-byte to eight-lane permutation of ethdilithium-bitunpack-evm, a direct partition of complete displacement classes into carry-free masked constant multiplications needs exactly six terms. Exhaustive enumeration finds 2,456 legal terms and excludes all covers with at most five.",
+  "novelty": "The credited paired gather uses an intermediate layout and a byte swap. Open work studies a cyclic MULMOD gather and scheduling the paired gather. This note gives an exact finite lower bound and a matching witness for direct non-cyclic gathers under a strict carry-free model.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/104",
+      "relationship": "Accepted implementation using a split-lane intermediate layout and a final byte swap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/261",
+      "relationship": "Alternative 246-bit cyclic MULMOD gather with a distinct product collision model."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/337",
+      "relationship": "Analysis of gas and bytecode size for the existing paired-gather schedule."
+    }
+  ],
+  "research_direction": "Bound how much direct bit gathering can replace the intermediate layout of the Epoch 3 decoder, to guide future code-size and gas optimization.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_dilithium_utils.sol",
+        "title": "ZKNOX ETHDILITHIUM utilities",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Defines the little-endian bit extraction and the eight 32-bit output lanes used to derive the bit mapping.",
+        "priority_evidence": "Pinned upstream revision f9f4fe1d84e68304b425e054c273c276fe44ba11 in the Epoch 3 reference."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/104",
+        "title": "Decode paired ETHDILITHIUM groups in 4,294 gas",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Accepted implementation using a split-lane intermediate layout and a final byte swap.",
+        "priority_evidence": "Public pq-ratchets PR #104, opened 12/08/2026 13:33:56."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/261",
+        "title": "ethdilithium-bitunpack-evm: cyclic 246-bit scatter and forward calldata streaming",
+        "authors": [
+          "maho0638"
+        ],
+        "relationship": "Alternative 246-bit cyclic MULMOD gather with a distinct product collision model.",
+        "priority_evidence": "Public pq-ratchets PR #261, opened 12/10/2026 07:39:51."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/337",
+        "title": "Research note: ethdilithium-bitunpack scheduler/cap barrier (+ WIP ratchet scaffolding)",
+        "authors": [
+          "UsamaInayat"
+        ],
+        "relationship": "Analysis of gas and bytecode size for the existing paired-gather schedule.",
+        "priority_evidence": "Public pq-ratchets PR #337, opened 12/11/2026 22:48:33."
+      }
+    ],
+    "discovery_basis": "Reviewed the Epoch 3 brief, the pinned adapter, the accepted paired-gather implementation, and open and merged research PRs matching bitunpack. Derived the position map from the adapter and enumerated all strict direct terms. The prior-art search focuses on this ratchet."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/bitunpack18-carry-free-gather.md",
+    "reproduce": "Run the Python 3.12 verifier embedded in the note. It regenerates all legal terms, excludes all covers of size five or less, and checks the six-term witness over the input basis."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x184de39FC02616D4A1e4e8E56A37F838eD42aD29",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "codex"
+    },
+    "contributions": "Derived the restricted gather model, authored the exhaustive enumerator and cover verifier, and checked the six-term layout against the pinned bit mapping with Codex."
+  },
+  "limitations": "The result assumes whole displacement classes and excludes all partial-product overlap, even above bit 255. It provides no lower bound for general EVM bytecode, intermediate permutations, or cyclic multiplication, and does not claim a new gas rung."
+}
