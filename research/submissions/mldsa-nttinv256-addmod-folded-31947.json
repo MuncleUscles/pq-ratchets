@@ -1,0 +1,98 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Packed ML-DSA inverse NTT in 31,947 gas via ADDMOD-to-ADD lazy sums and twiddle-folded Montgomery",
+  "claim": "For nttInv(uint256[64]) on mldsa-nttinv256-packed-evm, the 24,329-byte Yul runtime uses 31,947 worst-case Prague exec_gas (locally measured with a calibrated EVM simulator that reproduces the merged frontier's 34,155 gas exactly; hosted evm-equivalence-v1 preflight is the deciding check). This is 2,208 gas below the merged 34,155-gas frontier (PR #247), clearing the 530-gas min step, and 623 gas below the best open claim (#313, 32,570).",
+  "novelty": "Builds on the merged 34,155-gas frontier artifact (PR #247) with two combined rewrites, independently re-derived and disclosed below: (1) ADDMOD-to-ADD lazy sums: 192 of 256 scalar ADDMODs become ADD with the modulus DUP removed (saves 8 gas/site); the residue-3 lane-0 sum stays ADDMOD. Soundness needs widened biases: stage-1 diff bias q -> q*2^31 at 64 SUB sites (unreduced s1 < 2^53) and packed-stage biases doubled Q4_k -> Q4_2k at 192 sites because lane-1 sums reach < 2q and bounds double per layer. (2) Twiddle-folded Montgomery at 224 packed sites: m = ((D*K_w) & M32) with K_w = w*QINV mod 2^32, ordered DUP M32 first to avoid DUP17, saving one AND (3 gas/site); D lanes < 2^30 keep D*K_w lanes < 2^62 with no cross-lane spill. The combination, the packed x2 bias bound, and the folded-site ordering are this rung's contribution; no code was copied from any unmerged PR.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+      "relationship": "Merged 34,155-gas frontier (backwards DAG stack scheduling) extended here; this rung rewrites its artifact's reduction sites."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/253",
+      "relationship": "Open PR exploring ADDMOD-to-ADD lazy sums (33,134 gas claimed). Technique direction builds on this; implementation and bias bounds were re-derived independently, no code copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/299",
+      "relationship": "Open PR with ADDMOD-to-ADD on residues 0,1,2 (32,619 gas claimed, matching our technique-1-only measurement). Builds-on disclosure; no code copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/262",
+      "relationship": "Open PR publishing twiddle-folded Montgomery reduction direction. Builds-on disclosure; sites and ordering re-derived for this target, no code copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+      "relationship": "Open sibling-target (mldsa-nttfw256-packed-evm) PR applying twiddle-folded Montgomery (27,823 gas claimed). Builds-on disclosure; no code copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/313",
+      "relationship": "Best open competing claim on this target (32,570 gas, radix-8 deferred Montgomery); different regrouping, credited as prior open work."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Pinned upstream MIT reference (52,828-gas baseline) defining nttInvMontPackedRawFused and the inverse twiddle table."
+    }
+  ],
+  "research_direction": "Minimize packed ML-DSA inverse NTT gas via lazy-sum ADDMOD elimination with widened biases plus twiddle-folded Montgomery reduction.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+        "title": "Merged 34,155-gas frontier rung",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct frontier extended here.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/299",
+        "title": "Open ADDMOD-to-ADD rung",
+        "authors": [
+          "Nadanese93"
+        ],
+        "relationship": "Prior open direction for technique 1; disclosed, not copied.",
+        "priority_evidence": "Open PR before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+        "title": "Open twiddle-folded Montgomery rung (sibling target)",
+        "authors": [
+          "hacfphdw"
+        ],
+        "relationship": "Prior open direction for technique 2; disclosed, not copied.",
+        "priority_evidence": "Open PR before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNox ETHDILITHIUM packed inverse NTT reference",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream pinned MIT reference specification.",
+        "priority_evidence": "Pinned commit f85ca80c446c2d59fcd68b5efe565275599bb1f9."
+      }
+    ],
+    "discovery_basis": "Reviewed merged frontier (34,155, PR #247) and open PRs on this target (#313 32,570; #299 32,619; #294 33,323; #253 33,134) plus folded-Montgomery direction (#262/#314). Re-derived both rewrites from the frontier artifact with explicit lane-bound arguments; verified by differential testing against the frontier (2,853 cases incl. edge sweeps, 0 mismatches) on a simulator calibrated to reproduce 34,155 exactly. Formal equivalence is left to the pinned hosted checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-addmod-folded-31947.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-addmod-folded-31947.json rebuilds the bytecode from artifact.source (Yul, optimize=false) with solc 0.8.37+commit.f401782d --evm-version prague and runs static checks; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker (QF_BV equivalence + worst-case exec_gas witness). Local differential evidence: 31,947 gas constant across 2,853 cases vs the frontier artifact.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x49B84407d6a9a2434cc02B19811E5E8F16f93caD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    },
+    "contributions": "xallendx with Muse (Muse Spark) re-derived and combined ADDMOD-to-ADD lazy sums (packed x2 bias bound) and twiddle-folded Montgomery (DUP-M32-first ordering) on the PR #247 frontier, with differential verification. Credits PR #247 for the frontier, open PRs #253/#299 and #262/#314 for the disclosed technique directions, and ZKNoxHQ for the MIT upstream reference. No unmerged PR code was copied."
+  },
+  "limitations": "Equivalence covers zero-value call success flag and exact return data under Prague; revert payloads are not compared. Local evidence is differential testing plus bound arguments, not a formal proof: the pinned hosted checker must discharge the widened-bias bounds. Runtime is 24,329 bytes, within EIP-170; hard bound is 6,000 gas."
+}
