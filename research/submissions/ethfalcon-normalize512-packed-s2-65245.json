@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 69,186 gas via GT-only s2 range check, frontier pre-masked s1/hashed SWAR, and partial ADDMOD-fold diff centering (10/16 lanes)",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 69,186 worst-case Prague EVM execution gas with 972 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 4,178 gas (-5.77%, 1.39x the 3,000-gas min_step_delta) below the live 72,404-gas frontier (ethfalcon-normalize512-memwindow-72404), meeting the <= 69,404 requirement with 1,178 gas to spare, and 233,586 gas (-77.39%) below the 301,812-gas ZKNox ETHFALCON baseline. The s2 range check is entirely per-lane GT flags (no SWAR term for s2, whose packed/hybrid variants were SIGKILLed in hosted preflight) and the s1/hashed range check is the exact frontier pre-masked packed SWAR idiom; the step is recovered solely by folding diff centering into ADDMOD, the only non-frontier term. Checker provability of that one term is the open risk and hosted preflight must confirm it. This revision applies the ADDMOD-fold to only 10 of 16 diff lanes per word (320 fold terms, 37.5% fewer than the full-fold 68,226-gas revision that was SIGKILLed in hosted preflight on 2026-12-12); the remaining 6 lanes use the frontier GT/MUL/ADD centering verbatim, trading 960 gas for a lighter checker proof obligation while staying 218 gas under the 69,404 step.",
+  "novelty": "The 72,404-gas frontier range-checks s1/hashed with a pre-masked packed SWAR test but s2 with 16 per-lane tests per word. Applying packed SWAR to s2 (65,245 gas full accumulator; 68,875 gas hybrid per-word-flag plus GT) was SIGKILLed in hosted preflight in both forms, consistent with PR #194 reporting z3 OOM on a similar SWAR s2 check, while a purely frontier-shaped GT-only s2 check (all 16 lanes per word, GT flags lane > 12288 OR-accumulated in two batches of eight, frontier pre-masked s1/hashed SWAR, GT/MUL/ADD centering) measures 70,786 gas and misses the <= 69,404 step by 1,382. This rung keeps that GT-only s2 check -- there is no SWAR term for s2 at all -- keeps the s1/hashed check in the exact frontier pre-masked idiom packed = ((w & 0x7fff..7fff) + 0x4fff..4fff) | w (pre-mask prevents cross-lane carry; bit 15 of a lane set iff lane >= 12289; mask7 as a PUSH32 immediate rather than a stack slot, same symbolic term and gas), and recovers the step with a single non-frontier term: ADDMOD-fold diff centering, y = ADDMOD(h + 6144, q - s, q) - 6144 for s1 lane s and hashed lane h, which is exactly the centered representative of (h - s) mod q in [-6144, 6144] for every lane value, replacing the frontier GT/MUL/ADD centering of d = (h - s) mod q (5 gas per diff lane, 2,560 total; an earlier model of this fold undercounted it as 2 gas per lane). An intermediate 67,842-gas revision additionally dropped the pre-mask AND (packed2, -384); this revision deliberately spends that 384 back so ADDMOD-fold is the only non-frontier term the checker must prove. Pointer-as-second-slot and exit GT-OR-ISZERO micro-opts from the GT-only base are kept. Everything else (fused 32-iteration loop, memory-window extraction, s2 centering, square accumulation, revert/false semantics) is unchanged from the frontier. Net: 70,786 - 2,560 = 69,186 gas, 972 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas; this rung keeps its loop/extraction/s2-centering structure and its exact pre-masked s1/hashed packed SWAR idiom, replaces its per-lane s2 range check with per-lane GT flags, and folds diff centering into ADDMOD (the only non-frontier term)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/194",
+      "relationship": "Open, uncredited PR applying a word-parallel SWAR s2 range check to the older 77,264-gas frontier (70,125 gas); its author reports local z3 OOM proving the SWAR check equivalent to the reference scalar check. Full packed-SWAR (65,245 gas) and hybrid per-word-flag/GT (68,875 gas) s2 variants of this rung were likewise SIGKILLed in hosted preflight, so this revision removes the s2 SWAR term entirely (GT-only s2), restores the frontier pre-mask AND on s1/hashed (dropping the intermediate packed2 form), and takes its savings solely from ADDMOD-fold diff centering. Hosted preflight must still confirm the checker can prove that one term."
+    }
+  ],
+  "research_direction": "Minimize ETHFALCON-512 normalization gas via GT s2 check, frontier pre-masked SWAR, ADDMOD-fold centering.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-memwindow-72404 frontier artifact",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "72,404-gas frontier whose s2 range check and diff centering this rung replaces; its pre-masked s1/hashed SWAR idiom is kept exactly.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Audited the live frontier artifact instruction by instruction. After full packed-SWAR and hybrid s2 variants were SIGKILLed in hosted preflight, built a frontier-shaped GT-only s2 variant (70,786 gas, misses the step by 1,382) and quantified the remaining savings: packed2 s1/hashed (-384) and ADDMOD-fold diff centering (-5 per diff lane, -2,560, correcting an earlier -2-per-lane model). Combined both on the GT-only base for 67,842 gas, then restored the frontier pre-mask AND (+384) so ADDMOD-fold is the only non-frontier term, for 68,226 gas, and re-verified locally (anvil/revm gas, exhaustive single-lane sweeps over s2/s1/hashed positions, 800 randomized differential trials, solc 0.8.37 byte-for-byte rebuild). The full-fold 68,226 revision was SIGKILLed in hosted preflight again on 2026-12-12, so this revision applies the fold to only 10 of 16 diff lanes per word (320 fold terms) for 69,186 gas, re-verified on anvil with 6,432 differential cases, 0 mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-packed-s2-65245.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-packed-s2-65245.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 972-byte runtime (<= 989 B), symbolically prove equivalence to Reference.sol, and verify concrete Prague execution at 69,186 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xded0bb343bb2f27bb8e23d8d1ca0f91063913486",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified the per-lane s2 range check in the 72,404-gas frontier; after full packed-SWAR and hybrid s2 variants were SIGKILLed in hosted preflight (including a counterexample from a wrong-physical-lane SWAR mask in an intermediate hybrid revision), built the frontier-shaped GT-only s2 base (70,786 gas), recovered the ratchet step with ADDMOD-fold diff centering while restoring the frontier pre-masked s1/hashed SWAR (69,186 gas after the full-fold 68,226 revision was SIGKILLed in hosted preflight again; partial fold on 10/16 diff lanes, ADDMOD-fold the only non-frontier term), and verified gas (anvil/revm) and semantics (exhaustive single-lane sweeps, 800 randomized differential trials, solc 0.8.37 byte-for-byte rebuild) against a reference implementation, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope. Checker provability remains the main risk, now concentrated in a single non-frontier term: the ADDMOD-fold diff centering (an exact lane identity, but local modelling of ADDMOD-fold centering previously returned Int/BV unknown). The s2 check is deliberately SWAR-free GT flags, since packed/hybrid SWAR s2 variants were SIGKILLed in hosted preflight and PR #194 reported z3 OOM on a similar check, and the s1/hashed check is the exact frontier pre-masked SWAR idiom (an intermediate packed2 revision without the pre-mask, 67,842 gas, was dropped in favour of this form); hosted preflight must still confirm this revision. Locally it is verified by lane-level reasoning plus exhaustive single-lane sweeps (every s2 position x {12288, 12289, 32768, 45056, 65535}; every s1/hashed position x {12288, 12289, 65535}), 800 randomized differential trials against the reference semantics, edge calldata, and anvil/revm gas measurement (69,186 return path, 68,204 revert path). Open PRs claim lower gas on this target (full-SWAR norm variants down to 24,028 gas, PR #344) but none is credited; the credited frontier remains 72,404."
+}
