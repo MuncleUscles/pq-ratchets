@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm diagnostic: packed s1 bias patch only (variant A), 195,593 gas - below min step, not a rung claim",
+  "claim": "Diagnostic preflight only, not a rung claim. Variant A applies only the packed s1 bias patch (SWAR range check replacing scalar LT chains in the s1 block) to the credited 199,529-gas frontier, measured 195,593 exec_gas locally (saving 3,936, below the 13,000 minimum step; rung ceiling 186,529). NTT and norm arithmetic are otherwise unchanged. This PR exists solely to obtain a hosted checker verdict on whether the packed-lane patch is checker-provable in isolation; no claim will be signed or submitted from this PR.",
+  "novelty": "No rung novelty is claimed. The packed s1 bias patch is one component of a larger candidate family; isolating it tests whether its checker terms are proof-light before combining it with further savings. Related open work includes PR #489 (175,150, SWAR norm splice v2, hosted preflight failed) - this diagnostic deliberately excludes that SWAR norm rewrite.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Credited frontier 199,529 starting point for this diagnostic"
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/489",
+      "relationship": "Open candidate combining SWAR norm splice with packed bias; its hosted preflight failed, motivating isolation of the packed patch alone"
+    }
+  ],
+  "research_direction": "Checker-provability diagnosis of SWAR-packed range checks in the ETHFALCON core verifier",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier to which only the packed s1 bias patch is applied here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (frontier at 82cee4b)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/489",
+        "title": "ethfalcon-core-evm: SWAR stage-1 norm splice v2, 175,150 gas",
+        "authors": [
+          "ajfaysal"
+        ],
+        "relationship": "Open candidate whose hosted preflight was killed (SIGKILL); this diagnostic isolates one component of that family.",
+        "priority_evidence": "Open against MuncleUscles/pq-ratchets:research on 2026-12-12; preflight failed with no claim signed."
+      }
+    ],
+    "discovery_basis": "Local ablation on 2026-12-12: frontier and variant A both time out under the local checker on a small VM (frontier is a known checker-passing artifact), so only hosted preflight can verdict variant A. This diagnostic PR requests that verdict without signing any claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-a-diagnostic-195593.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-a-diagnostic-195593.json validates the record and artifact; hosted preflight (comment Open-Mathematics-Check) runs the pinned isolated evm-equivalence-v1 checker on the exact PR bytes and reports equivalence and exec_gas. Local gas measurement 195,593 was obtained by corpus/Anvil replay against the 199,529 frontier; local symbolic checking times out even on the frontier, so hosted preflight is the authority.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcf5a3EF75A6AC801669282741Ff914C8AA9BD06c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Filed by @ajfaysal. Produced with an AI coding agent (Muse): packed s1 bias patch applied to the credited frontier bytecode, equivalence fuzzing and corpus gas measurement (195,593). Diagnostic only - no rung claim will be signed from this PR."
+  },
+  "limitations": "Below the minimum step: 195,593 saves 3,936 against the 199,529 frontier, short of the 13,000 step (ceiling 186,529), so this candidate cannot be registered as a rung and no claim will be signed or submitted. The equivalence checker compares success status and successful return bytes against the pinned reference; revert payloads and failure-path gas are outside the metric. Purpose is solely to learn whether the packed-lane patch passes hosted proof in isolation."
+}
