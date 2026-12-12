@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 56,767 exec_gas via ADDMOD-shift centering and SWAR s2 range guard",
+  "claim": "The ethfalcon-normalize512-evm runtime reaches 56,767 exec_gas (731 bytes, under the 989-byte cap), down from the credited live frontier of 72,404 exec_gas (PR #219) and the 301,812-gas pinned reference, clearing the 3,000-gas minimum step. Technique: frontier-structure scalar memory-window kernel with ADDMOD-shift diff centering (z = addmod(h, 18433-a, q), centered square = (6144-z)^2, removing GT/MUL/ADD centering per diff lane), a SWAR range guard for s2 replacing 512 scalar LT checks, and s2 lanes processed directly from the memory window instead of stack-batching. Gas measured with a local Prague EVM interpreter calibrated exactly on the credited frontier (72,404); the pinned evm-equivalence-v1 checker is the authority.",
+  "novelty": "Incremental over the credited frontier (PR #219, 72,404): keeps its SWAR s1/hashed range guards and zero-padded memory-window lane extraction, but replaces GT/MUL diff centering with the ADDMOD-shift identity, extends the SWAR guard form to s2 (separate accumulator, since s2 out-of-range returns false rather than reverting), and streams s2 lanes from the window. Similar ideas appear in still-open PRs (e.g. #441 at 57,003 gas combining ADDMOD-shift centering with a SWAR s2 check, #424 at 56,410, #496 at 64,247); this artifact is a separately assembled scalar implementation at 56,767 gas and does not claim priority over those open rungs. Packed/SWAR norm designs in other open PRs claim far lower gas but have repeatedly failed hosted preflight; this rung deliberately stays scalar-lane checker-shaped.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited live frontier at 72,404 exec_gas (memory-window extraction, SWAR s1/hashed guards, scalar s2 range checks). This rung retains that structure and removes its scalar s2 checks and GT/MUL centering."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/441",
+      "relationship": "Open PR claiming 57,003 gas via ADDMOD-shift centering and SWAR s2 range check; closely related technique, not yet credited at submission time."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/424",
+      "relationship": "Open PR claiming 56,410 gas via branchless SWAR centering and per-lane squares; lower claimed gas, not yet credited at submission time."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream ETHFALCON reference (MIT) defining falcon_normalize, compact range validation, centered norm and signature bound; 301,812-gas baseline, 989-byte cap."
+    }
+  ],
+  "research_direction": "Scalar checker-shaped EVM gas optimization of ETHFALCON normalize: ADDMOD-shift centering and SWAR range guards",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Credited frontier rung for ethfalcon-normalize512-evm at 72,404 exec_gas",
+        "authors": [
+          "MuncleUscles pq-ratchets contributor"
+        ],
+        "relationship": "Live credited frontier and structural starting point for this rung.",
+        "priority_evidence": "Credited in pnp list for pq-ratchets (pr-219) at 72,404 exec_gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/441",
+        "title": "ethfalcon-normalize512-evm: 57,003 gas via ADDMOD-shift centering and SWAR s2 range check",
+        "authors": [
+          "MuncleUscles pq-ratchets contributor"
+        ],
+        "relationship": "Open PR with closely related technique; not credited at submission time.",
+        "priority_evidence": "Open PR against MuncleUscles/pq-ratchets:research on 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/424",
+        "title": "ethfalcon-normalize512-evm: branchless SWAR centering + explicit per-lane squares at 56,410 gas",
+        "authors": [
+          "MuncleUscles pq-ratchets contributor"
+        ],
+        "relationship": "Open PR claiming lower gas; not credited at submission time.",
+        "priority_evidence": "Open PR against MuncleUscles/pq-ratchets:research on 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX_falcon_core.sol falcon_normalize (pinned upstream)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream reference defining normalize semantics, MIT licensed.",
+        "priority_evidence": "Pinned commit 5d60fa17 in pq-ratchets target config."
+      }
+    ],
+    "discovery_basis": "Reviewed credited rungs for this target via pnp list (frontier 72,404 from PR #219; earlier credited 77,264/80,293/84,026/93,242/106,243/142,230) and open PRs against research on 2026-12-12, including lower-gas SWAR claims whose hosted preflights were failing. Candidate assembled with an own assembler and measured with an own Prague EVM interpreter calibrated exactly on the frontier artifact; 1,152 differential tests against reference semantics and frontier bytecode with 0 mismatches. Limits: local gas model is diagnostic only; open-PR landscape moves fast and a lower rung may credit first."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-addmod-swar-56767.json",
+    "reproduce": "pnp check research/submissions/normalize512-addmod-swar-56767.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, optimize=false) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact PR bytes.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9508379a6004c0e085b817480746FA052F6325b6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "AI agent (Muse Spark via Muse) acting for the contributor: frontier/PR analysis, ADDMOD-shift + SWAR-guard design, hand-scheduled verbatim Yul assembly, local EVM gas measurement and differential testing, submission record. Upstream reference is ZKNoxHQ/ETHFALCON (MIT); frontier structure follows credited PR #219 as cited in prior_art."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata for all calldata at zero call value; revert payloads and failure-path gas are not compared (empty reverts retained). Metric is symbolic worst-case exec_gas on successful paths, not transaction gas. 56,767 is far above the 4,000 hard bound and above several open-PR claims; value is as a scalar checker-provable rung. If a lower open rung credits first, this may no longer clear the step."
+}
