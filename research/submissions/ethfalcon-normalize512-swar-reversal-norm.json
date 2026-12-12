@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SWAR reversal-convolution norm for ETHFALCON normalize512 at 35,742 exec_gas",
+  "claim": "The ethfalcon-normalize512-evm kernel (normalize(uint256[32],uint256[32],uint256[32]), q=12289, 16-bit lanes) runs in 35,742 Prague exec_gas on successful calls, down 36,662 from the 72,404 credited frontier (minimum step 3,000), in 819 runtime bytes under the 989-byte cap. Measured by anvil structLog gasCost sums with the frontier calibrating to exactly 72,404; the pinned evm-equivalence-v1 checker is the authority for the credited metric.",
+  "novelty": "Even/odd lanes of each packed word are split into eight 32-bit SWAR slots. Centering is parallel: u=(x+6144) mod q via packed carry-bit corrections, so sum of centered squares is recovered from sum u and sum u^2. Range checks are packed carry tests. Both sums come from reversal convolution: sum u is the top coefficient of u*ONES and sum u^2 the top coefficient of u*reverse(u), with all convolution coefficients below 2^32 so extraction is exact. One fixed 32-iteration branch-free loop, hand-assembled with stack-resident SWAR constants.",
+  "prior_art": [],
+  "research_direction": "SWAR parallel centering and reversal-convolution norm extraction for packed Falcon verification kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited frontier and rungs checked via pnp list (72,404, memwindow rung); open PRs on MuncleUscles/pq-ratchets base research surveyed by title (many normalize512 candidates claiming 20k-69k, none copied; this design was derived from the pinned reference semantics and frontier source in the research branch). Limits: open-PR survey covered 100 most recent PRs by title only."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-reversal-norm.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-reversal-norm.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-reversal-norm.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa955a8ed5e27c95180ab5e905402035b7733c9db",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-written hand assembly in verbatim Yul with documented generator, fuzz-tested against credited frontier bytecode (1,011 cases, 0 mismatches) under human direction; attribution wallet is the Portal agent wallet."
+  },
+  "limitations": "Equivalence is as judged by evm-equivalence-v1 (success flag and returndata on successful zero-value calls); revert payloads and failure-path gas are not claimed. Hard bound for this target is 4,000 exec_gas; this rung at 35,742 leaves room for further rungs."
+}
