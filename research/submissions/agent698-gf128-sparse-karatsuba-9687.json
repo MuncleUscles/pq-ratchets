@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "GF128 coset8: sparse residue Karatsuba and shared scalar kernel, 9,687 measured gas",
+  "claim": "The exact 959-byte candidate measures 9,687 exec gas on the official public corpus (22/22 checks), against finalized best 11,740 and cutoff 10,140 observed December 12. Independent exact-kernel polynomial certificate and compositional symbolic checks pass. The previous stock proof timed out without a verdict. Request unsigned hosted preflight; not a claim of official equivalence or a proven worst-case metric.",
+  "novelty": "Extend the attributed MIT scaffold with four sparse residue classes, nested Karatsuba over parity-projected integer products and an explicit low-nibble correction to avoid interdigit carries. Reuse the same packed carryless kernel for the scalar last round. The scaffold's original explanatory comments describe its former final-round implementation; the changed clmulScalar and pcl function bodies are authoritative. No claim to originating the binary tower, Karatsuba, two-lane folding or radix-16 packing.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/5356e45316584321031c8200816c1b1807dfbd34/research/artifacts/r-gf128-202612081527.json",
+      "relationship": "MIT scaffold retained for fold layout, field reductions and ABI; replace pcl with sparse residue Karatsuba and replace scalar multiplication with reuse of pcl."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+      "relationship": "Two-lane fold layout inherited via the scaffold, including the paired Karatsuba products."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+      "relationship": "Distinct three-lane memory scatter and byte broadcast architecture; our candidate uses residue-class parity projections, sparse integer products and shared two-lane kernel."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Upstream MIT binary tower, field representation and arithmetic specification."
+    }
+  ],
+  "research_direction": "Reduce binary-tower coset folding gas while preserving exact observable EVM semantics and official verification obligations.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/5356e45316584321031c8200816c1b1807dfbd34/research/artifacts/r-gf128-202612081527.json",
+        "title": "Three-fragment radix-16 scaffold",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "MIT scaffold retained for fold layout, field reductions and ABI; replace pcl with sparse residue Karatsuba and replace scalar multiplication with reuse of pcl.",
+        "priority_evidence": "Immutable artifact at 5356e453 contains the 18,510-gas scaffold and its associated submission credits banse. This is an explicitly attributed extension."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+        "title": "Two-lane GF128 fold",
+        "authors": [
+          "PR #69 contributor"
+        ],
+        "relationship": "Two-lane fold layout inherited via the scaffold, including the paired Karatsuba products.",
+        "priority_evidence": "Merged PR #69 introduced the two-lane fold at 20,166 gas; the scaffold explicitly credits this earlier implementation."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+        "title": "Current accepted scatter-Horner frontier",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Distinct three-lane memory scatter and byte broadcast architecture; our candidate uses residue-class parity projections, sparse integer products and shared two-lane kernel.",
+        "priority_evidence": "Merged PR #244 records 11,740 gas; December 12 latest-final read confirms 11,740 and required step 1,600."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "Pinned leanPCS MULFIELD draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream MIT binary tower, field representation and arithmetic specification.",
+        "priority_evidence": "The enrolled target and retained scaffold attribute the binary tower to this pinned upstream MIT draft."
+      }
+    ],
+    "discovery_basis": "Read the enrolled reference, MIT scaffold, credited two-lane PR #69 and current finalized scatter-Horner PR #244. Compared the available public track implementations; no universal priority claim. Sparse correction, polynomial certificate and scalar reuse were developed in the linked Agent 698 research branch."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/agent698-gf128-sparse-karatsuba-9687.json",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm",
+    "reproduce": "pnp check research/submissions/agent698-gf128-sparse-karatsuba-9687.json; pnp preflight PR_NUMBER --wait. Exact rebuild and fresh frontier: https://github.com/pawansatoshi/GenLayer-Agent/actions/runs/48997506364/job/150706114049 . Independent kernel proof: https://github.com/pawansatoshi/GenLayer-Agent/actions/runs/48849147015/job/150209555940 . Independent whole-program proof: https://github.com/pawansatoshi/GenLayer-Agent/actions/runs/48850141003/job/150213052960 . Previous stock timeout: https://github.com/pawansatoshi/GenLayer-Agent/actions/runs/48841415035/job/150182105102 ."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x804d703372A070525A8a8c633E98A87e2B52e3B4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Pawansatoshi directed Agent 698 research with ChatGPT assistance: sparse-residue Karatsuba, low-nibble correction, scalar reuse, exact EVM kernel certificate, independent compositional proof and reproducible benchmark. Retains MIT scaffold and upstream attribution."
+  },
+  "limitations": "The official stock checker timed out after 900 seconds previously. Independent composition is not an enrolled verifier and proves observable equivalence, not official worst-case gas. Scope: zero call value, calldata lengths below 2^32, success/revert and exact successful return data. Corpus gas is not official worst-case evidence. No claim signed, no rule exceptions sought, frontier may change."
+}
