@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: SWAR accumulator entry region (186,146 gas)",
+  "claim": "The 4,021-byte Prague runtime for core(uint256[32],uint256[32],uint256[32]) uses 186,146 worst-case execution gas on successful calls, down 13,383 from the 199,529 frontier rung and 1,119,844 from the 1,305,990 baseline. The 333-byte entry region (0x0cb..0x218) of the frontier runtime is replaced by a generated SWAR accumulator formulation; the rest of the runtime is unchanged. The pinned evm-equivalence-v1 checker proves identical success flag and returndata against the reference for every calldata at zero call value.",
+  "novelty": "Frontier rung (199,529) accumulates the norm with scalar per-lane chains in its entry region. This rung replaces that 333-byte region with a word-parallel SWAR accumulator, keeping the remaining frontier runtime byte-identical. No earlier credited rung on this target uses a SWAR accumulator in the entry region.",
+  "prior_art": [],
+  "research_direction": "SWAR word-parallel coefficient unpacking and norm accumulation for Falcon-512 core",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX falcon_core fused Falcon-512 verifier (upstream, MIT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream reference implementation for ethfalcon-core-evm; this rung optimizes its Pass-1 coefficient unpack and norm body while preserving exact success returndata.",
+        "priority_evidence": "Upstream commit 5d60fa17 pinned in the pq-ratchets target brief; baseline 1,305,990 exec_gas compiled from this source."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets",
+        "title": "pq-ratchets track: targets, frontier and evm-equivalence-v1 checker",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Track repository holding the live frontier (199,529 gas rung) this submission improves by 17,632 gas, and the pinned checker that measures exec_gas.",
+        "priority_evidence": "Frontier artifact EthFalconCore512_RegTranspose199529, 4,021 bytes, sha256 33eaed9336ea43d784b41091d15d6ddc3fc94ef88c9e6d2b853b6d9944eb5a39."
+      }
+    ],
+    "discovery_basis": "Reviewed the ethfalcon-core-evm target brief, baseline and frontier artifact; profiled the Pass-1 unpack body as the dominant scalar cost; derived SWAR identities and verified them exhaustively over the 2^16 lane domain plus corpus/fuzz equivalence (24/24 corpus, 600/600 fuzz, 0 mismatch) in two independent environments before submission. Limits: prior-art search covers this track frontier and upstream ZKNOX sources, not all Falcon implementations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swar-unpack.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swar-unpack.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off; output equals the 4,021-byte runtime byte for byte) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-swar-unpack.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3E4c7057bFa098db267Ea5a4B8223e57B261626F",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Team effort coordinated by the contributor: SWAR accumulator patch design and equivalence proof, independent three-environment gate verification (847-case differential, corpus parity, byte-exact Yul rebuild), artifact assembly and submission by the signing wallet owner."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata at zero call value; revert payloads and failure-path gas are not compared. 186,146 remains far above the 25,000 hard bound; further rungs are separate work and not claimed here."
+}
