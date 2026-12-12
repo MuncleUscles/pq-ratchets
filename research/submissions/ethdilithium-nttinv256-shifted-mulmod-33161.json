@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM inverse NTT in 33,161 gas via shifted-modulus MULMOD combined-lane projection",
+  "claim": "On ethdilithium-nttinv256-evm the 2,390-byte Prague runtime (2,397-byte cap) uses 33,161 worst-case execution gas on a successful call, 2,838 gas below the finalized 35,999-gas frontier and past the 2,800-gas minimum step. The pinned evm-equivalence-v1 checker is the equivalence and metric authority; locally the Yul rebuilds byte-for-byte with solc 0.8.37 strict assembly (Prague) and matches the reference on edge, random valid, and behaviour cases.",
+  "novelty": "Incremental over the credited 35,999-gas direct radix-four design: (1) combined-lane projection stores on a stride-256 overlap layout (chunks at 256..4096, peak memory 4,160 B), one MSTORE per output piece instead of a pair; (2) the lo lane is produced already shifted via the exact identity MULMOD(x, c<<32, q<<32) = ((x*c) mod q) << 32, deleting the PUSH/SHL combine step and bringing projection to 359 gas/call; (3) the main-loop guard bias is pushed once and duplicated instead of pushed twice, freeing 29 code bytes for the wider projection segment at +3 gas/iteration. Net versus the intermediate 33,463-gas candidate: projection -192, memory expansion -158, guard-bias change +48.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/311",
+      "relationship": "Finalized 35,999-gas frontier (direct radix-four, reduction-free seven-layer core) that this rung extends; its core schedule, ingress and transpose are prior art."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/tree/f9f4fe1d84e68304b425e054c273c276fe44ba11",
+      "relationship": "MIT-licensed upstream compact input layout and Gentleman-Sande inverse transform used by the enrolled reference; SPDX MIT header retained in source."
+    }
+  ],
+  "research_direction": "Remove lane-combine and memory-expansion overhead from the compact inverse NTT projection stage.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Checked pnp inspect/list (frontier 35,999 credited, PR #311; step 2,800) and open research PRs before submitting; an open PR #436 also targets this ratchet. This candidate was derived independently by extending the credited frontier design through intermediate 33,693/33,487/33,463-gas candidates, then the shifted-modulus MULMOD identity and stride-256 overlap layout. No priority claim is made for Gentleman-Sande butterflies, MULMOD itself, or overlapping stores in general."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-shifted-mulmod-33161.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttinv256-shifted-mulmod-33161.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (strict assembly, Prague) and runs static checks; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker on the exact PR bytes.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7692Cd3F15dD8e341Fe812389435f090109Ef6f3",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived the shifted-modulus MULMOD lo-lane identity application, stride-256 overlap layout and guard-bias codesize rebalance; built and locally verified the exact Yul/bytecode artifact with AI assistance. Upstream ZKNOX MIT material retained with attribution."
+  },
+  "limitations": "Only the enrolled compact inverse ABI and Prague worst-case frame-gas metric are covered; equivalence is about success flag and exact success return data, not revert payloads or failure-path gas. Margin over the minimum step is thin (38 gas, 7 code bytes). Hard bound 6,000 gas is not approached."
+}
