@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Gather ML-DSA-44 z fields straight into paired subfields with four masked multiplications at 31,610 gas",
+  "claim": "The packed ML-DSA-44 response decoder uses 31,610 worst-case successful Prague execution gas and 22,431 bytes of runtime code. This saves 1,924 gas against the 33,534-gas staggered-store incumbent, more than the 770-gas required step, and beats the 76,592-gas baseline frontier (required <= 75,822). The successful path is a single straight-line path, so 31,610 is the gas of every successful call. Verified locally against the incumbent bytecode and a scalar decoder on random and boundary coefficient vectors (norm edges 78/79 and 262065/262066) plus malformed and trailing-data calls; pnp check runs the local evm-equivalence-v1 diagnostic.",
+  "novelty": "No byte-reversal staging and no two-stage spread. Each 18-byte pair is loaded once (pair 0 from an 18-byte memory copy at offset 14, later pairs straight from calldata at 18p-10 so the group sits in the low 18 bytes of the word) and four masked multiplications move whole 3-byte chunks into paired 32-bit subfields (lane r low = coefficient r, high = coefficient r+4). The lane permutation is folded into the multiplier exponents and post-masks: the two first products share one shr(120), the split-coefficient fragments are supplied by widening the second products' input masks by one byte instead of a fifth product, and a single delta swap with a lane-shifted mask exchanges the outer chunk bytes. The paired shared-offset norm/canonical tail and staggered output stores of the staggered-store incumbent then run unchanged on the gathered value.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+      "relationship": "Paired-group SIMD base: two groups share the eight-subfield canonicalization and strict norm check; its byte-reversal staging and two-stage spread are replaced here by the mul-gather."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+      "relationship": "Direct incumbent: staggered paired output stores and the paired tail arithmetic are inherited; its reversal phase is removed."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Masked-multiplication chunk gather and delta swap technique, re-derived here for the paired-subfield lane permutation of the full-size decoder."
+    }
+  ],
+  "research_direction": "Reduce the memory and shift cost of staging packed ML-DSA signature responses and writing canonical output lanes.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+        "title": "Place reversed input fragments and paired outputs with overlapping stores at 33,534 gas",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Paired tail and staggered stores inherited.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ML-DSA-44 18-bit unpacker in 5,751 gas: masked multiplications move whole 3-byte chunks, one delta swap reverses them all",
+        "authors": [
+          "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e"
+        ],
+        "relationship": "Mul-gather technique adapted to paired lanes.",
+        "priority_evidence": "Public source before this submission."
+      }
+    ],
+    "discovery_basis": "Folded the paired-lane permutation into the mul-gather multiplier exponents and post-masks, shared one shr(120) between the first products, widened the second products masks to supply split fragments, and measured against the incumbent bytecode with a scalar model."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "mldsa-unpackz256-packed-evm",
+    "artifact_path": "research/artifacts/muse-small-20261212.json",
+    "reproduce": "Run pnp check research/submissions/muse-small-20261212.json. The source contains a Python generator and the exact Yul runtime; solc rebuilds it byte for byte. The pinned checker proves equivalence and measures worst-case successful gas."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x69D89d95b64b4D375fec7B72BBF634b57d061114",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the paired-lane mul-gather (lane permutation folded into multiplier exponents, shared shr(120), widened second-product masks, lane-shifted delta-swap mask), wrote the generator, and verified against the incumbent bytecode and a scalar decoder. Work done by an AI coding agent (Muse) operated by the account holder."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone decoder on Prague. Deployment and whole-signature verification costs are excluded. Runtime code grows to 22,431 bytes (under the 24,576-byte EIP-170 limit) in exchange for gas."
+}
