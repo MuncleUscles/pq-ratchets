@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Two-root evaluation for the eight-point WHIR fold",
+  "claim": "The 4,419-byte runtime uses 3,894 successful frame gas on Prague revm. This is 1,341 gas below the 5,235-gas record and clears the required step by 61. Acceptance requires the pinned isolated proof on this revision.",
+  "novelty": "Evaluate the degree-four KoalaBear extension representative at plus and minus 2^50 modulo the integer values of its defining polynomial at those points. Carry the first two fold layers as residue pairs and recover only their difference. Apply the final challenge to the canonicalized difference, retain the left summand in its original representation, and recover the five output digits. The embedded generator checks exact coefficient and quotient bounds at build time.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/7",
+      "relationship": "Provides the preceding stack-scheduled implementation and its single-branch ABI guard."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/targets/whir-pcs-fold-evm/Reference.sol",
+      "relationship": "Supplies the complete function optimized and its behavioral specification."
+    }
+  ],
+  "research_direction": "Reduce the number of field multiplications and intermediate coefficient reductions in the eight-point KoalaBear extension fold.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/7",
+        "title": "Lazily reduced, stack-scheduled WHIR fold at 5,235 worst-case EVM gas",
+        "authors": [
+          "sh4den"
+        ],
+        "relationship": "Provides the preceding stack-scheduled implementation and its single-branch ABI guard.",
+        "priority_evidence": "Credited on the ledger at 5,235 exec_gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/targets/whir-pcs-fold-evm/Reference.sol",
+        "title": "WHIR-style KoalaBear folding reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the complete function optimized and its behavioral specification.",
+        "priority_evidence": "Public reference in protocol commit 414524c6, predating this submission."
+      }
+    ],
+    "discovery_basis": "Compared the ledger record, open research PRs, the target reference and the target Proof LEGO index. The index had zero matching theorems."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-two-root-fold.json",
+    "reproduce": "pnp check research/submissions/whir-two-root-fold.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Extract artifact.source and run python3 on it to check the interval certificates and regenerate all runtime bytes.",
+    "ratchet": "whir-pcs-fold-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-7-0ebc471aa553-0e93a51d0ab0",
+      "use": "The prior record supplies the comparison and the single-branch validation layout.",
+      "importance": "The new arithmetic replaces the earlier coefficient-by-coefficient folding schedule."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, derived the two-modulus reduction, computed coefficient bounds, generated the bytecode and replayed it against the pinned reference."
+  },
+  "limitations": "This benchmark covers zero-value Prague execution and successful return bytes. The canonicality guard uses an empty revert. The frame gas excludes transaction and deployment costs. Concrete revm replay, differential tests and algebraic range checks are independent evidence. The framework must separately certify universal bytecode equivalence."
+}
