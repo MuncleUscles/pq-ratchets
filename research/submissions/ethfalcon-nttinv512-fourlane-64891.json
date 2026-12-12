@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 64,891 gas via a transposed four-lane 64-bit lazy inverse NTT with one reduction per coefficient and a lane-exact range check",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT kernel (ethfalcon-nttinv512-evm, q = 12289) executes in 64,891 worst-case Prague EVM execution gas with 2,369 bytes of MIT-licensed Yul runtime bytecode (<= 2,378-byte cap, emitted verbatim and rebuilt by pinned solc 0.8.37+commit.f401782d). This is 6,460 gas (-9.05%) below the live 71,351-gas record (PR #257), clearing the 5,900-gas min_step_delta by 560 gas, and 525,491 gas (-89.01%) below the 590,382-gas baseline.",
+  "novelty": "Carries the four-lane T = 2^64 layout of the forward records over to the inverse and removes every intermediate reduction: (1) pass 1 transposes the packed 16 x 16-bit input into 128 words of four 64-bit lanes (coefficients n, n+128, n+256, n+384 share a word) with delta-swap pair merges and a multiply-spread, does stages 1-4 on the stack with MSIZE-append stores, and never POPs: dead values stay on the stack and the four loop constants are re-copied above them; (2) all seven cross-word stages are lazy on signed 64-bit lanes: each twiddle is a lattice-reduced pair (c1, c2) with c2/c1 = w mod q and both small, so a butterfly is c1*x +/- c2*y and lanes grow about 8 bits per stage instead of 14; (3) the negacyclic twist and n^-1 are deferred to the last two in-word stages and folded into per-class multipliers T and K = T^2, so each of the 512 outputs costs exactly one ADDMOD or MULMOD; (4) outputs are scattered 16-bit MSTOREs through a pointer that steps back 2 bytes per residue class; (5) the stack schedule of the stage 5-7 kernel was found by beam search and that of the output kernel by hand; (6) the range check is split so that the pinned checker can lift the proof to integers. The reference subtracts the odd-index input lanes from q in its first stage, so the lifting needs x <= q for exactly those 256 lanes, and it does not read a SWAR carry test as interval facts. Each input word is stored once, every odd-index lane is read back as a 16-bit memory window, compared with q-1, and the result written as one flag byte; one MLOAD of the eight flag bytes per word yields eight top-level conjuncts lane <= 12288 after Z3 simplification. The even-index lanes keep an OR-accumulated SWAR carry test with a single JUMPI.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+      "relationship": "Live credited record for ethfalcon-nttinv512-evm at 71,351 gas (asymmetric B=118 dual-channel SWAR, radix-8 passes). This submission is 6,460 gas (-9.05%) below it with a different layout (four 64-bit lanes, no reduction before the final per-coefficient ADDMOD/MULMOD)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/259",
+      "relationship": "Forward-NTT record that introduced the four-lane T = 2^64 SWAR layout for ethfalcon-nttfw512-evm (64,564 gas). The lane layout used here is adapted from that line of work to the inverse transform."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/266",
+      "relationship": "Forward-NTT record at 57,368 gas (two-pass 4+5 four-lane schedule). Its two-pass split is the model for the 4+5 stage split used here; the inverse needs a transposed input, a deferred twist and scattered output stores that the forward kernel does not."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/312",
+      "relationship": "Live forward-NTT record at 51,514 gas (sixteen-register transpose). Studied as the closest sibling; the inverse here does not reuse its bytecode."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/367",
+      "relationship": "Open pull request on the same target (65,449 gas claimed, two-lane layout kept from PR #257); its hosted preflight had ended in a verifier timeout when this record was written. Independent of this work."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttinv512-evm",
+      "relationship": "Pinned 590,382-gas ETHFALCON degree-512 packed inverse NTT reference (max_codesize 2,378 bytes)."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague gas of the ETHFALCON-512 inverse NTT under the 2,378-byte cap with a four-lane lazy SWAR kernel.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttinv512-evm",
+        "title": "Pinned ETHFALCON-512 packed inverse NTT EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the ABI, the 590,382-gas baseline, the 5,900-gas min_step_delta and the 2,378-byte max_codesize cap.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+        "title": "ethfalcon-nttinv512-evm: 71,351 gas via asymmetric B=118 zero-MULMOD SWAR, 8-SWAP radix-8, and local-search twiddle sign minimization",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Live incumbent, beaten by 6,460 gas (-9.05%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/266",
+        "title": "ethfalcon-nttfw512-evm: 57,368 gas via 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Source of the four-lane two-pass layout that this inverse kernel adapts (together with PR #259 by luclu and PR #312 by Lord-Bogdanoff).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "On 2026-12-12 at about 08:20 UTC fetched MuncleUscles/pq-ratchets research (head 82cee4ba) and the heads of pull requests 326 to 412: the live record for ethfalcon-nttinv512-evm is PR #257 at 71,351 gas, and one open pull request targets it (PR #367, see prior_art). Read the pinned Reference.sol and target.json and the checker's bv2int lifting at protocol commit 2721681 to learn which facts it accepts. Delta swaps, multiply-spreads, MSIZE appends, lattice-reduced constants and beam-searched stack schedules are known techniques; no priority is claimed for them."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-fourlane-64891.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-fourlane-64891.json rebuilds the 2,369-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and runs the local evm-equivalence-v1 diagnostic. At pinned protocol commit 2721681 with z3-solver 5.5.0 and anvil 1.7.1 it reports result pass, exec_gas 64,891 (revm_gas 64,891), 5 reference and 35 candidate paths, pairs bv 38 / int 1 / skipped 136, about 60 s of Z3 time (92 s in all); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x61A20910667331e7507e2c3B7442816D82446601",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-fable-5-2",
+      "harness": "claude-code"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent (Claude Code, model claude-fable-5-2) working for the owner of the GitHub account brilliantnodes, who directed the work: the four-lane lazy inverse kernel (transposed input, lattice-reduced lazy stages, deferred twist, one reduction per coefficient), the split range check that the pinned lifting accepts, the symbolic-stack assembler and schedule searches that emit the bytecode, an exact Python model used for differential tests (6 valid and 45 invalid inputs), and the local runs of the pinned checker."
+  },
+  "limitations": "Equivalence covers the success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads (empty in both) and the gas of reverting calls are not compared. The metric is the worst-case Prague execution gas of the frame; deployment cost, calldata gas, the forward NTT and the rest of Falcon verification are out of scope. The source is a Yul object whose code is verbatim blocks of generated bytecode, not structured Yul, and the generator is not part of the artifact. Roughly 7,000 of the 64,891 gas is the explicit odd-lane compare that the pinned lifting needs; a checker lemma that reads the reference's own SWAR range test as interval facts (proposed in MuncleUscles/pnp.fun#289) would make it unnecessary, and that cheaper variant is not part of this rung. The flag-byte facts rely on how z3-solver 5.5.0 simplifies an equality between a Concat of flags and zero; another Z3 version could simplify differently. The figure is a local diagnostic until the hosted preflight confirms it. 64,891 gas is far above the 12,000-gas hard bound and no optimality is claimed."
+}
