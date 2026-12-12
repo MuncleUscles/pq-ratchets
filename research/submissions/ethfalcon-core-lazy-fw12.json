@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: lazy ADD butterflies in Forward Pass 1 and Pass 2 L3 at 397,756 gas",
+  "claim": "For ethfalcon-core-evm (core(uint256[32],uint256[32],uint256[32]): ZKNox ETHFALCON fused n = 512, q = 12289 verifier), the candidate uses 397,756 worst-case successful Prague execution gas, 13,824 gas (3.36%) below the 411,580-gas live frontier (ethfalcon-core-preq-packed; required step 13,000, threshold <= 398,580) and 908,234 gas (69.54%) below the 1,305,990-gas pinned reference. Runtime bytecode is 3,949 bytes (96 bytes below the 4,045-byte cap) and rebuilds byte-for-byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off). Local differential testing across 45 cases (zeros, all-(q-1), out-of-range s2/ntth/ch, and random inputs) matches the 411,580-gas frontier identically; hosted preflight runs authoritative Z3 + revm verification.",
+  "novelty": "Replaces 26 ADDMODs (13 butterflies: all 12 butterflies in Forward Pass 1 layers L0..L2 and 3 butterflies in Forward Pass 2 layer L3) with unreduced ADD(U, T) and ADD(U, q - T) while removing the corresponding pre-pushed q duplicates, saving 16 gas per full butterfly and 8 gas per MSIZE-append leaf (13,824 gas total across 64 iterations). Because every MULMOD twiddle product T < q = 12,289, q - T >= 1 never underflows, intermediate sums stay bounded by 9q < 2^17, and Forward Pass 2 layers L4..L5 reduce all values back into [0, q) via ADDMOD/MULMOD before Fused Pass 3.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-preq-packed.json",
+      "relationship": "Live best credited rung on ethfalcon-core-evm (411,580 gas); retains its Pass 1..3 and Inverse Pass 2..3 structure and converts Forward Pass 1 and Pass 2 L3 butterflies to lazy ADD."
+    }
+  ],
+  "research_direction": "Lazy modular addition in early Cooley-Tukey NTT layers for ETHFALCON-512 verification",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-preq-packed.json",
+        "title": "ethfalcon-core-preq-packed (411,580 gas)",
+        "authors": [
+          "ethfalcon-core-preq-packed"
+        ],
+        "relationship": "Live 411,580-gas frontier on ethfalcon-core-evm; replaced 26 ADDMODs in Forward Pass 1 and Pass 2 L3 with lazy ADD.",
+        "priority_evidence": "Credited 411,580-gas frontier."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON falcon_core",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Pinned upstream reference contract.",
+        "priority_evidence": "Pinned upstream reference."
+      }
+    ],
+    "discovery_basis": "Checked the live ResearchV6 frontier (411,580 gas, threshold <= 398,580) and noted PR #190 failed on a counterexample in Forward Pass 3. Verified that Forward Pass 1 (L0..L2) and Forward Pass 2 (L3) feed directly into L4..L5 ADDMOD/MULMOD reductions, allowing 13,824 gas of safe lazy ADD savings."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-lazy-fw12.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-lazy-fw12.json rebuilds the 3,949-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and validates schema, SPDX MIT header, license, and 4,045-byte cap; pnp preflight PR_NUMBER --wait runs the authoritative pinned evm-equivalence-v1 checker (Z3 + revm).",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3676e0612e9dE92A7Db9ec0b7Fe873D3C0487fdb",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Implemented lazy ADD butterfly transformations across Forward Pass 1 and Forward Pass 2 L3, relocated jump targets, verified solc 0.8.37 byte-for-byte compilation, and validated 397,756 Prague gas across 45 differential test cases."
+  },
+  "limitations": "Equivalence covers zero-value standalone Prague call success/revert flag and 32-byte boolean return payload; revert payloads, revert-path gas, and deployment cost are excluded. Local testing used a Prague EVM differential runner across 45 cases; authoritative Z3 + revm verification relies on hosted pnp preflight. Worst-case gas is 397,756 (above the 25,000 hard bound)."
+}
