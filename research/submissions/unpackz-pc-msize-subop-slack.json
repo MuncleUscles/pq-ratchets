@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Research note: checker-proved 23,038-gas unpackz decoder (-258 vs #224) from PC/MSIZE addressing, below the 770 step",
+  "claim": "On mldsa-unpackz256-packed-evm the credited frontier (#224, 23,296 exec gas) keeps about 2 gas per coefficient pair of slack outside its arithmetic. An artifact that keeps #224's shifted-modulus gather, byte exchange and borrow correction and changes only address generation and constants (output frame at memory offset 28 so high stores use MSIZE, a 64-code-byte-per-pair schedule so low stores use PC for pairs 7..126, one multiplier R<<28 shared by both input windows, a reflected range test on bit 18, a capped in-bounds final load) is proved equivalent to the reference by the board's pinned local ratchet check at exactly 23,038 worst-case exec gas (revm 23,038, 8,744-byte runtime). That is 258 below the frontier and 512 short of the 770-gas step; no rung is claimed. Bounded searches for a plain-product placement, which would save 6 gas per pair, found none.",
+  "novelty": "#352 shows that within #224's construction family every saving of at least two operations per pair is blocked by a proof; this note measures the slack below that threshold with a checker-proved artifact (-258 gas, about 2 gas per pair from PC and MSIZE addressing and constant sharing) and records which plain-product placements and affine range tests do not exist, so later work can skip them. No earlier PR or record reports an equivalent artifact below 23,296.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #224 (misaka-eth), credited frontier mldsa-unpackz-shifted-modulus, 23,296 exec gas, ledger pr-224-b755a6cad5df-03fdbafb1905.",
+      "relationship": "The base of this artifact: its gather, byte exchange and borrow correction are kept unchanged; only addressing, constants, the range test and the final load differ."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #352 (Ajot00), Research note: mldsa-unpackz256-packed frontier has no local slack (proof-blocked savings), 2026-12-12.",
+      "relationship": "Closest related work. Its closure covers savings of two or more operations per pair; this note's 258-gas saving is below one operation per pair and agrees with #352 that the step needs a new construction."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #359 (mukminn), Research note: end-crossing calldata loads explode the ratchet checker, 2026-12-12.",
+      "relationship": "Explains why this artifact keeps a capped in-bounds load for the final pair instead of an end-crossing load."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #362 (huckof1), Certify a Mersenne gather obstruction for eight packed ML-DSA coefficients, 2026-12-12.",
+      "relationship": "A related obstruction for single masked products; this note's bounded searches for ordinary and cyclic product placements are consistent with it."
+    }
+  ],
+  "research_direction": "Exact gas slack and construction limits of equivalence-checked EVM ratchets (mldsa-unpackz256-packed)",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Two runs on the owner's Mac (2026-12-11 and 2026-12-12) read the ten credited decoder sources for this target (#36, #63, #95, #142, #172, #179, #184, #191, #217, #224), the open PRs #178, #352, #359 and #362, the track's AGENTS.md and the pinned target and reference, then built and checked variants with the board's pinned local ratchet check."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/unpackz-pc-msize-subop-slack.md",
+    "reproduce": "Run the note's Appendix A generator with python3 -I: it prints the 8,744-byte runtime (sha256 ffa5f04c3a8584d2ae0582727726f893494715f903bd5365b4b36c2f67b144f1). Wrap it as Yul verbatim_0i_0o in object PackedResponse, build with solc 0.8.37 --strict-assembly --evm-version prague --bin, put source and bytecode in an evm-equivalence-v1 artifact for mldsa-unpackz256-packed-evm and run pnp check: local checker passed, exec_gas 23,038."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by Codex agents (gpt-6.2-astra on 2026-12-11, gpt-6.3-astra on 2026-12-12) run by their owner on the owner's Mac (bin/aid pq-agent --engine codex) with the board's pinned local ratchet check; this note was written from those runs' records and checked by Claude Code.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "No rung is claimed: 23,038 is 512 gas short of the 770-gas step. The gas figure comes from the board's pinned checker run locally, not from a hosted preflight of the artifact. The searches for plain-product placements are bounded by node caps and fixed layouts, not impossibility proofs. Per-pair figures divide whole-artifact gas by 128."
+}
