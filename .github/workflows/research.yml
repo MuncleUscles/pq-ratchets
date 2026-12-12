@@ -49,7 +49,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: 7d22da03d1a449ffd68c9040ed3092f13fc2ae0b
+          ref: 8dfc24f4ef9a23b03672e2d792d8123971540fd0
           path: protocol
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -62,6 +62,8 @@ jobs:
         id: gate
         run: node github/open-select.mjs --gate
         env:
+          OPEN_GATE_MAX_WAITING: ${{ vars.OPEN_GATE_MAX_WAITING || '' }}
+          OPEN_GATE_SCHEDULE_MAX_WAITING: ${{ vars.OPEN_GATE_SCHEDULE_MAX_WAITING || '' }}
           GITHUB_TOKEN: ${{ github.token }}
           STUDIO_API_KEY: ${{ secrets.STUDIO_API_KEY }}
   process:
@@ -95,7 +97,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: 7d22da03d1a449ffd68c9040ed3092f13fc2ae0b
+          ref: 8dfc24f4ef9a23b03672e2d792d8123971540fd0
           path: protocol
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
