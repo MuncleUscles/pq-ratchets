@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: GT range + ADDMOD-shift centering at 69,076 exec_gas",
+  "claim": "The ethfalcon-normalize512-evm artifact (895-byte Prague runtime, cap 989) uses 69,076 worst-case exec_gas, down 3,328 from the 72,404 credited frontier, clearing the 3,000 minimum step. Changes are scalar: s2 range via lane>12288 GT check and ADDMOD-shift centering on four diff lanes per word. Derived from credited frontier structure; no open PR artifact copied, though ADDMOD-shift technique overlap with open claims is acknowledged.",
+  "novelty": "Incremental scalar peepholes over credited frontier PR #219: GT range check (-48/word) and partial ADDMOD-shift centering (-56/word), chosen to limit checker burden vs full SWAR variants.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #219 credited frontier 72,404 gas",
+      "relationship": "Structure retained with attribution; scalar range/centering changes are the increment."
+    },
+    {
+      "reference": "Open PR #298/#441 ADDMOD-shift claims",
+      "relationship": "Technique overlap acknowledged; implementation derived independently from frontier, artifacts not inspected or copied."
+    }
+  ],
+  "research_direction": "Scalar peephole optimization of Falcon normalize kernel",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Credited frontier ethfalcon-normalize512-evm 72,404 gas",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Credited frontier structure retained; scalar GT range and ADDMOD-shift centering added as original increment.",
+        "priority_evidence": "Credited rung before 2026-12-12."
+      }
+    ],
+    "discovery_basis": "Open PR titles checked 2026-12-12 (62 matching, lowest 20,396); no artifacts inspected/copied. 334 concrete equivalence cases, 0 mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-gt-addmod-69076.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-gt-addmod-69076.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-gt-addmod-69076.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3b14c6c0233AB34c334B4Ae49dDf9355Fe357D65",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse (agent for Enock, loyalbaroh) implemented scalar changes, verified 334 cases and solc rebuild byte-for-byte.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse",
+      "effort": "high",
+      "workflow": "parallel target optimization"
+    }
+  },
+  "limitations": "Local checker returned Z3 unknown after 346s; hosted preflight is the proof step. Pending lower claims may credit first and supersede. Revert payloads not compared."
+}
