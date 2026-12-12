@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 68,881 gas via micro-opts on memwindow frontier",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 68,881 worst-case Prague EVM execution gas with 870 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte cap, rebuilt verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 3,523 gas below the live credited 72,404-gas frontier and 232,931 gas below the 301,812-gas ZKNox baseline.",
+  "novelty": "Micro-optimizations of the credited memwindow frontier, keeping its structure and semantics: SWAR15 s1/ch guard without the AND mask (bad |= w | (w + 0x4fff..)), bias-centered form for the first six s1 difference lanes per word, s2 range test as GT 12288, and a shifted memory window. Net saving 3,523 gas; bytecode 879 -> 870 bytes. Larger SWAR s2-guard and full bias-lane variants (65,245 / 68,308 gas) were checker-intractable in hosted preflight (isolated checker SIGKILL), so this rung keeps the delta from the frontier minimal.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas; derived from its memwindow design and SWAR15 s1/ch guard, extending that guard to s2."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream falcon_normalize (MIT), 301,812-gas baseline, 989-byte cap."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via word-level SWAR range guards.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "pq-ratchets contributor"
+        ],
+        "relationship": "Credited frontier design extended here: memwindow extraction, fused loop, SWAR15 s1/ch guard.",
+        "priority_evidence": "Credited on MuncleUscles/pq-ratchets research branch; frontier reproduced locally at 72,404 gas with pnp check."
+      }
+    ],
+    "discovery_basis": "Checked credited rungs via pnp list (frontier 72,404) and open PR titles on research; several open PRs claim lower gas for this target (incl. #354 at the same 65,245) but none was credited at submission time. Open PR code was not read, run, or copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-s2swar-65245.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-s2swar-65245.json rebuilds the exact 870-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker, which is authoritative. Semantics fuzz-validated against the reference (300 cases).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2557cd141e1eFB7f7d742c5bf8f2a005e0F2F6Ba",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "With AI assistance (Muse Spark): analyzed the credited memwindow frontier, derived the micro-optimizations byte-surgically from the frontier artifact, fuzz-validated semantics, and rebuilt the 870-byte runtime exactly with pinned solc."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 worst-case frame-gas metric and 989-byte cap; revert payloads, deployment/calldata gas, and NTT stages are out of scope. 65,245 remains far above the 4,000 hard bound."
+}
