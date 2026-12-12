@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 180,249 gas via SWAR convolution s2 norm splice and packed s1 norm bias patch",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 180,249 worst-case Prague EVM execution gas with 3,959 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, verbatim source rebuilt byte-identically by pinned solc 0.8.37+commit.f401782d). This improves on the live credited 199,529-gas frontier by 19,280 gas (-9.66%, clearing the 186,529 qualifying ceiling under min_step_delta = 13,000 by 6,280 gas) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,125,741 gas (-86.20%). Differential testing against the reference and the frontier artifact matched success flag and exact returndata on all harness cases, including out-of-range and revert paths.",
+  "novelty": "Two splices into the credited 199,529-gas register-transpose frontier, leaving its NTT pipeline untouched. (1) The scalar Stage-1 s2 norm/range block (512 lanes, ~61 gas/lane) is replaced by an 8-lane SWAR convolution norm: even/odd 32-bit lane split, sign-bit range and centering tests, z = centered+6144 packed per lane, sum of squares extracted as the middle coefficient of z * reverse32(z), sum z from z * C; out-of-range lanes set the range flag to false with bounded garbage contribution that cannot wrap-accept. (2) A packed s1 norm bias patch at 8 sites: PUSH2 6144 ADD before ADDMOD so y = (ch - s1 + 6144) mod q, then (6144 - y)^2 via a single SUB/MUL, saving 8 gas per coefficient (4,096 total) at net zero bytes. Suffix jump targets are patched by the splice delta; the twiddle-table CODECOPY is preserved.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas (16-register Pass-1 transpose, MSIZE streaming). This rung splices only its Stage-1 s2 norm block and patches its s1 norm sites, reaching 180,249 gas (-19,280 / -9.66%)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target (1,305,990-gas baseline)."
+    }
+  ],
+  "research_direction": "SWAR convolution norm splices into the register-transpose ETHFALCON-512 core.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier improved here by 19,280 gas (-9.66%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Inspected the credited frontier record and artifact on the research branch, the live frontier via pnp list, and open PRs against research. Designed the SWAR convolution s2 norm and s1 bias patch, verified exact solc 0.8.37 rebuild (3,959 / 4,045 B) and differential equivalence against reference and frontier on harness cases including out-of-range/revert paths. The local checker exceeds this workstation's memory for this target (including on the frontier artifact itself), so the hosted pinned preflight is the authoritative equivalence and gas check."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swar-norm-180249.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swar-norm-180249.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false, --evm-version prague --metadata-hash none --no-cbor-metadata), checks the pinned corpus vectors, and runs the local evm-equivalence-v1 diagnostic where resources allow; pnp preflight PR_NUMBER --wait runs the pinned isolated checker and is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x926a97f051b6C284f4c0bEE5B701ce3A4818BCcd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 180,249-gas ETHFALCON-512 core rung: 8-lane SWAR convolution Stage-1 s2 norm splice plus packed s1 norm bias patch into the credited 199,529-gas frontier; verified byte-identical solc 0.8.37 rebuild (3,959 / 4,045 B) and differential equivalence against reference and frontier artifacts."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound."
+}
