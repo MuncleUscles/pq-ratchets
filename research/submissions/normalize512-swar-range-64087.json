@@ -2,9 +2,9 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "ethfalcon-normalize512-evm: 64,951 gas via SWAR s2 range accumulation + scalar memory-window centering",
-  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) in an 800-byte MIT-licensed Yul runtime (<= 989-byte cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d) at 64,951 worst-case Prague exec gas by local simulation, 7,453 gas below the live credited 72,404-gas incumbent (PR #219), more than the 3,000-gas min_step_delta. The pinned checker metric is authoritative.",
-  "novelty": "The incumbent checks the 16 s2 lanes of every word scalarly (LT/ISZERO/OR per lane, ~240 gas per word) after extracting them to the stack. This rung SWAR-accumulates the s2 range guard per word exactly like the s1/hashed guard (bad |= w | ((w & 0x7fff..) + 0x4fff..); a lane is >= q iff its bit 15 is set), then extracts, centers (c = x - (x > 6144) * q) and squares s2 coefficients one at a time from the memory window, mirroring the ADDMOD-centered (hashed - s1) path. One fused 32-iteration loop, concrete memory offsets, no data-dependent branches.",
+  "title": "ethfalcon-normalize512-evm: 64,087 gas via SWAR s2 range accumulation + scalar memory-window centering",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) in a 791-byte MIT-licensed Yul runtime (<= 989-byte cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d) at 64,087 worst-case Prague exec gas by local simulation, 8,317 gas below the live credited 72,404-gas incumbent (PR #219), more than the 3,000-gas min_step_delta. The pinned checker metric is authoritative.",
+  "novelty": "The incumbent checks the 16 s2 lanes of every word scalarly (LT/ISZERO/OR per lane, ~240 gas per word) after extracting them to the stack. This rung SWAR-accumulates the s2 range guard per word exactly like the s1/hashed guard (bad |= w | ((w & 0x7fff..) + 0x4fff..); a lane is >= q iff its bit 15 is set), then extracts, centers (c = x - (x > 6144) * q) and squares s2 coefficients one at a time from the zero-padded memory window (s1/s2 at mem[32..64], hashed at mem[96..128], mem[0..32] and mem[64..96] stay zero), mirroring the ADDMOD-centered (hashed - s1) path. One fused 32-iteration loop, concrete memory offsets, no data-dependent branches.",
   "prior_art": [
     {
       "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
@@ -42,8 +42,8 @@
   },
   "evidence": {
     "kind": "ratchet",
-    "artifact_path": "research/artifacts/normalize512-swar-range-64951.json",
-    "reproduce": "pnp check research/submissions/normalize512-swar-range-64951.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. The generator embedded in artifact.source comments regenerates the runtime; local simulation gave 64,951 worst-case exec gas and equivalence vs a Python model of Reference.sol on 3,000 randomized inputs (in-range, out-of-range, boundary lanes).",
+    "artifact_path": "research/artifacts/normalize512-swar-range-64087.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar-range-64087.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. The generator embedded in artifact.source comments regenerates the runtime; local simulation gave 64,087 worst-case exec gas and equivalence vs a Python model of Reference.sol on 3,000 randomized inputs (in-range, out-of-range, boundary lanes).",
     "ratchet": "ethfalcon-normalize512-evm"
   },
   "dependencies": [],
