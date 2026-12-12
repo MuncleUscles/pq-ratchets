@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 normalization in 73,168 gas via ADDMOD-biased centering",
+  "claim": "The ethfalcon-normalize512-evm runtime executes in 73,168 worst-case execution gas on every successful Prague call within 896 runtime bytes (cap 989), measured by concrete EVM simulation and differential testing against the credited frontier bytecode (valid, boundary-lane, and random-lane calldata, including revert cases: identical success flags and returndata). This reduces execution gas by 4,096 against the credited 77,264-gas frontier (beyond the 3,000-gas min_step_delta) and by 228,644 gas against the 301,812-gas upstream reference (ZKNoxHQ/ETHFALCON@5d60fa17f98fc1ca5f1791d9145c5d81a18b6152). The single-file MIT-licensed Yul source rebuilds byte-for-byte with pinned solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled). Local pnp check exceeded this environment's 6 GB memory limit (OOM-killed, no verdict); equivalence is submitted for the pinned hosted preflight to judge.",
+  "novelty": "In Pass B (the s1/hashed loop), replace per-lane centering diff=(hashed-s1) mod q, m=diff-12289*(diff>6144) with a biased single-ADDMOD form: r=(hashed+6144+(q-s1)) mod q using the same ADDMOD already present, then m'=6144-r. m' is the negated centered representative of hashed-s1 (diff 0->0, 6144->-6144, 6145->6144, 12288->1), so m'^2 equals the credited centered square exactly. This removes GT+MUL per lane and adds one ADD+SUB, saving 8 gas per lane over 512 lanes = 4,096 gas, and shrinks runtime by 32 bytes. Everything else is byte-identical in structure to the credited frontier: fused SWAR compact-range validation, Pass B before Pass A, scalar s2 range test and negative-bias centering in Pass A.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize-fused16.json",
+      "relationship": "Credited 77,264-gas frontier. Retained its fused SWAR validation, loop order, stack schedule, and Pass A scalar range/centering; only Pass B lane centering changed."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound."
+    }
+  ],
+  "research_direction": "Fold the centering bias into the existing ADDMOD so the centered square needs no comparison or multiplication per lane.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize-fused16.json",
+        "title": "Falcon-512 normalization in 77,264 gas via fused Pass B + SWAR and 16-lane unrolling",
+        "authors": [
+          "frontier author"
+        ],
+        "relationship": "Credited 77,264-gas frontier whose schedule is retained.",
+        "priority_evidence": "Credited 77,264-gas frontier record on the research branch (ethfalcon-normalize-fused16)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON Falcon-512 normalization",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound.",
+        "priority_evidence": "Pinned upstream reference at commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 in the track baseline."
+      }
+    ],
+    "discovery_basis": "Profiled the credited frontier lane body: GT+MUL centering costs 20 gas/lane; biasing the existing ADDMOD by q/2 and subtracting from q/2 yields the negated centered representative for 12 gas/lane with identical squares, verified differentially against frontier bytecode."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize-addmod-centering.json",
+    "reproduce": "pnp check research/submissions/normalize-addmod-centering.json rebuilds the MIT-licensed Yul runtime with pinned solc 0.8.37+commit.f401782d, proves equivalence with evm-equivalence-v1, and measures 73,168 worst-case execution gas. Concrete differential simulation vs credited frontier bytecode: identical outputs on valid/boundary/random calldata.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x20E9651b1e0385c43294C2226973B75E0Ba66F09",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the ADDMOD-biased centering identity, patched the frontier lane schedule, and verified byte-for-byte solc rebuild plus differential equivalence against frontier bytecode."
+  },
+  "limitations": "Measures standalone normalize execution frame gas at zero callvalue; full ETHFALCON signature verification involves separate NTT, hashing, and decoding steps. Local checker OOM in 6 GB environment; hosted preflight is the equivalence proof."
+}
