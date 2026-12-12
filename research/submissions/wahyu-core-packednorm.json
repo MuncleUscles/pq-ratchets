@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 183,552 gas via even/odd 8-lane packed dot-product s2 norm",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 183,552 worst-case Prague EVM execution gas with 4,021 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, rebuilt verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live credited 199,529-gas frontier (ethfalcon-core-regtranspose-199529) by 15,977 gas (-8.01%), clearing the 186,529 qualifying ceiling under min_step_delta = 13,000 by 2,977 gas, and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,122,438 gas.",
+  "novelty": "Builds honestly on the credited 199,529-gas regtranspose rung, inheriting its Pass-1/2/3 subtree-fused dual-SWAR NTT pipeline unchanged, and replaces only its scalar Stage-1 s2 norm (32 iterations x 16 lanes of extract/LT/GT/center/square) with a packed even/odd dot-product norm. Each packed s2 word is range-checked once with the same SWAR lane test used for ntth (bit 15 of W | ((W & 0x7fff-lanes) + 0x4fff-lanes)); a bad lane returns false immediately, matching the reference s2 range rule after the ch-revert and ntth-false checks have already run. Even lanes already sit at 32-bit spacing in the compact word and odd lanes do after one SHR 16, so no bit-spread is needed: X = W & 0x0000ffff-lanes (or (W >> 16) & mask) gives eight 32-bit channels. SWAR centering computes c = ((X + 10239-lanes) >> 14) & 1-lanes (c_i = 1 iff x_i > 6144) and Y = X + 6144-lanes - 12289*c, so channel i holds y_i = m_i + 6144 in [0, 12288] for centered m_i. Reversing the eight 32-bit channels (swap 128/64/32-bit groups) and multiplying gives (Y * Yrev) >> 224 = sum y_i^2 exactly, because every convolution coefficient is below 2^32 (y_i <= 12288); likewise (Y * 1-lanes) >> 224 = sum y_i. Each half-word therefore contributes sum m_i^2 = dot - 12288*sum_y + 8*6144^2, with the constant folded into the accumulator initial value. All other stages, memory layout, and jump targets are byte-identical to the credited frontier; the replacement Stage-1 region is 330 of the original 366 bytes, padded with unreachable JUMPDESTs after a jump so every later address is unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas (16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, 3-swap Pass-3 egress). This rung inherits that pipeline byte-for-byte outside Stage 1 and improves it by 15,977 gas (-8.01%) by replacing the scalar Stage-1 s2 norm with an even/odd 8-lane packed dot-product norm."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target."
+    }
+  ],
+  "research_direction": "Packed SWAR dot-product norm for ETHFALCON-512 core verification.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+        "authors": [
+          "credited frontier author"
+        ],
+        "relationship": "Live credited 199,529-gas frontier improved here by 15,977 gas (-8.01%); its Pass-1/2/3 pipeline is inherited unchanged.",
+        "priority_evidence": "Credited submission and artifact present on the research branch (research/artifacts/ethfalcon-core-regtranspose-199529.json)."
+      }
+    ],
+    "discovery_basis": "Inspected the credited frontier artifact and submission in the research-branch checkout and the target guide; open-PR artifacts were not copied or used. The packed even/odd dot-product Stage-1 norm was designed from the credited frontier, assembled independently, differentially tested against the frontier bytecode on random valid/full-range inputs, norm-boundary cases (including exact 34,034,726), and calldata edge cases, and rebuilt byte-for-byte with pinned solc 0.8.37."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wahyu-core-packednorm.json",
+    "reproduce": "pnp check research/submissions/wahyu-core-packednorm.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks the pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3399BE6B5B48ef5038358dB55A405ccBC5Ccc9AA",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the even/odd 8-lane packed dot-product Stage-1 s2 norm (SWAR range check with early false return, SWAR centering, channel reversal, exact convolution-coefficient extraction) on top of the credited 199,529-gas regtranspose pipeline, which is inherited unchanged outside Stage 1; differentially tested against the frontier bytecode and verified exact solc 0.8.37 rebuild at 4,021 / 4,045 bytes and 183,552 gas."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope (an out-of-range s2 lane now returns false earlier than the frontier, with the same return data). Above the 25,000-gas hard bound."
+}
