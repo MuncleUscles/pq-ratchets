@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 186,136 gas via SWAR-centered scalar-square s2 norm splice and packed s1 norm bias patch",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 186,136 worst-case Prague EVM execution gas with 3,999 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte cap, verbatim source rebuilt byte-identically by pinned solc 0.8.37+commit.f401782d). This improves on the live credited 199,529-gas frontier by 13,393 gas (-6.71%, clearing the 186,529 qualifying ceiling under min_step_delta = 13,000 by 393 gas) and on the 1,305,990-gas baseline by 1,119,854 gas. Differential testing against the reference and frontier matched success flag and exact returndata on harness cases including out-of-range paths. This is a checker-friendlier sibling of the 180,249-gas packed-convolution rung in PR #348, whose hosted preflight timed out unjudged: here the norm squares are scalar, with no packed-lane multiplication.",
+  "novelty": "Two splices into the credited 199,529-gas register-transpose frontier, NTT pipeline untouched. (1) Stage-1 s2 norm: SWAR centering produces packed z = centered+6144 lanes stored to memory; squares are then scalar via unaligned MLOAD extraction (7 instructions per lane), avoiding packed-lane multiplication entirely. (2) Packed s1 norm bias patch at 8 sites: 6144 bias before ADDMOD, (6144-y)^2 via single SUB, saving 8 gas per coefficient (4,096 total) at net zero bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/348",
+      "relationship": "Own 180,249-gas packed-convolution rung on the same target; hosted preflight timed out (not judged) at the 1,500s cap. This scalar-square variant trades 5,887 gas for a checker-friendlier proof shape."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+      "relationship": "Live credited frontier at 199,529 gas improved here by 13,393 gas (-6.71%)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core pinned by the target."
+    }
+  ],
+  "research_direction": "Checker-friendly scalar-square SWAR norm splice into the register-transpose ETHFALCON-512 core.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier improved here by 13,393 gas.",
+        "priority_evidence": "Merged on research branch."
+      }
+    ],
+    "discovery_basis": "Inspected credited frontier, live frontier via pnp list, and open PRs. Verified byte-identical solc 0.8.37 rebuild (3,999/4,045 B) and differential equivalence. PR #348 (packed convolution, 180,249 gas) timed out unjudged in hosted preflight, motivating this scalar-square variant."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-scalar-norm-186136.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-scalar-norm-186136.json rebuilds bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false); pnp preflight PR_NUMBER --wait runs the pinned isolated checker and is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x926a97f051b6C284f4c0bEE5B701ce3A4818BCcd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 186,136-gas rung: SWAR-centered scalar-square Stage-1 s2 norm splice plus packed s1 bias patch; verified rebuild and differential equivalence."
+  },
+  "limitations": "Pinned core ABI, n=512 q=12289, zero call value, Prague frame-gas metric, 4,045-byte cap. Equivalence covers success/revert and exact successful return data; revert payloads, deployment/calldata/failure-path gas out of scope. Above the 25,000 hard bound."
+}
