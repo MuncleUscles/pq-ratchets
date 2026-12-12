@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Zero-reduction lazy radix-8 ML-DSA n = 64 NTT and norm kernel at 21,207 worst-case EVM gas",
+  "claim": "The mldsa-ntt64-norm-evm kernel uses at most 21207 execution gas on successful Prague EVM calls, down from 231,892 in the reference (-210685, 90.85%) and from the 26,181 live best (PR #11, -4974, 19.00%). Two JUMPIs yield three execution paths (front calldata/selector revert, non-canonical revert, and single straight-line success path). Pending hosted evm-equivalence-v1 Z3 + revm verification.",
+  "novelty": "Compiles to 13,486 bytes of straight-line Prague bytecode combining zero-reduction lazy modular arithmetic across all 6 NTT layers with a two-pass radix-8 (3-layer fused) 1-SWAP in-place stack-resident schedule. Each butterfly avoids all ADDMOD/MULMOD reductions by subtracting from a precomputed interval-certified multiple C = 8380417 * ceil(t_hi / 8380417), keeping every intermediate nonnegative and <= ~2^161 << 2^256 (verified overflow-free). A single forward negacyclic NTT is computed over z (q = 8380417, PSI = 3602218); the norm predicate is the exact Reference.sol branch-free DIV-based outOfNorm flag OR-ed into the return value (residues + badNorm == 0); each pointwise residue is reduced by a single ADDMOD(..., 8380417) after the 2x-MULMOD rhs. Canonicity of all 256 inputs is verified once upfront (OR of (Q-1 < v) flags, JUMPI to fail). ",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+      "relationship": "Defines the pinned q = 8380417, n = 64 ML-DSA ABI, canonical range checks, norm predicate, and 231,892-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/11",
+      "relationship": "Live best (26,181 gas): straight-line term-matched ML-DSA kernel. This submission replaces its per-butterfly reductions with zero-reduction lazy arithmetic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/13",
+      "relationship": "Proved zero-reduction lazy radix-8 NTTs are checker-decidable for NTT targets (ethfalcon, 36,213 gas). This submission applies that technique to ML-DSA."
+    }
+  ],
+  "research_direction": "Zero-reduction lazy modular arithmetic with radix-8 stack-fused NTTs for EVM lattice signature verification",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Checked pq-ratchets research frontier; PR #11 holds 26,181 gas and this candidate improves on it.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+        "title": "ML-DSA q = 8380417 n = 64 verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 231,892-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/11",
+        "title": "Straight-line term-matched ML-DSA kernel at 26,181 worst-case EVM gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "Prior credited live best that this rung improves on.",
+        "priority_evidence": "Merged into pq-ratchets research before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/13",
+        "title": "Zero-reduction lazy radix-8 ETHFALCON NTT at 36,213 worst-case EVM gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Proved the lazy radix-8 technique is checker-decidable for NTT targets.",
+        "priority_evidence": "Merged into pq-ratchets research before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-lazy-radix8.json",
+    "reproduce": "python3 embedded artifact source regenerates the exact bytecode and runs differential verification against Reference.sol; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 5.5.0.0 + revm 1.7.1).",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9480bb0Dc7aAe5b13B239132105083481eE94f8C",
+    "contributions": "Applied the zero-reduction lazy radix-8 NTT technique (PR #13) to ML-DSA, replacing per-butterfly reductions with a single ADDMOD per pointwise residue."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for the n = 64 benchmark (not full ML-DSA-44), excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic/error strings; evm-equivalence-v1 verifies success equality and identical return bytes on success."
+}
