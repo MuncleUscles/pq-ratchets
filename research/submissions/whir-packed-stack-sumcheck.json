@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Pack stack-resident sumcheck accumulators in the WHIR coset-8 fold",
+  "claim": "The 1,755-byte WHIR Johnson coset-8 runtime measured 5,323 Prague execution gas on all seven successful cases of the pinned revm corpus, saving 635 against the 5,958-gas credited #169 rung and clearing the 630-gas step. It returned identical successful data and matched the success or revert flags on all 18 valid and behavior cases. The submission requests the pinned equivalence checker to establish the full zero-value calldata equivalence and exact worst-case successful gas.",
+  "novelty": "Canonical limb pairs fit into a 32-bit sum or a 32-bit subtraction biased by one modulus. Compute p+odd-even across all five lanes with no borrow. Separate the even and odd 32-bit positions of the sum into two 64-bit-stride words and keep both on stack for all four pairs. Each accumulated coordinate is below 2^34, so the words need no carry repair. Reduce the five completed sums once and compare one packed canonical word against the claim. The nine-coefficient stack schedule and shifted-basis folds come from #169. The pair loop combines the two coefficient range flags and emits the same downstream limb order. The alternating-limb representation itself follows #167. The changes here are to retain both totals on the live stack, form all biased differences in one packed subtraction, and eliminate the five scalar comparisons.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/169",
+      "relationship": "Direct credited base. Retains the nine-coefficient schedule, arithmetic and output lane order."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/167",
+      "relationship": "M1kuW1ll introduced the alternating 64-bit lane sum representation at 5,999 gas. This rung extends the #169 fold with both accumulation words resident on the live stack, packed subtraction for the pair differences, and one comparison against a reconstructed packed claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Pins the original callable interface, KoalaBear field, transcript, and reference program."
+    }
+  ],
+  "research_direction": "Pack the first-round first-pass pair differences and sumcheck, keeping both accumulation words live on the EVM stack.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/169",
+        "title": "Stack-resident nine-coefficient WHIR coset-8 fold at 5,958 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Supplies the assembler, control flow and shifted basis. The inherited notice credits earlier work in #17, #23, #28 and #37.",
+        "priority_evidence": "The ResearchV6 frontier reports 5,958 gas and record pr-169-85acce5769dc-06ec2871a653."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/167",
+        "title": "WHIR Johnson fold with alternating limb sums at 5,999 gas",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Earlier public use of alternating 64-bit accumulator lanes. The #167 preflight stopped before a claim; the present novelty resides in register scheduling, subtraction, and comparison.",
+        "priority_evidence": "PR #167 was public before this candidate and documents the same alternating accumulation layout."
+      }
+    ],
+    "discovery_basis": "Read the current enrolled target, credited #169 runtime and discussion, and the nearby WHIR submissions before comparing outputs and gas against #169 under Anvil 1.7.1."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-packed-stack-sumcheck.json",
+    "reproduce": "Run pnp check research/submissions/whir-packed-stack-sumcheck.json with the pinned evm-equivalence-v1 verifier and Foundry Anvil 1.7.1. The embedded Python assembler regenerates the exact bytecode; the artifact includes the Yul rebuild.",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2E45d546F96a43bCb7Fe1aDb66846cFf5bE197Cc",
+    "contributions": "Filed by zuotu295. Codex developed the stack-resident accumulator and packed subtraction schedule and ran the pinned revm corpus comparison.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The comparison concerns successful Prague callee-frame execution gas at zero call value. The verifier compares call success and complete successful returndata. Revert payloads, failure-path gas, deployment, other WHIR operations and transaction overhead are outside the metric. Concrete corpus comparison is diagnostic pending the exact equivalence check."
+}
