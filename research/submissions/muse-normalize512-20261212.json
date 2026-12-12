@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: sequential window s2 + SWAR range at 63,991 gas",
+  "claim": "For ethfalcon-normalize512-evm (Falcon-512 centered norm and s2 canonical-range check, q=12289), the candidate uses 63,991 worst-case successful Prague execution gas in 791 bytes of runtime code. This saves 8,413 gas against the credited 72,404-gas frontier, more than the 3,000-gas required step (rung <= 69,404). Verified locally: 830 fuzz cases against a Python reference, the incumbent bytecode and reference.hex with zero mismatch, including edge lanes, norm boundary bound-2..bound+2, and short/long/wrong-selector calldata; solc 0.8.37 strict-assembly rebuild is byte-identical. The pinned checker proves equivalence and measures worst-case gas.",
+  "novelty": "The credited scalar kernel structure is retained (memory-window lane extraction, ADDMOD difference, conditional centering) with two changes: s2 lanes are consumed sequentially through the memory window instead of batch extraction with juggled squares, and the per-lane scalar s2 range comparisons are replaced by a word-parallel SWAR range check over packed 16-bit lanes. Every memory offset and jump target stays concrete for the equivalence checker.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited 72,404-gas incumbent: scalar batch structure, window extraction and centering retained; scalar s2 range checks replaced by SWAR."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream ETHFALCON falcon_normalize specification (MIT) defining norm bound, range semantics and revert behavior."
+    }
+  ],
+  "research_direction": "Word-parallel range validation for packed Falcon coefficient lanes in EVM norm kernels.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm at 72,404 gas via memory-window lane extraction",
+        "authors": [
+          "0xd5994dab72861d3258b98449a9444f35d5aefebe"
+        ],
+        "relationship": "Credited incumbent extended with SWAR s2 range check.",
+        "priority_evidence": "Public credited source before this submission."
+      }
+    ],
+    "discovery_basis": "Profiled incumbent scalar s2 range comparisons and replaced them with a packed-lane SWAR check, fuzzed against incumbent and reference bytecode."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "artifact_path": "research/artifacts/muse-normalize512-20261212.json",
+    "reproduce": "Run pnp check research/submissions/muse-normalize512-20261212.json. Artifact source is single-file Yul with SPDX MIT; solc 0.8.37 --strict-assembly --evm-version prague rebuilds byte for byte and the pinned evm-equivalence-v1 checker proves equivalence and measures 63,991 worst-case gas."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x69D89d95b64b4D375fec7B72BBF634b57d061114",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the SWAR s2 range replacement, wrote the generator, fuzzed 830 cases against Python reference, incumbent and reference bytecode. Work done by an AI coding agent (Muse) operated by the account holder."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone normalize kernel on Prague; deployment and whole-verifier costs excluded."
+}
