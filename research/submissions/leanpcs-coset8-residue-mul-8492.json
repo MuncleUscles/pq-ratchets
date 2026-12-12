@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-gf128-mulfield-coset8-evm: residue-class carryless multiplication, 8,492 exec_gas",
+  "claim": "On the pinned leanpcs-gf128-mulfield-coset8-evm target the 1,604-byte Prague runtime uses 8,492 worst-case execution gas on a successful call, down from the 11,740 frontier and the 161,193 reference baseline. The pinned evm-equivalence-v1 checker proves the same success flag and, on success, the same returndata as the reference for every calldata string at zero call value. The seven GF(2^128) tower products of the k=3 coset fold are computed by residue-class carryless multiplication with integer MUL, and share four packed reductions by fold linearity.",
+  "novelty": "The frontier rung (leanpcs-coset8-scatter-horner-11740, PR #244) multiplies with a byte-comb radix-four Horner core. This rung replaces that core: splitting operands by bit position modulo 5 gives 5-bit coefficient fields that never carry (coefficient <= 13, cross-term sum <= 26 < 32), so one packed word a0|a1<<128 times b0|b1<<128 yields both a0*b0 and a0*b1^a1*b0 from 25 integer multiplications, parity-extracted by residue masks; a1*b1 uses modulo-4 classes (16 multiplications, top nibble separate). Challenge residue classes are prepared once per fold round and reused across its products. This cuts 3,248 gas (27.7%) from the frontier, more than twice the 1,600 minimum step.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+      "relationship": "Direct live frontier (11,740 gas, 1,757 bytes) using byte-comb radix-four Horner tiles with shared reductions. This rung replaces the multiplication core with residue-class carryless multiplication (mod-5/mod-4 splitting, integer MUL), cutting 3,248 gas and 153 bytes."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Pinned upstream MIT specification (161,193 gas baseline) defining GF(2^128) MULFIELD and foldCoset8."
+    }
+  ],
+  "research_direction": "Residue-class (mod-5/mod-4) carryless multiplication via integer MUL for GF(2^128) tower products",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (173 records, frontier 11,740 from PR #244) and open PRs against research via gh on 2026-12-12; no open PR targeted this ratchet. Technique derived from first principles (residue-class splitting) after profiling the frontier artifact; no third-party code copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-coset8-residue-mul-8492.json",
+    "reproduce": "pnp check research/submissions/leanpcs-coset8-residue-mul-8492.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-coset8-residue-mul-8492.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA26a4AbE8b9494267DE77432d19eD8910D465160",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-designed and agent-implemented: residue-class carryless multiplication core, Yul generator, equivalence testing against the reference runtime (468 cases: random, boundary, dirty-top-bit, short/wrong-selector/trailing calldata), and gas measurement on anvil v1.7.1 (constant 8,492)."
+  },
+  "limitations": "Equivalence covers the success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. Worst-case gas is constant across inputs (branchless success path). The rung remains 5,492 gas above the 3,000 hard bound."
+}
