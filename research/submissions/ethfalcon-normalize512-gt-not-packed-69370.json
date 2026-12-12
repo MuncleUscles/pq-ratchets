@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 69,370 gas via GT flag, NOT-lane diff, packed hashed offset",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 69,370 worst-case Prague EVM execution gas with 883 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 3,034 gas below the 72,404-gas memwindow incumbent, clearing the 3,000-gas min_step_delta (required <= 69,404).",
+  "novelty": "Three cuts on the 72,404-gas zero-padded memory-window decoder, all other scheduling unchanged. (1) s2 out-of-range flag as x > 12288 (GT) instead of ISZERO(x < 12289), saving 3 gas x 512. (2) Diff lanes form ADDMOD(h_i + 11293, ~s1_i, q) instead of ADDMOD(h_i, q - s1_i, q): NOT replaces DUP/SUB, saving 3 gas x 512; since ~s1_i = 2^256-1-s1_i and 2^256 mod 12289 = 997, the operand sum is h_i-s1_i+12289, congruent to the exact diff mod q. The +11293 is folded into the hashed memory window, stored once per word as w_h + rep(11293) (lane sums < 24582 on non-reverting calls, no inter-lane carry). (3) Loop tail tests the old calldata pointer (996 > ptr) after SWAP-store, dropping DUP/POP, saving 5 gas x 32. Net saving 3,034 gas, runtime 883 bytes.",
+  "prior_art": [
+    {
+      "reference": "research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "72,404-gas incumbent memwindow rung; this rung keeps its layout/arithmetic and cuts 3,034 gas via GT flag, NOT-lane diff with packed hashed offset, and old-pointer loop tail."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON reference, 989-byte cap, MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via per-lane comparison/NOT identities and packed window offsets.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "title": "ratchet(ethfalcon-normalize512-evm): fused Pass B + SWAR 16-lane normalize at 77,264 gas",
+        "authors": [
+          "phee24"
+        ],
+        "relationship": "Live 77,264-gas incumbent beaten by 4,860 gas (-6.29%) via zero-padded 128-byte memory-window lane extraction and zero-SWAP SWAR15.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Built directly on the local 72,404-gas memwindow frontier artifact; open-PR status beyond that frontier not re-verified in this local pass."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-gt-not-packed-69370.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-gt-not-packed-69370.json with the pinned evm-equivalence-v1 checker to compile the MIT Yul source with solc 0.8.37 to the exact 883-byte runtime, prove equivalence, and verify 69,370 worst-case successful Prague gas. Locally measured by anvil structLog gas sum (frontier reproduced at 72,404) and matched to frontier on valid, out-of-range, boundary, small-norm, short/extra-calldata and wrong-selector inputs.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1861F499691e52F6Be2eDBa0D29cC2Aa187dDE50",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed GT s2 flag, NOT-lane diff identity with packed rep(11293) hashed-window offset (2^256 mod q = 997 compensation), and old-pointer loop tail on the 72,404-gas memwindow rung; hand-assembled 883-byte MIT Yul runtime; verified 69,370 gas vs frontier on anvil, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
