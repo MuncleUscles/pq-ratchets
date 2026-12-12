@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,245 gas via SWAR s2 canonical-range check on the memory-window frontier",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,245 worst-case Prague EVM execution gas with 807 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 7,159 gas (-9.89%, 2.39x the 3,000-gas min_step_delta) below the credited 72,404-gas memory-window frontier and 236,567 gas (-78.38%) below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Keeps the credited frontier's fused 32-word loop, zero-padded memory-window lane extraction (MLOAD(off) >> 240, shift-free top lane), SWAR15 s1/hashed range guard and one-MUL centering d + (d > 6144) * (-q) byte-identical, and replaces only the s2 canonical-range test: instead of 16 scalar LT/ISZERO/OR tests per word (256 gas/word including stack shuffling), each s2 word is checked once with the same SWAR15 pattern already used for s1/hashed, check(w) = ((w & 0x7fff..) + 0x4fff..) | w (32 gas/word), OR-ed into the outOfRange accumulator and masked once with ~0x7fff.. at the end (9 gas). Bit 15 of a lane of check(w) is set iff that lane >= q = 12289: masked lanes are <= 0x7fff so the 0x4fff.. addition (<= 0xbffe per lane) never carries across lanes, lanes in [q, 0x8000) set bit 15 via the sum, and lanes >= 0x8000 set it via w itself. Net saving 224 gas/word x 32 - 9 = 7,159 gas and 72 bytes of code. All memory offsets stay concrete and control flow stays branchless except the fixed 32-iteration loop, keeping the artifact symbolic-checker friendly.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Direct predecessor: fused loop, zero-padded memory-window extraction, SWAR15 s1/hashed guard, one-MUL centering. This rung changes only the s2 range test from scalar per-lane to SWAR15 per-word, cutting 7,159 gas and 72 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR range checking and memory-window lane extraction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "credited frontier author"
+        ],
+        "relationship": "Credited 72,404-gas frontier this rung builds on; its SWAR15 pattern for s1/hashed is reused for s2.",
+        "priority_evidence": "Merged/credited on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Started from the credited 72,404-gas memory-window frontier artifact in the research tree, disassembled it, and identified the scalar s2 range test (16 LT/ISZERO/OR per word) as the remaining per-lane overhead removable with the SWAR15 pattern the frontier already proves for s1/hashed. Lower open-PR claims were not relied on (hosted preflight failure/pending); this rung is a minimal, checker-friendly delta on the credited frontier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-s2-65245.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-s2-65245.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) to the exact 807-byte runtime (<= 989 B), symbolically prove equivalence to Reference.sol, and verify concrete Prague execution at 65,245 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x56B3c2F36B724f989c1b9e7E611d79f0cbC2Cc51",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Disassembled the credited 72,404-gas memory-window frontier, designed the SWAR15 s2 canonical-range check (per-word ((w & 0x7fff..) + 0x4fff..) | w OR-ed into outOfRange, masked once at the end) replacing 16 scalar range tests per word, spliced it into the frontier bytecode with corrected jump targets, and validated gas (interpreter calibrated to frontier 72,404; anvil Prague trace) and equivalence (412 concrete cases vs frontier and a Python reference, including lane edges q-1/q/6144/6145/65535 and norm near the bound)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned evm-equivalence-v1 checker: success flag and exact return data; revert payloads are not compared (empty revert, as frontier). Worst-case gas is the branchless full-loop path; short-calldata/wrong-selector revert is cheaper. 65,245 gas remains above the 4,000-gas hard bound; further rungs would need packed-lane arithmetic beyond scalar centering/squaring."
+}
