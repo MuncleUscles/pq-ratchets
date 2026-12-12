@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,415 gas via lazy lane-1 outer sum and hoisted mask copy",
+  "claim": "24,474-byte Yul runtime measures 32,415 Prague gas for mldsa-nttinv256-packed-evm (-536 vs 32,951 frontier PR #325; step 530, ceiling 32,421). Byte-identical solc 0.8.37 rebuild; differential 133 cases 0 mismatch; revm delta -536 exact. Local pinned checker OOM-killed (lazy lane-1 term does not collapse in Z3); hosted preflight is authoritative and may SIGKILL like other open lazy-lane PRs — submitted as a queue position with that stated plainly.",
+  "novelty": "Drops the remaining lane-1 outer ADDMOD per packed word (64 sites, -512 gas), keeping the sum lazy in [0,2q), and compensates borrow range by raising first-pass packed butterfly bias constants by +q in every lane (uniform-bias variant). Also hoists the per-row Montgomery mask copy into the last ingress group of each row and reorders initial constant pushes (-24 gas). Lazy lane-1 sums themselves appear in open PRs #382/#403/#428 (all preflight FAILURE); no novelty claimed for that technique — this record's specific combination is the uniform +q bias correction on the #325 frontier plus mask-copy hoisting, landing 6 gas under the ceiling.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier (dual lazy inner sums, all-ingress MSIZE) this rung extends."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/403",
+      "relationship": "Open 32,406-gas lane-1 lazy sums with doubled butterfly biases; hosted preflight FAILURE."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/382",
+      "relationship": "Open 32,379-gas lane-1 lazy sums with bias-offset de-biasing; hosted preflight FAILURE."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/428",
+      "relationship": "Open 32,417-gas lazy lane-1 ingress sum + shifted-modulus packing; hosted preflight FAILURE."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas ADDMOD-to-ADD lazy sums + twiddle-folded Montgomery; hosted preflight FAILURE (SIGKILL)."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas",
+        "authors": [
+          "Pras454"
+        ],
+        "relationship": "Prior credited frontier record and comparison baseline.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Exact disassembly pool recount showed ADDMOD-to-ADD+MOD saves zero locally; dropping the lane-1 reduction with a +q lane-1 bias correction in packed butterfly constants preserves downstream Montgomery ranges."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazylane1-32415.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazylane1-32415.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttinv256-lazylane1-32415.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0Ad0E980DfEDaD2907930B23774d91df92Ef68A5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Lazy lane-1 outer sum with lane-1 bias correction; mask-copy hoisting and push reordering. AI-assisted (Muse Spark)."
+  },
+  "limitations": "Local pinned checker (pnp check, z3) OOM-killed at ~175-280s for all three bias variants; frontier and scheduling-only variant pass locally. Hosted preflight equivalence therefore unproven; expect possible SIGKILL. Revert payloads are not compared by evm-equivalence-v1."
+}
