@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: e-packed ingress + bias-propagated Montgomery + div-256 final sums, 30,034 gas",
+  "claim": "For mldsa-nttinv256-packed-evm, this pure-Yul runtime achieves 30,034 worst-case Prague execution gas across all feasible successful zero-value calls, beating the credited 32,951-gas frontier (PR #325) by 2,917 gas and the best open rung, PR #383 at 30,755 gas, by 721 gas (191 below the 30,225 qualifying ceiling after #383). Runtime size 19,713 bytes, source 63,967 bytes, rebuild byte-identical under solc 0.8.37 --strict-assembly --evm-version prague optimize=false.",
+  "novelty": "Own generated schedule (butterfly graph/twiddles derived from the ZKNOX reference): e-packed ingress with 128-bit-spaced diffs so one MUL+SHR128 forms each product pair (2 ADDMOD + 2 MULMOD per word); stack OR-accumulator lane validation with a single mask check; bias-propagated packed Montgomery with twiddle-folded constants (alpha~0.75), own interval-search bias assignment and lazy sums, no per-butterfly bias adds; final sums via div-256 with packed Kq bias-subtraction on large-S sites; statement-order hill climbing per radix-8 pass for solc optimize=false.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/383",
+      "relationship": "Best open rung and gas benchmark; this artifact is an independently generated schedule, not a copy."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/376",
+      "relationship": "Published technique directions (twiddle folding, div-256 final scaling) independently implemented and re-scheduled here."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Behavioral specification, butterfly graph and pinned reference (MIT)."
+    }
+  ],
+  "research_direction": "Packed-lane NTT scheduling: e-packed ingress, bias-propagated Montgomery with interval-searched biases, div-256 final scaling.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/383",
+        "title": "mldsa-nttinv256-packed-evm hand-scheduled Yul, 30,755 gas",
+        "authors": [
+          "PR #383 contributor"
+        ],
+        "relationship": "Best open rung and gas benchmark; this artifact is an independently generated schedule, not a copy.",
+        "priority_evidence": "Open PR #383 on research, checked 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/376",
+        "title": "mldsa-nttinv256-packed-evm twiddle-folded Montgomery, lazy lane-1, div-256, 31,672 gas",
+        "authors": [
+          "PR #376 contributor"
+        ],
+        "relationship": "Published technique directions (twiddle folding, div-256 final scaling) independently implemented and re-scheduled here.",
+        "priority_evidence": "Open PR #376 on research, checked 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX nttInvMontPackedRawFused upstream reference",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Behavioral specification, butterfly graph and pinned reference (MIT).",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier via pnp list (174 records; mldsa-nttinv256-packed-evm best 32,951, PR #325) and all 157 open PRs on research on 2026-12-12; best open rung PR #383 at 30,755. Measured reference/frontier/open artifacts with a local EVM interpreter reproducing 52,828 / 32,951 / 30,755 / 31,947 / 32,279 exactly, then generated an independent schedule. Limits: open PRs landing after this check may move the frontier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/shah-mldsa-nttinv-packed.json",
+    "reproduce": "pnp check research/submissions/shah-mldsa-nttinv-packed.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false per artifact.compiler) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Locally: source rebuilds byte-identical under pinned solc; 312 differential cases match reference.hex and PR #383 on success flag + returndata; interpreter gas 30,034 constant.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4e4A9038F3037761c922eB546558DDB47E6EDFf8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Own implementation by Shah (shah5248) with AI assistance (Muse Spark): generator, interval/bias analysis, scheduling hill-climbing, differential testing. Technique directions from public PRs #383/#376/#318; upstream transform ZKNOX ETHDILITHIUM (MIT). No artifact copied."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata; revert payloads not compared. Gas is symbolic worst case per pinned checker; local 30,034 from interpreter validated exactly against five known artifacts. Hard bound 6,000 far below."
+}
