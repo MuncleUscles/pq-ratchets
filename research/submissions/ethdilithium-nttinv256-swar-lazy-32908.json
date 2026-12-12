@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Compact ETHDILITHIUM inverse NTT in 32,908 gas via SWAR ingress, lazy difference and rescheduled loop-1",
+  "claim": "The enrolled compact inverse NTT uses at most 32,908 Prague frame gas, matching the revm witness. Against the finalized 35,999-gas record this saves 3,091 gas (8.59%). The required step is 2,800 and the runtime occupies 2,367 of 2,397 bytes. Local simulation and anvil reproduced 32,908 with output identical to the frontier on 309 valid inputs; invalid lanes revert identically.",
+  "novelty": "Keeps the frontier seven-layer reduction-free paired radix-4 core and changes the ingress and scheduling: SWAR extraction A1=X+(X>>32), A2=X+qvec-(X>>32) with lazy difference r'=a+q-b (downstream linear stages and scalar projection are exact mod q; exact interval bounds keep both packed lanes inside the bias-centred 136/120-bit range with >2^119 margin), tile factorisation out4=c28*DA+c24*DB, out2=c22*(c28*DA-c24*DB), guard accumulator held in a stack slot, NOT elimination via q-c-1 constants, in-place MCOPY egress, and a window-beam-rescheduled loop-1 body (888 to 811 gas/iteration).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/311",
+      "relationship": "Finalized 35,999-gas frontier. Its seven-layer reduction-free paired direct radix-4 core, asymmetric 136/120-bit coordinates, terminal projective ratio and overlapping stores are prior art; this rung changes ingress extraction, difference reduction, tile factorisation and loop-1 scheduling."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/tree/f9f4fe1d84e68304b425e054c273c276fe44ba11",
+      "relationship": "MIT-licensed upstream compact input layout and Gentleman-Sande inverse transform used by the enrolled reference."
+    }
+  ],
+  "research_direction": "Remove ingress reductions and stack-scheduling overhead from the reduction-free compact inverse NTT core.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Extended the finalized PR #311 frontier artifact. Checked credited rungs via pnp list and open PRs against research before building and again before submission; no priority claim is made for Gentleman-Sande butterflies, SWAR extraction or beam scheduling."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-swar-lazy-32908.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttinv256-swar-lazy-32908.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethdilithium-nttinv256-swar-lazy-32908.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x10876a9215b3a44ae5f4154c5164aae1da3ae1a5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-built optimisation of the frontier artifact: bound analysis, bytecode scheduling search, local equivalence/gas verification."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata for all calldata at zero call value; revert payloads and failure-path gas are not compared. 32,908 remains far above the 6,000 hard bound."
+}
