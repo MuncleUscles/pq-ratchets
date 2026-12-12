@@ -1,0 +1,67 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Depth-first ETHFALCON-512 subtrees with bidirectional twiddle records at 772,183 gas",
+  "claim": "The pinned local evm-equivalence-v1 checker rebuilt the 4,039-byte Solidity runtime and proved equivalence to the enrolled ZKNox ETHFALCON-512 core over all calldata at zero call value. It measured 772,183 exact worst-case successful Prague exec_gas, matched by revm. The pinned reference and the credited frontier both stood at 1,305,990. The saving is 533,807 gas per core verification and clears the 1,292,990 qualifying ceiling by 520,807 gas.",
+  "novelty": "The reference runs whole-polynomial forward, pointwise and inverse passes. Here each node descends through two forward layers, completes four child subtrees, then uses the same base and stride for two inverse layers. Each of the 21 internal nodes loads one 12-byte record containing six roots for descent and ascent. At each of the 64 leaves a single 28-byte record also supplies the eight roots for the four terminal butterfly pairs around the pointwise products. The signature, key and challenge still use dense expanded arrays. A four-lane expansion control with the same compiler and original transform passes scored 1,209,123, isolating a further 436,940-gas saving from the transform change. A control with the same subtree and butterfly schedule but separate root lookups was independently proved equivalent and scored 807,518 worst-case gas, isolating 35,335 gas from the bidirectional records.\n\nPR #148 removes two expansions. PR #150 also combines signature decoding with norm calculation and reuses a work buffer. This candidate shares buffer reuse. The brief reports a lower 497,808 gas for #155's stack-resident radix-8 transforms. The contribution claimed here is the depth-first four-way traversal and its per-node records for both transform directions.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned ZKNox core and its helper arithmetic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/144",
+      "relationship": "Target enrollment cited by #148. The reference was the frontier and there was no credited predecessor PR."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/148",
+      "relationship": "Renktkt's open proposal removes the public-key and challenge expansions and reports 1,168,904 exec_gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/150",
+      "relationship": "maho0638's open proposal fuses signature decoding with the norm, consumes packed key and challenge lanes and reuses a transform buffer. Its 1,149,514-gas figure is a preliminary Ganache estimate."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/155",
+      "relationship": "The owner's run-start brief attributes a 497,808-gas stack-resident radix-8 core to using-system. Comparison is limited to the supplied summary."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/136",
+      "relationship": "Separate forward NTT rung using a radix-8 stack schedule and preloaded final-pass frames."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+      "relationship": "Separate inverse NTT rung using radix-8 scheduling."
+    }
+  ],
+  "research_direction": "Depth-first traversal and bidirectional twiddle records for the fused Falcon transforms",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_core",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Pinned source for the core, modular butterflies, bit-reversed roots, compact range checks and norm.",
+        "priority_evidence": "The target pins ZKNoxHQ/ETHFALCON commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 and its 1,305,990-gas reference. PR #148 identifies #144 as enrollment. The snapshot contains no credited core rung."
+      }
+    ],
+    "discovery_basis": "Read the enrolled target and upstream-pinned reference, the local research branch with the standalone forward, inverse and normalize submissions, and the supplied open PRs for the fused core. Searched the local submission texts for depth-first traversal, subtree scheduling and bidirectional root records. The snapshot contains the texts of #148 and #150 and the owner's brief supplies the title and score for #155. No credited core predecessor was present. The priority search was offline."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-ethcore-202612090004.json",
+    "reproduce": "pnp check research/submissions/r-ethcore-202612090004.json rebuilds artifact.source with solc 0.8.37+commit.f401782d --evm-version prague --metadata-hash none --no-cbor-metadata --via-ir --optimize --optimize-runs 200 --bin-runtime and runs the local evm-equivalence-v1 checker with Z3 and revm. pnp export-source research/artifacts/r-ethcore-202612090004.json extracts the verified single-file Solidity source.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The theorem compares success versus revert and the exact return bytes on success at zero call value. Revert payloads and failure-path gas are outside the comparison. The metric covers one successful Prague execution frame. Deployment, transaction and calldata charges, caller overhead, hash-to-point and full signature parsing are outside that frame. The runtime has six bytes of size headroom and the score is 747,183 gas above the enrolled hard bound. The supplied snapshot has no credited core rung. Open PR #155 reports 497,808 gas and would lower the frontier if credited first."
+}
