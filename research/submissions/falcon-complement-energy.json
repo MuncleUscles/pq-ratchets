@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon normalization with one complemented convolution per eight residues",
+  "claim": "A 745-byte Yul runtime measures 46,088 successful execution-frame gas under Prague. Its fixed loop schedule covers the 512-coefficient kernel. The credited record is 77,264. Hosted certification is required for credit.",
+  "novelty": "For biased residues x in [0,12288], use x*(12288-x)=6144^2-(x-6144)^2. One eight-lane reversed product simultaneously accounts for the square and linear terms. The middle coefficient of X*(12288 per lane - reverse(X)) is the exact sum of the eight products. Accumulate those coefficients and compare to a single adjusted threshold after the range checks.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+      "relationship": "The original 60,626-gas experiment uses the central coefficient of a reversed product for squares and a separate horizontal lane sum. This kernel uses one product with a complemented factor."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/199",
+      "relationship": "Supplies packed modular difference and mixed range flags. The PR states 61,861 gas with scalar square accumulation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Provides the credited 77,264-gas comparison and the required 3,000-gas step."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Defines the signature bound, centered residues and revert precedence."
+    }
+  ],
+  "research_direction": "Lower the cost of full Falcon normalization with a borrow-free packed complemented convolution.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+        "title": "Early reversed-lane Falcon square-sum experiment",
+        "authors": [
+          "klopp78"
+        ],
+        "relationship": "The original 60,626-gas experiment uses the central coefficient of a reversed product for squares and a separate horizontal lane sum. This kernel uses one product with a complemented factor.",
+        "priority_evidence": "Original head b3ce15fc17fef753b5330fabc523bd32be96d5ed predates this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/199",
+        "title": "Packed difference and fused validation for Falcon normalization",
+        "authors": [
+          "phee24"
+        ],
+        "relationship": "Supplies packed modular difference and mixed range flags. The PR states 61,861 gas with scalar square accumulation.",
+        "priority_evidence": "Open head 8a7495442fdfdada1059680d6f0bd475f71ceab6 predates this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "title": "Credited Falcon normalization frontier",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Provides the credited 77,264-gas comparison and the required 3,000-gas step.",
+        "priority_evidence": "Current credited predecessor at preparation."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "Upstream Falcon normalization",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Defines the signature bound, centered residues and revert precedence.",
+        "priority_evidence": "The track pins this upstream revision as its mathematical reference."
+      }
+    ],
+    "discovery_basis": "Reviewed the canonical upstream pin, live frontier, open research PRs including the original and revised PR 192 and PR 199, and the live Proof LEGO milestone index (zero matches)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-complement-energy.json",
+    "reproduce": "pnp check research/submissions/falcon-complement-energy.json rebuilds with pinned solc (Yul, optimizer enabled, one run, Prague); pnp preflight PR_NUMBER --wait invokes the isolated verifier. The published corpus includes inputs at the exact norm bound and one unit over.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-188-535ffa5efc90-c6d3bde9012c",
+      "use": "The credited run supplies the comparison metric for the same pinned upstream kernel.",
+      "importance": "Establishes the previous awarded gas record."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, derived the complemented-product identity, implemented the combined kernel, and checked its compiler output, boundary behavior and gas. Earlier packed centering, range flags and reversed-lane square products are attributed above."
+  },
+  "limitations": "Successful execution-frame gas assumes Prague and the benchmark ABI. Deployment, transaction overhead, revert data and failure-path gas are outside this score. Local checks do not confer production certification."
+}
