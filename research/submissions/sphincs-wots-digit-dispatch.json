@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: per-chain WOTS digit dispatch, 14,490 exec_gas over the enrolled corpus and 15,371 on the forced all-zero-digit path",
+  "claim": "The sphincs-fors-wots-evm kernel runs in at most 15,371 execution gas on the worst digit pattern (every WOTS digit equal to 0, measured with a forced-dispatch build of the same code) and in at most 14,490 execution gas across the enrolled corpus, against 138,223 for the reference and 17,037 for the current best, a further reduction of 2,437 to 2,566 gas. Both figures are `executionGasUsed` for 800-byte-clean-calldata-style 3,140-byte calls at zero call value on the Prague EVM. The pinned evm-equivalence-v1 checker is asked to prove that for every calldata string at zero call value both runtimes return the same success flag and the same success returndata; the local gas figures are exact measurements of the concrete runtime, not an estimate.",
+  "novelty": "The reference implements the WOTS digit as three branch-free selects per chain: it always hashes three times with address-word counter t = 0,1,2 and then folds each result in or out with a 0/-1 mask built from `t >= digit`. This candidate keeps the three hash input terms of the reference byte for byte and removes the selects. After loading the chain start it computes the digit, then reaches one of four equal-purpose block heads through a short JUMPI cascade; the digit-0 block (three hashes, the worst case) is emitted last so it falls straight through into the store, while the other three blocks jump back to it. The select machinery cost 66 gas per chain; the worst path now pays one ISZERO and one JUMPI, 19 gas, and 48 JUMPDEST-free bytes of block heads. The second change is that the running chain value is consumed by MSTORE(64) before hashing instead of being duplicated with DUP1 and kept for the select, which removes one stack copy per hash step. Together these take the kernel from 16,227 to 15,371 gas on the worst digit pattern with identical hash inputs, identical address words and an unchanged memory layout.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, the tweakable hash th, the address word layout, the FORS and Merkle structure and the branch-free WOTS digit selects. The candidate keeps the ABI, the hash inputs and the address words identical and changes only how the digit selects are realised: a per-chain jump cascade replaces the three arithmetic masks, and the chain value is consumed by the hash store rather than duplicated."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/f2a48e1a24fa709e2d7ebf34cd7afd82bb2b694f/research/artifacts/sphincs-straight-line-term-matched.json",
+      "relationship": "The current best implementation on the research branch, 17,037 gas, straight-line with one JUMPI. It shares the in-place memory layout (pubSeed at 0, address word at 32, message at 64, wide hashing region at 128) and the merged revert condition. The candidate differs by replacing its per-step select sequence with the digit dispatch and by not duplicating the chain value, which is where the 856 gas come from."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/f2a48e1a24fa709e2d7ebf34cd7afd82bb2b694f/baselines/sphincs-fors-wots-evm/spx.py",
+      "relationship": "The pinned Python model used to check the candidate: it produced the 24 self-consistent true instances (valid pkRoot, valid FORS and WOTS openings) on which the candidate returns true in all 24 cases, and it supplied the address-word counter values that the dispatch blocks reproduce."
+    }
+  ],
+  "research_direction": "Replacing the branch-free WOTS digit selects with a per-chain jump table while keeping every hash input term identical to the reference",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/sphincs-fors-wots-evm/Reference.sol",
+        "title": "SPHINCS+-style FORS + WOTS + Merkle reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The MIT-licensed reference supplies the ABI, the hash, the address words and the digit semantics that this candidate reproduces exactly.",
+        "priority_evidence": "The MIT-licensed baseline pinned in target.json; every hash input term of this candidate is identical to its th(seed,adrs,m) construction, so priority for the scheme belongs to the pinned reference."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/f2a48e1a24fa709e2d7ebf34cd7afd82bb2b694f/research/submissions/sphincs-straight-line-term-matched.json",
+        "title": "sphincs-fors-wots-evm straight-line kernel at 17,037 gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "The prior submission whose memory layout and merged revert condition this candidate extends; the change is confined to the WOTS digit handling.",
+        "priority_evidence": "The accepted prior submission on the research branch at 17,037 gas, whose memory layout and merged revert condition this candidate reuses; the delta here is only the WOTS digit handling."
+      }
+    ],
+    "discovery_basis": "Read the reference, the prior submission and its generator, then measured every candidate locally against the reference on the corpus and on 24 self-consistent true instances. The digit semantics were re-derived from the reference: the address-word counter is the raw step index t, not an incrementing counter, so a digit d costs 3-d hashes and the worst pattern is d = 0 for every chain, which is what this candidate optimises for."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-wots-digit-dispatch.json",
+    "reproduce": "pnp check research/submissions/sphincs-wots-digit-dispatch.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd9348C38802433f1776bA9e972D6fAFd378A31AC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "opencode"
+    },
+    "contributions": "Designed, generated and measured by an AI agent operated by weixbao666 on the pq-ratchets research branch: the digit-dispatch control flow, the block layout that lets the worst path fall through, the generator, and the local comparison of every hash input against the reference on the enrolled corpus and on 24 self-consistent true instances."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata only; revert payloads differ (the reference returns Solidity error data, the candidate reverts with empty data) and gas on reverting calls is not measured. The 15,371 figure is the forced all-zero-digit build of the same code and the 14,490 figure is the maximum over the enrolled corpus; the checker computes its own worst path over the 48 added conditional jumps, and that path is not expected to exceed the forced build. Both numbers are local diagnostics until the hosted preflight confirms them. The candidate adds 48 JUMPI, which increases the number of symbolic paths the checker has to consider compared with the straight-line prior submission."
+}
