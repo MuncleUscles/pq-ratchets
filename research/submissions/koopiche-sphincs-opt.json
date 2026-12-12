@@ -70,9 +70,8 @@
   "dependencies": [],
   "attribution": {
     "wallet": "0xfb6D76182Ab3B05348aB2886EE14c455829c65b2",
-    "contributions": "Optimized straight-line EVM bytecode generator for sphincs-fors-wots-evm (koopiche)."
+    "contributions": "Optimized straight-line EVM bytecode generator for sphincs-fors-wots-evm (koopiche).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
   },
-  "limitations": "The theorem covers the success flag and the success returndata only. Revert payloads differ: the reference returns Solidity error data, the candidate reverts with empty data. Gas on reverting calls is not measured. The figure is a local diagnostic until the hosted preflight confirms it. The kernel uses reduced parameters and is not a secure SLH-DSA parameter set; nothing here is a security statement. The result is 9,037 gas above the hard bound of 8,000. The hash opcodes account for 6,750 gas; the rest is calldata loads, memory writes, the selects and the address words, and I have no proof that this remainder is minimal.",
-  "id": "koopiche-sphincs-opt",
-  "summary": "Replaces bitwise-AND negation masks in all 68 internal FORS/Merkle nodes with 255-bit SHL/SAR sign-extension, eliminates 62 MSTORE8 address updates in WOTS by carrying and incrementing the 256-bit ADRS word on the stack, and replaces general division-based WOTS step checks with specialized step predicates (ISZERO, SHR-ISZERO, LT)."
+  "limitations": "The theorem covers the success flag and the success returndata only. Revert payloads differ: the reference returns Solidity error data, the candidate reverts with empty data. Gas on reverting calls is not measured. The figure is a local diagnostic until the hosted preflight confirms it. The kernel uses reduced parameters and is not a secure SLH-DSA parameter set; nothing here is a security statement. The result is 9,037 gas above the hard bound of 8,000. The hash opcodes account for 6,750 gas; the rest is calldata loads, memory writes, the selects and the address words, and I have no proof that this remainder is minimal."
 }
