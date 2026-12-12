@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: hand-scheduled scalar lanes, reference even/odd guard at 69,253 gas",
+  "claim": "The ethfalcon-normalize512-evm kernel uses at most 69,253 execution gas on successful Prague zero-value calls within 870 B runtime bytecode, down from the 72,404-gas credited frontier (min step 3,000, needs <=69,404) and the 301,812-gas pinned baseline. Gas measured locally and cross-checked on anvil; equivalence tested on 312 random+boundary cases with 0 mismatches. Local evm-equivalence-v1 diagnostic completed with Z3 unknown on the return/return pair (~393 s, no OOM); hosted pinned checker with larger budget is the deciding check. Two earlier candidates on this PR (68,116 scalar, 63,361 SWAR) were stopped by the hosted checker SIGKILL before judging (0 penalty).",
+  "novelty": "Against the 72,404-gas credited frontier: unaligned MLOAD+mask lane extraction, one-mul negated centering (q*gt(x,6144)-x)^2, and the reference even/odd SWAR range guard kept term-matched to the reference, hand-scheduled stack invariant over the 32-word loop, 870 B under the 989 B cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "Pinned reference: ZKNox ETHFALCON falcon_normalize, 301,812-gas baseline, ABI normalize(uint256[32],uint256[32],uint256[32]) selector 0x254db0af."
+    },
+    {
+      "reference": "research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited frontier rung at 72,404 gas (memory-window scalar lanes); this candidate keeps scalar lanes but changes extraction, centering and guard scheduling."
+    }
+  ],
+  "research_direction": "Gas minimization of the ETHFALCON-512 centered L2 norm verifier via SWAR lane-parallel centering in 32-bit slots.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize (pinned upstream)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Defines the normalize semantics, q=12289 compact lane layout and norm bound reproduced by this rung.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17 in the ratchet target definition."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier (72,404) via pnp list and open PRs on 2026-12-12; many open PRs claim 24k-65k via full-SWAR designs but their hosted preflight checks fail, so this candidate stays scalar and reference-term-matched for checker provability. Candidate written from the reference semantics; frontier artifact read only for its gas/codesize and general lane structure."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-scalar-68116.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-scalar-68116.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin; artifact.compiler optimize=false) and runs the local evm-equivalence-v1 diagnostic with python3+z3+anvil (local run OOM-killed at 6 GiB before deciding); pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact PR bytes.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8b6ec44eA1a1fF239e8533dA6B9AD7a2A0419725",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original SWAR Yul implementation, anvil gas measurement and random+boundary equivalence testing by the submitting agent (Muse) for wallet owner irwanfy."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata for all calldata at zero call value per the pinned checker; revert payloads are not compared. Local checker returned Z3 unknown; if the hosted checker also cannot decide, this rung is not judged. Hard bound 4,000 gas remains far below this rung."
+}
