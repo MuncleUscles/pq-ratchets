@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 69,080 gas via AND-form s2 checks and s1 centering identity splice of the memory-window frontier",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 69,080 worst-case Prague EVM execution gas with 865 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37), 3,324 gas below the credited 72,404-gas frontier and beyond the 3,000-gas min step (threshold <= 69,404).",
+  "novelty": "Byte-level splice of the credited 72,404-gas memory-window artifact with no new accumulator and no SWAR surface, designed for checker decidability after SWAR s2 variants and a five-lane version of this splice repeatedly exhausted the isolated checker (SIGKILL, no equivalence verdict); this revision shrinks the diff to four identity lanes. Two mechanical changes only: (1) both per-lane s2 range-check blocks recast in AND form (out starts at 1, out &= lane < q, final out != 0), removing the ISZERO per lane; (2) on s1 lanes 12-15 only, the frontier centering diff - q*(diff > 6144) with diff = (hashed + q - s1) mod q is replaced by the identity ((hashed + 18433 - s1) mod q) - 6144 (18433 = q + 6144), removing the GT/MUL adjustment; the identity holds for every lane value, including s1 > q where both forms carry the same 2**256 wrap term into the ADDMOD. S1 lanes 0-11, all extraction, s2 centering, norm accumulation and the s1/hashed SWAR range accumulation are byte-identical to the frontier apart from jump immediates.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas; this submission is a byte-level splice keeping its structure, recasting the s2 range checks in AND form and applying an s1 centering identity on four of sixteen lanes."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization while keeping code checker-provable.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm frontier at 72,404 gas",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Credited incumbent spliced by this submission.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Candidate measured locally at 69,080 exec_gas worst case (local simulator reproduces the frontier at 72,404) and differential-tested against the frontier bytecode and a Python reference in 2,190 trials (valid true-norm random, full-range and full-16-bit random, s1/hashed near 0/q/6144 wrap cases, boundary/out-of-range s2 lanes at all 512 positions, boundary/out-of-range s1/hashed lanes at all in-word positions, norm-boundary, and calldata-shape cases, identical success/returndata)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-andform-s1center4-69080.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-andform-s1center4-69080.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37, prove equivalence, and measure worst-case execution gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5131f949a05994425de4e6b706006de4049944d6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the AND-form s2 check and s1 centering identity byte splice of the memory-window frontier achieving 69,080 exec_gas in 865 bytes, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 metric and 989-byte cap. Local measurement and differential tests only; equivalence is for the pinned checker to prove in preflight."
+}
