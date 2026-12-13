@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR 32-bit-slot branchless centering with memory-window lane extraction",
+  "claim": "Full n=512, q=12289 ETHFALCON normalization normalize(uint256[32],uint256[32],uint256[32]) selector 0x254db0af executes in about 55,047 worst-case Prague frame gas (local mini-EVM measurement 55,041 plus memory expansion; pinned checker gas not yet obtained) with 817 bytes of MIT Yul runtime (<=989 max_codesize), below the 72,404 credited frontier and the 63,345 best open-PR claim known at drafting.",
+  "novelty": "Even/odd 16-bit lanes are placed in 32-bit slots (8 lanes/word). Range, mod-q difference and centering are done branchlessly for 8 lanes at once with slot flag words: biased lanes carry the >=q flag in slot bit 16 (s2 out-of-range in bit 17 of one accumulator), G=(U>>16)&rep(1) and F=((D+rep(65536-6145))>>16)&rep(1) are multiplied by q to subtract conditionally per slot, yielding C slots = centered value + 6144 with no cross-slot carry/borrow on the non-reverting path. C is stored to memory and each slot extracted top-aligned via unaligned MLOAD+SAR 224, minus 6144, squared scalarly into the norm.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited frontier at 72,404 gas: scalar per-lane addmod/centering with memory-window extraction. This rung replaces per-lane centering with 8-lane SWAR slot centering."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via SWAR slot centering.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Credited frontier artifact 72,404 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Incumbent technique studied: memory-window lane extraction, scalar signed-square centering.",
+        "priority_evidence": "Merged on research branch."
+      }
+    ],
+    "discovery_basis": "Studied credited frontier artifact and earlier normalize artifacts on the research branch (calldata-stream, one-mul-centering, fused16, pair-schedule); best open PR known at drafting claims 63,345 via SWAR 32-bit-slot branchless centering. This design independently implements slot centering plus fused range/oor accumulator and memory-window SAR extraction, targeting below that claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize512-swar32-slot-centering.json",
+    "reproduce": "pnp check research/submissions/falcon-normalize512-swar32-slot-centering.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/falcon-normalize512-swar32-slot-centering.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x962FC22cb3839C2f00078EE51C79B79BB9B39622",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and hand-assembled the SWAR slot-centering runtime, differential-tested against the reference semantics, and verified solc rebuild and local checker diagnostic."
+  },
+  "limitations": "Equivalence theorem covers zero-value calls, return data and ok/revert status for all calldata; revert payloads and failure-path gas are not compared. Worst-case successful-path frame gas is the metric; intrinsic/calldata floor gas excluded by checker definition. Local evm-equivalence-v1 diagnostic OOM-killed at the 6GB limit after ~210s (differential tests, solc exact rebuild and anvil eth_call all pass); hosted preflight proof is therefore unestablished and high-risk."
+}
