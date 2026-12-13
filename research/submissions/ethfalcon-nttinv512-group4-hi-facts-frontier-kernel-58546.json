@@ -1,0 +1,45 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 58,546 gas via group-4 SWAR ingress with per-word hi-bit facts, frontier kernel retained",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT kernel (ethfalcon-nttinv512-evm, q = 12289) executes in 58,546 worst-case Prague frame gas at 2,344 bytes (cap 2,378), against the finalized 64,891-gas frontier (required step 5,900, gate 58,991). Local simulation verified equivalence against the reference and the frontier on 1,220 cases including all 512 single-lane-invalid positions, plus 8 malformed-calldata cases; invalid lanes revert with empty payload.",
+  "novelty": "Replaces the ingress range check with a single-add SWAR predicate per word, bad(w) = (~(w+B) | w) & HM with B = 0xcfff and HM = 0xc000 per 16-bit lane, OR-accumulated over groups of 4 words with one branch per group, and adds a separate top-level branch and(w,HM) == 0 for every word so each word carries an explicit hi-bit fact (every lane < 16384) next to the exact group range fact. The finalized frontier kernel is retained byte-for-byte from kernel entry onward, including its entry stack and memory state; only the ingress construction changes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Finalized 64,891-gas frontier. Its kernel is retained byte-for-byte from kernel entry onward; this rung replaces only the ingress range check."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/569",
+      "relationship": "Previous 58,944-gas attempt by the same author; hosted preflight verifier timed out at 1,500 s without a counterexample. This rung adds explicit per-word hi-bit facts and a cheaper group-4 ingress in response, while keeping the frontier kernel unchanged."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/tree/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152",
+      "relationship": "MIT-licensed upstream packed inverse NTT layout and transform used by the enrolled reference."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague gas of the ETHFALCON-512 inverse NTT under the 2,378-byte cap with checker-local range facts.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Extended the finalized PR #420 frontier artifact after the PR #569 preflight timeout: ingress facts were made explicit per word (hi-bit branch) while a group-4 SWAR predicate recovered the gas those facts cost, and the frontier kernel was kept byte-for-byte to isolate the ingress change."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-group4-hi-facts-frontier-kernel-58546.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-group4-hi-facts-frontier-kernel-58546.json rebuilds the 2,344-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul, optimize false) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned hosted checker on the exact PR bytes.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x861937543969f847b6E1B331774d18F815Ccd32C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1-3",
+      "harness": "muse"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent working for the owner of the attribution wallet: ingress construction, bytecode assembly, local equivalence and gas verification on 1,220 cases plus 8 malformed calldata cases."
+  },
+  "limitations": "Equivalence covers success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads are not compared. Checker runtime is decided by the pinned hosted preflight; whether its known-bits refinement consumes the and(w,HM) == 0 facts into per-lane intervals is not locally verified."
+}
