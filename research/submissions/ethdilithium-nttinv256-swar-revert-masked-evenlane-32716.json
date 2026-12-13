@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethdilithium-nttinv256-evm: 32,716 gas via masked even-lane ingress (SWAR revert), lazy difference and rescheduled loop-1",
+  "claim": "Compact ML-DSA inverse NTT (ethdilithium-nttinv256-evm, n=256, q=8380417) executes in 32,716 Prague frame gas at 2,386 bytes (cap 2,397), against the finalized 35,999-gas frontier (required step 2,800, gate 33,199). Local simulation verified equivalence against the frontier bytecode and the 32,908-gas variant on 221 valid cases (edge plus uniform/small/near-q/sparse random), 32 single-lane-invalid cases reverting with empty payload, and malformed-calldata behavior matching the frontier. The official equivalence checker has not been run on this candidate yet.",
+  "novelty": "Reverts the SWAR ingress extraction of the 32,908-gas variant, whose 256-bit A1=X+(X>>32) / A2=X+qvec-(X>>32) arithmetic before masking breaks the frontier local per-lane facts for the all-calldata equivalence checker (carry/borrow between 32-bit fields for arbitrary calldata). Instead each word is masked per lane before arithmetic: A=X&even23, B=(X>>32)&even23 (23-bit even fields, zero odd fields), svec=A+B and dvec=A+qev-B hold pair sums and lazy differences a+q-b in isolated even fields with no inter-field carry/borrow, restoring masked-lane local facts while keeping the lazy difference, a beam-rescheduled loop-1 with the same store order, stack-slot guard, tile factorisation, q-c coefficients, projection fallthrough and in-place MCOPY egress.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/311",
+      "relationship": "Finalized 35,999-gas frontier; core algorithm and masked per-lane ingress fact shape."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/445",
+      "relationship": "Open 32,908-gas SWAR/lazy variant; lazy difference, reschedule, guard, factorisation, fallthrough and egress retained, SWAR ingress reverted."
+    }
+  ],
+  "research_direction": "Restore checker-local masked-lane facts at ingress while keeping enough of the SWAR/lazy/reschedule savings to stay under the ratchet gate.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Extended the finalized PR #311 frontier and the open PR #445 variant artifacts as stored text; loop-1 DAG extracted symbolically, ingress replaced with masked even-lane extraction, body rescheduled with a local beam stack scheduler and verified in a local Prague simulator."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-swar-revert-masked-evenlane-32716.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttinv256-swar-revert-masked-evenlane-32716.json rebuilds the Yul verbatim source and compares bytecode; local simulator equivalence 221/221 valid, 32/32 invalid.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x861937543969f847b6E1B331774d18F815Ccd32C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-built ingress revert and local equivalence testing for the owner of the attribution wallet."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata for all calldata at zero callvalue in local simulation only; the official checker (symbolic equivalence) has not been run, so checker runtime on the masked even-lane vector ingress, lazy difference, rescheduled loop-1, stack-slot guard, q-c coefficients, fallthrough and in-place egress is unproven. Gas is constant 32,716 for valid inputs in simulation."
+}
