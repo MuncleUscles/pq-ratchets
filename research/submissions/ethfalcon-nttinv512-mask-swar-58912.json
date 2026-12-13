@@ -1,0 +1,49 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 58,912 gas via group-4 SWAR ingress, per-word all-lane SWAR GT facts, and dataflow lane mask",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT kernel (ethfalcon-nttinv512-evm, q = 12289) executes in 58,912 worst-case Prague frame gas at 2,367 bytes (cap 2,378), against the finalized 64,891-gas frontier (required step 5,900, gate 58,991). Local simulation verified equivalence against the reference and the frontier on 1,220 cases including all 512 single-lane-invalid positions, plus 8 malformed-calldata cases; invalid lanes revert with empty payload.",
+  "novelty": "Combines three ingress/dataflow mechanisms on the frontier kernel (arithmetic unchanged, jump targets relocated): (1) a subtraction SWAR range predicate per word, t = ((C-w) | w) with C = 0x3000 and HM = 0xc000 per 16-bit lane, OR-accumulated over groups of 4 words with one branch per group on acc & HM; (2) a per-word threshold branch GT(t & HM, 0) on the same t, giving 32 local top-level Not(UGT(t & HM, 0)) facts that jointly cover all 512 lanes; and (3) a dataflow lane mask: LM = 0x3fff per lane is stored at mem[0xa0] by the ingress and ANDed into each of the 32 words at the four CALLDATALOAD sites of the transpose pass, so every downstream lane operand has bits 14-15 structurally zero (lane < 16384) independent of any path fact. Valid inputs are unchanged by the mask (lane < q < 16384). maskB is derived as maskA*0x10001 and R as maskB ^ (maskB<<16).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Finalized 64,891-gas frontier. Its four-lane lazy inverse NTT kernel arithmetic is retained; this rung replaces the ingress range check, adds per-word SWAR GT facts, and masks kernel input words."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/569",
+      "relationship": "Previous 58,944-gas attempt by the same author; hosted preflight verifier timed out at 1,500 s. That rung used a per-word equality branch on a shifted add-trick SWAR predicate with no accumulator and no dataflow mask; this rung uses a GT-form per-word fact on the group-accumulated subtraction predicate plus the structural mask."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/589",
+      "relationship": "Previous 58,863-gas attempt by the same author (mask plus per-word lane-15 threshold fact); hosted preflight verifier timed out at 1,500 s. This rung keeps the mask and replaces the 32 lane-15 threshold facts with 32 per-word SWAR GT facts covering all lanes, at +49 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/tree/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152",
+      "relationship": "MIT-licensed upstream packed inverse NTT layout and transform used by the enrolled reference."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague gas of the ETHFALCON-512 inverse NTT under the 2,378-byte cap with checker-local range facts.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Extended the finalized PR #420 frontier artifact after the PR #569, #577 and #589 preflight timeouts: the lane bound is carried both structurally in the dataflow (AND with 0x3fff per lane at kernel load) and as per-word top-level GT facts over the SWAR predicate that already validates every lane, so the masked-equals-original connection and the downstream no-carry bound each have a dedicated mechanism."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-mask-swar-58912.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-mask-swar-58912.json rebuilds the 2,367-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul, optimize false) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned hosted checker on the exact PR bytes.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x861937543969f847b6E1B331774d18F815Ccd32C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1-3",
+      "harness": "muse"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent working for the owner of the attribution wallet: ingress construction, SWAR GT fact and dataflow mask placement, bytecode assembly with kernel relocation, local equivalence and gas verification on 1,220 cases plus 8 malformed calldata cases."
+  },
+  "limitations": "Equivalence covers success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads are not compared. Checker runtime is decided by the pinned hosted preflight and is not locally verified: whether its lifting extracts per-lane bounds from the compound SWAR GT facts Not(UGT(((C-w)|w)&HM, 0)) and discharges the masked-equals-original connection is the open risk of this rung; the structural mask bound alone was not sufficient in PR #589."
+}
