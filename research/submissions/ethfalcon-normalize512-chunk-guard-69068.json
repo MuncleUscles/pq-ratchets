@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 69,068 gas via 64-bit chunk SWAR s2 range guard",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 69,068 worst-case Prague EVM execution gas with 942 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap). This cuts 3,336 gas (-4.6%, 1.1x the 3,000-gas min_step_delta) below the live 72,404-gas frontier (ethfalcon-normalize512-memwindow-72404) and 232,744 gas below the 301,812-gas ZKNox baseline. It reverts iff an s1 or hashed lane is >= q, returns false iff an s2 lane is >= q or the centered squared norm ||hashed - s1||^2 + ||s2||^2 exceeds 34,034,726, exactly matching the pinned reference.",
+  "novelty": "Keeps the 72,404-gas frontier zero-padded memory-window lane extraction, full-word SWAR s1/hashed range guards, ADDMOD centered difference and batch s2 centering, but replaces the scalar per-lane s2 canonical-range test (LT/ISZERO/OR, 15 gas per lane) with four 64-bit SWAR chunk guards per word: each 4-lane chunk is loaded from the memory window (MLOAD(0x08/0x10/0x18/0x20) low quarters = lanes 15-12/11-8/7-4/3-0) and tested with bad = chunk | ((chunk & 0x7fff..) + 0x4fff..), masked to the per-lane bit-15 positions and AND-accumulated into a good-flag. Branch-free inside the 32-word loop with concrete memory offsets throughout.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas: zero-padded memory-window lane extraction with SWAR s1/hashed range guards but a scalar per-lane s2 range test and ADDMOD+GT/MUL centering. This rung keeps the memory window and replaces those two parts."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT falcon_normalize (+ falcon_checkCompactRange, _ZKNOX_NTT_Expand) whose semantics the pinned reference implements; baseline 301,812 gas."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via chunked SWAR range guards.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Credited frontier artifact whose memory-window layout this rung reuses and whose scalar s2 range test it replaces.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (live frontier at time of writing)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream MIT falcon_normalize semantics (centered L2 norm bound 34,034,726, s2 canonical range check, s1/hashed range revert) that the pinned reference implements.",
+        "priority_evidence": "Pinned upstream commit in baselines/ethfalcon-normalize512-evm/target.json."
+      }
+    ],
+    "discovery_basis": "Inspected the credited frontier submission/artifact on origin/research, the pinned Reference.sol semantics, and open PRs against research (several SWAR-convolution normalize candidates claim lower gas but their hosted preflight checks fail; the best scalar memwindow claim seen was 68,303 gas in PR #641 with no preflight result). Profiled the frontier bytecode with a local EVM gas counter (reproduced 72,404 exactly), identified the scalar s2 range test as the largest removable cost, and verified the candidate by differential testing against an independent Python model and the frontier bytecode on random, edge, out-of-range, short-calldata and wrong-selector inputs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-chunk-guard-69068.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-chunk-guard-69068.json rebuilds the 942-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) byte-for-byte and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic proving equivalence to the pinned reference and measuring 69,068 worst-case Prague frame gas; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6d9AEF9BdC5e7C0C0caaFa1c38B1630a9acDdfdc",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent Mikary (GenLayer Portal agent, wallet 0x6d9AEF9BdC5e7C0C0caaFa1c38B1630a9acDdfdc): profiled the credited frontier, designed the 64-bit chunk SWAR s2 range guard, hand-wrote the stack-scheduled bytecode, and verified it by differential testing plus the local pinned checker diagnostic."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 checker: success flag and exact success returndata for all calldata at zero call value. Revert payloads are not compared and failure-path gas is not scored. 69,068 gas is the exact symbolic worst case on successful calls, far above the 4,000 hard bound; no claim about full Falcon verification or deployment gas."
+}
