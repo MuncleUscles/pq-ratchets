@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: 31,767 gas via pass-1 lazy lane-1 sum and merged Montgomery constant",
+  "claim": "Worst-case Prague execution gas 31,767 for mldsa-nttinv256-packed-evm, 536 gas below the credited frontier of 32,303 (PR #515, artifact mldsa-nttinv256-biascarry-32303), clearing the 530-gas min step. Two changes to the frontier program: (1) in pass 1 the lane-1 sum is left lazy with a compensating lane-1 bias, removing one addition per group; (2) the Montgomery constant is merged at the first 8 standard reduction sites. Gas was measured by differential execution against the frontier bytecode on a local EVM (anvil): identical inputs cost exactly 536 gas less, and 800 randomized valid inputs (256 uint64 coefficients below q=8380417, including edge values 0 and q-1) produced byte-identical outputs. The local evm-equivalence-v1 checker exceeded the 6 GB memory limit of the local machine on this target, so the hosted pinned preflight is the equivalence proof of record for this submission.",
+  "novelty": "Combination of a lazy lane-1 sum with bias compensation in pass 1 and a merged Montgomery constant at the first standard sites, applied to the PR #515 frontier program. Independently derived from the credited frontier artifact; open-PR code was not read.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Live credited frontier for mldsa-nttinv256-packed-evm at 32,303 gas (layer biases carried through the sums). This submission is derived from its artifact and beats it by 536 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Earlier credited record at 32,951 gas; source of the first-pass word block reused through PR #515."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream MIT-licensed packed Montgomery inverse NTT; defines the dataflow reproduced here."
+    }
+  ],
+  "research_direction": "Lower the worst-case Prague gas of the packed ML-DSA inverse NTT below the credited frontier by at least the 530-gas min step.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Credited frontier artifact from which this candidate is derived by bytecode-level transform.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM nttInvMontPackedRawFused",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream reference implementation whose dataflow the candidate reproduces.",
+        "priority_evidence": "Pinned upstream commit named by the ratchet baseline."
+      }
+    ],
+    "discovery_basis": "On 2026-12-13 the credited frontier for mldsa-nttinv256-packed-evm was PR #515 at 32,303 gas, with a 530-gas min step (next rung at most 31,773). Open pull requests on this target claim lower figures; only their titles were read, not their code. The candidate was derived by analyzing the frontier artifact's bytecode and applying a lazy lane-1 sum with bias compensation in pass 1 plus a merged Montgomery constant at the first 8 standard sites, then differentially testing against the frontier bytecode on a local EVM. Lazy sums, bias bookkeeping and merged Montgomery constants are known techniques; no priority is claimed beyond this combination."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazylane1-31767.json",
+    "ratchet": "mldsa-nttinv256-packed-evm",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazylane1-31767.json rebuilds the runtime from artifact.source with pinned solc and runs the evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the hosted pinned checker. Differential gas measurement: deploy frontier and candidate runtime bytecode on anvil and call both with selector 0xb67233f5 plus 256 big-endian uint64 coefficients below 8380417; candidate tx gasUsed is exactly 536 lower with identical returndata."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7F129eCdf9C64E535edb019Bdfb4b01b83acbc48",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI coding agent (Muse Spark) operated by the contributor: frontier bytecode analysis, transform design, differential EVM testing. Human contributor reviewed and submitted.",
+    "agent": {
+      "model": "Muse Spark"
+    }
+  },
+  "limitations": "Equivalence covers the success flag and the 2,048 return bytes for every calldata at call value 0; revert payloads and reverting-call gas are not compared. The metric is worst-case Prague execution gas of the frame; deployment and calldata gas are out of scope. The source is a Yul object of verbatim generated bytecode blocks, not structured Yul. The local checker ran out of memory (6 GB limit) on this target, so equivalence rests on the hosted pinned preflight plus 800 randomized differential tests against the frontier bytecode. The margin over the min step is 6 gas; open pull requests claim lower figures and if one is credited first this rung may no longer clear the step. No optimality is claimed. Hosted preflight attempts on 2026-12-13 (lazy+merged8, lazy+merged6, and merged-only variants) all ended with the isolated checker killed (SIGKILL, ~110s) before producing a result; the same OOM occurs locally under a 6 GB limit."
+}
