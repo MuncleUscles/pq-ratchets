@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: 31,703 gas via twiddle-folded Montgomery and selective lazy lane-1 sums",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n = 256, q = 8380417, 64 words of four 64-bit lanes) executes in 31,703 worst-case Prague EVM execution gas with 21,961 bytes of Yul runtime bytecode (emitted verbatim and rebuilt byte for byte by pinned solc 0.8.37+commit.f401782d). This is 600 gas (-1.86%) below the live 32,303-gas frontier (PR #515), clearing the 530-gas min_step_delta ceiling of 31,773 by 70 gas.",
+  "novelty": "Two transforms on the PR #515 frontier, everything else byte-identical modulo relocation. (1) Twiddle-folded Montgomery at the 160 packed butterflies still using the two-AND form: m = ((x*tw & mask32) * C) & mask32 with C = -q^-1 mod 2^32 becomes m = (x*K) & mask32 with K = (tw*C) mod 2^32 precomputed per twiddle, the twiddle multiply moved before the m*q addition; exact per lane since packed diff+bias lanes x < 128q < 2^30 and K < 2^32 give x*K < 2^62 per 64-bit lane with no cross-lane spill. Removes one DUP+AND pair per site, adds one SWAP1: -3 gas x 160 = -480. (2) Selective lazy lane-1 sums: at 15 of the 64 first-pass in-word blocks, addmod(d0,d1) becomes plain ADD (lane stays lazy < 2q), -8 gas x 15 = -120; sites were selected by counterexample-guided elimination against the frontier bytecode so packed diff lanes keep their bias-carry invariants. Differential fuzz vs frontier: 800 cases (canonical lanes, lanes < 2^52, edge lanes 0/1/q-1/q/2^52-1/2^64-1, short calldata), 0 mismatches, constant 31,703 gas on valid inputs; exact solc rebuild byte-matches. Hosted preflight is authoritative for all-input equivalence.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Live credited frontier at 32,303 gas (bias-carry, merged Montgomery constant, depth-first radix-8). This rung folds the remaining 160 two-AND Montgomery sites and lazily sums 15 lane-1 sites on its schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/490",
+      "relationship": "Open rival at a claimed 31,767 gas via Montgomery twiddle folding (224 sites on the PR #325 schedule) and lazy lane-1 sums with doubled biases; preflight pending at submission. Same transform family, different base schedule and site selection."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/564",
+      "relationship": "Open rival at a claimed 31,743 gas via K-motif Montgomery reduction and 52 lazy lane-1 sums with MILP offset injection; preflight pending at submission."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/467",
+      "relationship": "Open rival at a claimed 31,576 gas via twiddle-folded Montgomery, lazy lane-1 sum with +65q bias correction and div-256 final scaling on the PR #325 schedule; preflight stopped on submission JSON formatting."
+    }
+  ],
+  "research_direction": "Lower the worst-case Prague gas of the packed ML-DSA inverse NTT below the PR #515 frontier via twiddle-folded Montgomery sites and selective lazy lane-1 sums.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums, a merged Montgomery constant and depth-first radix-8 blocks",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live frontier improved here by 600 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (PR #515)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/490",
+        "title": "mldsa-nttinv256-packed-evm: 31,767 gas via Montgomery twiddle folding and lazy lane-1 sums",
+        "authors": [
+          "bangsulay0"
+        ],
+        "relationship": "Open PR describing the twiddle-fold + lazy lane-1 transform family adapted here to the PR #515 schedule with selective site choice.",
+        "priority_evidence": "Open PR #490 on MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Motif census of the PR #515 bytecode: 64 of 224 packed butterflies already use the merged-constant (folded) Montgomery form, 160 still use the two-AND form; folding those saves 480 gas. First-pass lane-1 addmod sites were then tested by counterexample-guided elimination (fuzz vs frontier, remove culprit sites) leaving 15 lazy sites that preserve packed diff invariants, saving another 120 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-inv256-20261213060316.json",
+    "reproduce": "pnp check research/submissions/r-inv256-20261213060316.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks the pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8cFBb37Fe19F7353bf22332d1BC23B21E90B9967",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 31,703-gas candidate: twiddle-folded Montgomery at 160 packed butterfly sites on the PR #515 frontier, selective lazy lane-1 sums at 15 first-pass sites chosen by counterexample-guided elimination, differential fuzz vs frontier (800 cases, 0 mismatches), exact solc 0.8.37 rebuild verification. AI assistance disclosed."
+  },
+  "limitations": "Equivalence covers the success flag and the 2,048 return bytes for every calldata at call value 0 under the Prague evm-equivalence-v1 frame-gas metric; revert payloads and reverting-path gas are out of scope. Above the 6,000-gas hard bound. Local symbolic proof did not complete within local memory limits; hosted preflight is the deciding check."
+}
