@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: checker-friendly SWAR accumulator rung (185,276 gas)",
+  "claim": "The 4,021-byte Prague runtime for core(uint256[32],uint256[32],uint256[32]) uses 185,276 worst-case execution gas on successful calls, down 14,253 from the 199,529 frontier rung and 1,120,732 from the 1,305,990 baseline. It is a full-runtime generator build (genfix3.py lineage) whose entry region keeps a regular, position-independent per-lane SWAR accumulator with non-JUMPDEST pad filler (PUSH1 0x00 POP), keeping the reachable jump surface identical to the frontier rung, which is why it is expected to be materially lighter for the pinned symbolic checker. Independent differential testing over a pinned 847-case corpus shows identical success flag and exact success returndata against the reference on every tested calldata at zero call value (0 mismatches, Cancun and Prague, reproduced in two independent environments). This is empirical differential evidence over that corpus, not a symbolic proof of equivalence for all calldata; the pinned official evm-equivalence-v1 checker was not runnable in the verifying environments, so equivalence beyond the tested corpus is not claimed.",
+  "novelty": "The frontier rung (199,529) accumulates the norm with scalar per-lane chains in its 333-byte entry region (0x0cb..0x218). This rung replaces that region with a generated, position-independent per-lane SWAR accumulator that keeps the same 8 flag bytes and the same memory contract, with no special-case two-term/NOT chain. Control-flow surface is identical to the earlier 186,146-gas rung (11 JUMPI / 7 JUMP, no new computed jump destination) but the executed trace per full path is 223 steps shorter (56,327 vs 56,550) and the hot region carries 37 fewer static instruction slots, which is the intended checker-friendly property.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream reference implementation for ethfalcon-core-evm; this rung optimizes its Pass-1 coefficient unpack and norm body while preserving exact success returndata."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets",
+      "relationship": "Track repository holding the live frontier (199,529 gas rung) this submission improves by 14,253 gas, and the pinned checker that measures exec_gas."
+    }
+  ],
+  "research_direction": "SWAR word-parallel coefficient unpacking and norm accumulation for Falcon-512 core",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX falcon_core fused Falcon-512 verifier (upstream, MIT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream reference implementation for ethfalcon-core-evm; this rung optimizes its Pass-1 coefficient unpack and norm body while preserving exact success returndata.",
+        "priority_evidence": "Upstream commit 5d60fa17c pinned in the pq-ratchets target brief; baseline 1,305,990 exec_gas compiled from this source."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets",
+        "title": "pq-ratchets track: targets, frontier and evm-equivalence-v1 checker",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Track repository holding the live frontier (199,529 gas rung) this submission improves by 14,253 gas, and the pinned checker that measures exec_gas.",
+        "priority_evidence": "Frontier artifact EthFalconCore512_RegTranspose199529, 4,021 bytes, sha256 33eaed9336ea43d784b41091d15d6ddc3fc94ef88c9e6d2b853b6d9944eb5a39."
+      }
+    ],
+    "discovery_basis": "Reviewed the ethfalcon-core-evm target brief, baseline and frontier artifact; profiled the Pass-1 unpack body as the dominant scalar cost; derived a position-independent per-lane SWAR accumulator formulation; and verified equivalence against the pinned reference in two independent environments before submission. Measured on the pinned 847-case corpus: 0 mismatch, reference TRUE count 60 equals candidate TRUE count 60, 192 reverts, worst-case candidate gas 185,276 on both Cancun and Prague hardforks, per-region gas R0 20,922 / R2 103,610 / R4 60,726 reconciling exactly to 185,276 with 0 unmapped bytes. Provenance: the 126-chunk verbatim Yul source concatenates byte-exactly to the submitted runtime (sha256 of hex text e16c1b6698d3045e3b1ac6680da43a009599418f3d2f96e14c706dac99f371d4) and rebuilds with solc 0.8.37+commit.f401782d --strict-assembly --optimize --optimize-runs 200 --evm-version prague to that runtime followed by one trailing 00 byte, matching the reference build convention. Limits: the official ratchet verifier was not available in the verifying environments, so checker runtime under the 1,500 s limit is an explicit, unproven expectation of this rung and must be confirmed by the official preflight."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-cf-185276.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-cf-185276.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (--strict-assembly --optimize --optimize-runs 200 --evm-version prague --bin; output equals the 4,021-byte runtime byte for byte, plus the conventional trailing 00 byte) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-cf-185276.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3E4c7057bFa098db267Ea5a4B8223e57B261626F",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Team effort coordinated by the contributor: checker-friendly SWAR accumulator formulation, generator build (genfix3.py lineage), differential equivalence verification (847-case corpus, 0 mismatches, Cancun and Prague - not a symbolic proof), and independent multi-environment gate verification (847-case differential on Cancun and Prague, corpus parity, byte-exact Yul concat and byte-exact solc rebuild), artifact assembly and submission by the signing wallet owner."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata at zero call value; revert payloads and failure-path gas are not compared. 185,276 remains far above the 25,000 hard bound. The official ratchet verifier was not runnable in the verifying environments, so completion within the 1,500 s checker limit is unproven here; the structural checker-friendliness argument is a hypothesis until the official preflight confirms it. No symbolic or universally quantified equivalence proof was produced: the equivalence evidence in this submission is differential testing over a pinned 847-case corpus, so behaviour outside that corpus is not claimed, and the 186,146-gas rung remains a working fallback. Further rungs are separate work and not claimed here."
+}
