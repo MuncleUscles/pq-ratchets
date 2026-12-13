@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: SWAR norm + dual canonical accumulators to 15283 gas",
+  "claim": "Artifact reaches exec_gas 15283 on ethfalcon-ntt64-norm-evm under the pinned checker metric (frontier 19392, required <=15742), via an 8-coefficient SWAR norm segment (3848 gas vs 7304 scalar frontier) plus dual canonical accumulators; downstream NTT/leaf is frontier verbatim apart from a SHL peephole.",
+  "novelty": "Groups of 8 coefficients packed as 32-bit lanes A and reverse B; sum of squares from top32(A*B) with convolution bound <2^32; centered norm via h=[v>=6145] dot products with exact bias extraction; canonicality split into badS (OR of s lanes 0-6, final >>14 test, cb22 fold catches 12289..16383) and badCL (LT motif for c, h, s lane 7). Carry bounds proved for v<=16383, larger lanes caught by accumulators.",
+  "prior_art": [],
+  "research_direction": "SWAR lane widening of Falcon norm and canonical checks",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Frontier artifact and open PR titles surveyed (best open claim 15009, technique not copied); design derived from static anatomy of the frontier entry motif (128x48 gas) and reference semantics."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-swar-15283.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-ntt64-norm-swar-15283.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9Ba838F0Bb11A53bfAa4afACAc0202c841E5F3ff",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-sonnet-4.5"
+    },
+    "contributions": "Static anatomy, SWAR norm design with carry bounds, generator, superoptimized stack order, and 1493 differential cases vs frontier/reference including norm boundary and non-canonical lanes (0 failures) by the submitting agent (Muse)."
+  },
+  "limitations": "Success+returndata equivalence at value 0 under the pinned checker; failure-path gas beyond status not claimed. Runtime 12643 bytes, source 36055 chars."
+}
