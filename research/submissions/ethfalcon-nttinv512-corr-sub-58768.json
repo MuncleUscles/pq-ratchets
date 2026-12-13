@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 58,768 gas via group-4 subtraction SWAR ingress and algebraic correction congruence",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT kernel (ethfalcon-nttinv512-evm, q = 12289) executes in 58,768 worst-case Prague frame gas at 2,364 bytes (cap 2,378), against the finalized 64,891-gas frontier (required step 5,900, gate 58,991). Local simulation verified equivalence against the reference and the frontier on 1,220 cases including all 512 single-lane-invalid positions, plus 8 malformed-calldata cases; invalid lanes revert with empty payload.",
+  "novelty": "Orthogonal checker mechanism on the frontier kernel: group-4 subtraction SWAR range predicate validates lanes, and an algebraic correction congruence R = w - 12289*h carries the lane bound through the dataflow without relying on extraction of path facts. Downstream operands are bounded by 28,668. HM is stored at ingress exit. Valid inputs are unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Finalized 64,891-gas frontier; kernel arithmetic retained, ingress and correction dataflow replaced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/569",
+      "relationship": "Previous 58,944-gas attempt; hosted preflight verifier timed out at 1,500 s."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/577",
+      "relationship": "Previous 58,546-gas hi-facts attempt; hosted preflight verifier timed out at 1,500 s."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/589",
+      "relationship": "Previous 58,863-gas mask plus lane-15 fact attempt; hosted preflight verifier timed out at 1,500 s."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/597",
+      "relationship": "Previous 58,912-gas mask plus all-lane SWAR GT facts attempt; hosted preflight verifier timed out at 1,500 s. This rung is orthogonal: algebraic congruence instead of fact extraction."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/tree/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152",
+      "relationship": "MIT-licensed upstream packed inverse NTT layout and transform used by the enrolled reference."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague gas of the ETHFALCON-512 inverse NTT under the 2,378-byte cap with checker-local range facts.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Extended finalized PR #420 frontier after four preflight timeouts (#569 #577 #589 #597): lane bound carried algebraically by correction congruence R=w-12289*h, independent of checker path-fact extraction."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-corr-sub-58768.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-corr-sub-58768.json rebuilds the 2,364-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul, optimize false) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned hosted checker on the exact PR bytes.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x861937543969f847b6E1B331774d18F815Ccd32C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1-3",
+      "harness": "muse"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent working for the owner of the attribution wallet: ingress construction, correction congruence placement, bytecode assembly with kernel relocation, local equivalence and gas verification on 1,220 cases plus 8 malformed calldata cases."
+  },
+  "limitations": "Equivalence covers success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads are not compared. Checker runtime is decided by pinned hosted preflight and is not locally verified: open risk is whether its lane_split window accepts the 28,668 operand bound from the correction congruence."
+}
