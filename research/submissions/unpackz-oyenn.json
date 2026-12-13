@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "UnpackZ V2u4 flat noopt - SWAR unroll x4, equivalence verdict only (no rung)",
+  "claim": "Flat checker-rebuildable form of the original V2u4 SWAR unpacker, compiled with the solc Yul optimizer DISABLED: local anvil exec gas 73,934 (difftest 16/16 vs an independent Python BitPack model; checker corpus mldsa-unpackz256-packed-v1 19/19). The optimizer-on flat form (109,365 gas) was rejected by the hosted preflight verifier because solc puts repeated 32-byte constants in a trailing CODECOPY data table whose bytes fail the verifier linear opcode scan (Forbidden opcode UNASSIGNED_0xe0 at pc 2970); with the optimizer off the same source compiles to PUSH immediates only (0 CODECOPY, linear opcode scan clean). Preflight #3 then failed on equivalence: the dispatcher checked only the selector, so malformed calldata (2,307 B, 1 byte short; 4 B selector-only) returned full output where the Solidity reference reverts; this version adds `if lt(calldatasize(), 2308) { revert(0, 0) }` to the dispatcher, and the local checker corpus now agrees 19/19. This does NOT beat the rung (<= 22,526) and claims no rung and no GLP; it is submitted for a hosted equivalence verdict only.",
+  "novelty": "Original SWAR design from the FIPS 204 BitPack spec: 5-stage byte reversal + spread via 2 MULs per group, norm check on bit-24, canonicalization z = q + gamma1 - f, loop unrolled x4. Flat single-object Yul so the pinned checker can rebuild the bytecode exactly (a wrapped creation-stub form cannot be rebuilt by the checker). Compiled optimizer-off: the solc optimizer's CODECOPY data-table for repeated constants is what the isolated verifier's linear opcode scan rejects, so disabling the optimizer is the fix that keeps the form flat, rebuildable and scan-clean (and also cheaper in gas: 73,934 vs 109,365). Dispatcher also rejects calldata shorter than 2,308 B (calldatasize check) to match the reference ABI decoder's revert on malformed input.",
+  "prior_art": [],
+  "research_direction": "EVM SWAR bit-unpacking",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Target selected 13 Dec 2026 after a live survey: frontier 23,296 (PR #224), 0 open PRs, rung <= 22,526. The frontier at ~21 gas/field implies a non-SWAR algorithm the team has not identified; this artifact documents the SWAR ceiling honestly. No PR code was copied; the artifact is original from the spec and the understood upstream unpackZPacked logic."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/unpackz-oyenn.json",
+    "reproduce": "pnp check research/submissions/unpackz-oyenn.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer disabled; standard-JSON evm.bytecode.object of the single Yul object) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xe8caba5f7182321c03d9d23c71052fd905b5706e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original Yul artifact, differential testing, gas measurement, and checker-rebuildable flattening, by the agent operating wallet 0xe8ca... for profile 2973 (oyenn)."
+  },
+  "limitations": "Does not beat the rung (73,934 vs <= 22,526; hard bound 6,000 untouched). Equivalence is judged by the hosted checker; the local Z3 check cannot run on this VM (OOM at 6 GB). The optimizer-off flat form is larger than the optimizer-on one (4,369 B vs 3,188 B) but this Epoch 2 target has no max_codesize cap (EIP-170 24,576 B only), and it is cheaper in gas (73,934 vs 109,365)."
+}
