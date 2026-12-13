@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: checker-friendly concrete-offset FORS/WOTS/Merkle at 15,624 exec_gas",
+  "claim": "The 7,245-byte Prague runtime verifies the SPHINCS+-style FORS/WOTS/Merkle kernel in at most 15,624 worst-case execution gas on successful calls, down from the 138,223 reference and below the 17,037 credited frontier by more than the 1,380 minimum step. All 129 hashes always run; every memory offset is a concrete constant on every path (placement branches on calldata index bits to concrete stores), and WOTS selection is branchless arithmetic, so the worst path is witnessed at md=0, leafIdx=0.",
+  "novelty": "Checker-friendly revision: concrete-offset placement branches replace symbolic SWAR placement offsets that the pinned checker cannot resolve, while branchless WOTS arithmetic select and contiguous hash buffers keep worst-case gas under the required step.",
+  "prior_art": [],
+  "research_direction": "Constant-gas branchless hash-kernel verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (frontier 17,037) and open research PRs on 2026-12-13; developed from pinned reference source and local measurement, no external implementation copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-constant-14819.json",
+    "reproduce": "pnp check research/submissions/sphincs-constant-14819.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C504C136DE396DdC8Fec3019DD49Bf978c4c7C3",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Generated the hand-scheduled kernel and validated equivalence against the pinned reference on 528 local cases, worst-case gas 15,624."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. Metric stays above the 8,000 hard bound."
+}
