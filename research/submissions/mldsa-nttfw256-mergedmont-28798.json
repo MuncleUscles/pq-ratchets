@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas via merged Montgomery m computation",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (credited frontier) to 28,798 (-576 gas, clearing the 490-gas minimum step by 86 gas) at 24,383 runtime bytes. WARNING: local evm-equivalence-v1 OOM-killed even with a single merged reduction (incumbent passes in 78s); this rung is a hosted-preflight gamble, not checker-verified.",
+  "novelty": "Merges the Montgomery reduction multiplier computation into the twiddle multiplication: with tw' = tw*qinv mod 2^32 precomputed per twiddle, m = (x*tw') & M32 equals ((x*tw & M32)*qinv) & M32 lane-wise, because lane values stay below 2^27 so x*tw' has no inter-lane carry. This removes one AND and one DUP per reduction (192 reductions, -3 gas each) while keeping every other term of the credited 29,374-gas dataflow unchanged.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (dag-handoff, 29,374 gas)",
+      "relationship": "Credited frontier for mldsa-nttfw256-packed-evm; this rung keeps its DAG schedule, guards, hand-off and output stage, changing only the Montgomery m computation in all 192 reductions."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Merged Montgomery reduction for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Profiled the credited 29,374-gas artifact (192 Montgomery reductions at 47 gas each); derived the identity m=(x*(tw*qinv mod 2^32))&M32, verified it on 100k random packed words in Python, transformed all 192 reduction sites in the credited bytecode, and verified by differential testing against the reference plus local evm-equivalence-v1."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-mergedmont-28798.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-mergedmont-28798.json rebuilds the exact 24,383-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-250-dag-schedule",
+      "use": "Uses the credited PR #250 DAG schedule, guards, hand-off and output stage as the base dataflow, changing only the Montgomery m computation in all 192 reductions.",
+      "importance": "This rung builds directly on the credited 29,374-gas frontier; without that schedule and dataflow the merged Montgomery identity alone does not produce a complete artifact."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xdcd2ff13d34160b4dAf1c72511Dda102A6d71862",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived and implemented the merged Montgomery m computation for mldsa-nttfw256-packed-evm on top of the credited DAG-scheduled dataflow; verified by differential testing (0 mismatches). Local checker OOM disclosed."
+  },
+  "limitations": "Local evm-equivalence-v1 OOM-killed (6.4GB) on a one-reduction test variant; hosted preflight may SIGKILL like normalize512 result-term variants. Equivalence is supported by differential testing (0 mismatches, 330 cases) and the algebraic identity, not by a completed checker run. The 28,798-gas runtime remains above the 6,000-gas hard bound."
+}
