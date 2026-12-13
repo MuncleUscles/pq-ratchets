@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 22,534 gas via credited coset8 scatter-broadcast multiplier port",
+  "claim": "verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256) (selector 0x791cd9d1), the 6-round GF(2^128) sumcheck PIOP + Keccak-256 Fiat-Shamir + PCS_claim verifier, executes in 22,534 worst-case Prague EVM execution gas with 1,780 bytes of MIT-licensed Yul runtime bytecode (<= 2,048-byte max_codesize cap, verbatim-rebuilt by pinned solc 0.8.37), 3,176 gas below the credited 25,710-gas frontier and beyond the 2,750-gas min step (threshold <= 22,960).",
+  "novelty": "Ports the credited coset8 scatter multiplier (descending overlapping Karatsuba limb scatter, unaligned MLOAD+MUL 3-lane byte broadcast, K=2 Horner tiles, parallel tower reduction) into the privacy PIOP round loop: 8 challenge masks are built once per round and shared by both Horner products, exactly as in the credited frontier's sharing structure, while the multiplier expression atoms are those of the credited coset frontier that passed the pinned checker locally in ~91 s. New glue is memory-resident (transcript/z/running/ok in fixed slots clear of the scatter window) and masks each coset-style unmasked reduction to canonical 128 bits before the c1/c0 XORs, which the coset target could defer but the sumcheck running claim cannot.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+      "relationship": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm at 25,710 gas (2,010 B); supplies the target semantics, per-round mask sharing structure and threshold this rung beats."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Credited frontier on sibling target leanpcs-gf128-mulfield-coset8-evm at 11,740 gas (PR #243, MIT); its prepare/product/reduction multiplier blocks are ported here with attribution."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/501",
+      "relationship": "Open uncredited scatter-Horner port claim at 21,945 gas; hosted preflight timed out at 1,500 s. Cited for priority honesty; no code copied from it (multiplier blocks come from the credited coset artifact)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/254",
+      "relationship": "Open uncredited packed-coefficient claim at 21,924 gas; preflight Z3 unknown at 940 s. Cited for priority honesty; no code copied."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for the leanPCS privacy PIOP sumcheck verifier while keeping GF(2^128) multiplier expressions identical to a credited, checker-proved sibling artifact.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+        "title": "leanPCS privacy PIOP sumcheck at 25,710 gas",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Credited incumbent frontier on this target.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; re-verified live 2026-12-13 (research head 25a94c220464)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+        "title": "leanPCS coset-8 fold in 11,740 gas via scatter-Horner",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Credited sibling frontier supplying the scatter multiplier blocks ported here (MIT).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (PR #243); local checker passed ~91 s per its record."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "Upstream leanPCS privacy PIOP specification",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Pinned upstream MIT specification defining the sumcheck, tower and transcript.",
+        "priority_evidence": "Pinned commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3 in target.json."
+      }
+    ],
+    "discovery_basis": "Re-verified live frontiers/open PRs 2026-12-13: privacy frontier 25,710 (threshold <=22,960), coset frontier 11,740 (threshold <=10,140, open claims to 9,000 in PR #595); privacy chosen for the precedented credited-multiplier port. Local simulator reproduces both credited frontiers exactly (25,710 and 11,740); candidate measured at constant 22,534 success-path exec_gas and differential-tested against the credited privacy frontier bytecode on 252 cases (120 full-range random, 60 structured ok=1 sumchecks, 20 mutated-final, 40 zero/max-boundary, short/wrong-selector/trailing/top-bit calldata), identical success/returndata."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-port-22534.json",
+    "reproduce": "Run pnp check research/submissions/leanpcs-piop-scatter-port-22534.json with the pinned evm-equivalence-v1 checker to rebuild the MIT Yul source with solc 0.8.37, prove equivalence, and measure worst-case execution gas. Local evidence only so far: exact-frontier-reproducing simulator at 22,534 gas plus 252 differential cases vs the credited frontier; the pinned checker has not been run locally.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5131f949a05994425de4e6b706006de4049944d6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the memory-resident PIOP round glue and canonical-mask adaptation porting the credited coset8 scatter multiplier (Lord-Bogdanoff, PR #243, MIT) into the privacy sumcheck, achieving 22,534 exec_gas in 1,780 bytes, with AI assistance. Credits luclu (25,710 privacy frontier) and leanEthereum upstream (MIT)."
+  },
+  "limitations": "Covers the standalone verifyPrivacyPiop frame under the pinned Prague evm-equivalence-v1 metric and 2,048-byte cap, above the 3,500-gas hard bound. Equivalence is for the pinned checker to prove in preflight; note identical-design open scatter ports (PR #501/#505/#395) timed out in hosted preflight at 1,500 s, so checker decidability at 12 products / 6 Fiat-Shamir challenges is the principal risk despite the coset original passing locally in ~91 s."
+}
