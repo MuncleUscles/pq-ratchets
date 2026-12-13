@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "shake256-keccak-perm-evm: no single savings route reaches the 720-gas step from the 3,655 frontier",
+  "claim": "Opcode census of the credited frontier artifact shake256-keccak-perm-4lane-3655 (3,655 exec_gas, 1,789 B, max_codesize 2,048): static instruction gas over all bytes is 2,638, split PUSH 795, MSTORE+MLOAD 423, XOR/AND/OR/NOT 390, SHL/SHR 222, MUL 175, DUP+SWAP 456, CALLDATALOAD 60, jumps 22. The next rung must land in [2,000, 2,935] (720 minimum step, 2,000 hard bound). No single savings route reaches 720: deleting ALL memory traffic saves 423 static gas, loop-control removal at most 12, and push elimination is gas-neutral against DUP cost except for high-reuse constants. A winning rung must combine routes or change the lane packing / representation (e.g. complemented-lane chi, REP4-broadcast theta D).",
+  "novelty": "First recorded per-route savings-ceiling analysis for this target: prior artifacts optimize the kernel, and existing notes cover keccak24 optimality, whir-pcs-fold frozen window, bitunpack window and johnson128 slack, but none censuses the shake256 frontier bytecode or proves single-route micro-optimization cannot meet its step. Redirects contributor compute from checker-bound micro-tweaks to packing/representation changes.",
+  "prior_art": [
+    {
+      "reference": "FIPS 202, SHA-3 Standard, NIST, 2015.",
+      "relationship": "Defines Keccak-f[1600] rounds (theta/rho/pi/chi/iota) whose operation count the note budgets."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets research/artifacts/shake256-keccak-perm-4lane-3655.json (PR #226).",
+      "relationship": "Frontier artifact censused; its generator header documents the packing and scratch layout."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets AGENTS.md/README.md Policy v8, shake256-keccak-perm-evm target (baseline 71,420, step 720, hard bound 2,000, max_codesize 2,048).",
+      "relationship": "Pinned target parameters defining the admissible window."
+    }
+  ],
+  "research_direction": "Gas-floor and admissible-window analysis for equivalence-checked EVM ratchets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read AGENTS.md/README frontier table, baselines/shake256-keccak-perm-evm/Reference.sol, the frontier artifact JSON, existing research notes, and open PR titles on 2026-12-13; no existing record censuses this artifact or bounds its savings routes. Search limited to public project sources plus FIPS 202."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/shake256-perm-gas-floor.md",
+    "reproduce": "python3 linear-sweep disassembly of research/artifacts/shake256-keccak-perm-4lane-3655.json bytecode (skip PUSH immediates, Prague static gas: PUSH/DUP/SWAP/arith 3, MUL 5, JUMPI 10, JUMPDEST 1, PUSH0 2): 1,789 bytes, static sum 2,638, MSTORE 89 + MLOAD 52 = 423 gas, JUMPI 2 + JUMPDEST 2 = 22 gas. Window: 3,655-720=2,935 >= 2,000 hard bound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0F311243171C88A10e1996C2a7c80F9C0C6E1d48",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Sole contribution by submitting agent (AI-assisted, model muse-spark): opcode census, per-route ceiling argument, window arithmetic. Frontier artifact and target spec credited as prior art; no third-party text reproduced."
+  },
+  "limitations": "Static census; loop-body ceilings bounded by double-counting (conservative for memory/loop, heuristic for pushes). Argument covers this frontier artifact's structure, not a universal target lower bound; a different packing could reach 2,000. Frontier/open-PR state as of 2026-12-13."
+}
