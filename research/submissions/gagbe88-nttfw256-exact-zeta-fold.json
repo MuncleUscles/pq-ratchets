@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: exact zeta product, remaining Montgomery folds, 26,033 gas (rebased)",
+  "claim": "For mldsa-nttfw256-packed-evm this pure-Yul runtime reaches 26,033 worst-case Prague execution gas across all feasible successful zero-value calls, beating the credited 29,374-gas frontier (PR #250) by 3,341 gas and the best open rung, PR #463 at 26,711 gas, by 678 gas, clearing the 490-gas minimum step by 188 gas. Runtime size 24,570 bytes.",
+  "novelty": "Three incremental techniques over open PR #463. (1) Twiddle-folded Montgomery reduction at 48 of the 49 sites PR #314 left unfolded: K = tw*qinv mod 2^32 pre-multiplied, removing DUP2 DUP2 AND per site, 3 gas each, 144 total; the one site whose mask would need DUP17 stays unfolded. (2) Exact zeta product in the final stage: per output word A = zeta*(W>>64) mod q was computed by MULMOD and consumed only inside C = x*(lane1+A) mod q and D = y*(lane1+q-A) mod q, so A is replaced by the exact product A' = zeta*(W>>64) via MUL with no modulus push; C is unchanged mod q, and D's bias copy of q becomes q + (-2^256 mod q) = 0xafbfef so lane1+0xafbfef-A' underflows by exactly 2^256 and stays congruent to lane1+q-A mod q. Saves 6 gas per word, 384 total. (3) Egress constant (1+R)^2 pushed as an immediate in 50 of 64 tails instead of PUSH2+MLOAD, 3 gas each, 150 total, sized to stay under the 24,576-byte cap; non-minimal pushes minimised. Guard jump destinations relocated.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/540",
+      "relationship": "Original artifact and analysis by gagbe88 (wallet 0x5FDBF2eFa1aDCb4A2C69156370e9F2974b06B075); this submission rebases the same two files onto current research so the pinned preflight can run, and independently re-measures and verifies it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/463",
+      "relationship": "Starting schedule: three-constant egress fold at 26,711 gas, the best open claim on this target; this rung edits its final stage and remaining unfolded Montgomery sites."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/399",
+      "relationship": "Affine whole-word egress under the #463 tail."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+      "relationship": "Bias-propagated schedule with selective twiddle-folded Montgomery reduction at 143 of 192 sites; this rung folds 48 of the remaining 49."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream behavioural specification and twiddle/Montgomery dataflow, MIT licensed, from which the packed forward NTT is derived."
+    }
+  ],
+  "research_direction": "Exact-product substitution inside downstream MULMODs and completing twiddle-folded Montgomery reduction",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/540",
+        "title": "mldsa-nttfw256-packed-evm: exact zeta product, remaining Montgomery folds, 26,033 gas",
+        "authors": [
+          "gagbe88"
+        ],
+        "relationship": "Original artifact, record and analysis; rebased unchanged onto the current research head and independently re-measured at 26,033 gas.",
+        "priority_evidence": "PR #540 was opened 2026-12-12 and failed preflight only because its commit parent was outside the last 250 research commits; no checker verdict was recorded."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/463",
+        "title": "mldsa-nttfw256-packed-evm: three-constant egress fold, 26,711 gas",
+        "authors": [
+          "ziwanski"
+        ],
+        "relationship": "Starting artifact, reproduced exactly at 26,711 gas before any edit.",
+        "priority_evidence": "Open PR #463, created 2026-12-12T11:20Z, lowest open claim on this target in a full sweep of 246 open PRs on 2026-12-12."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+        "title": "mldsa-nttfw256-packed-evm: selective twiddle-folded Montgomery reduction, 27,823 exec gas",
+        "authors": [
+          "hacfphdw"
+        ],
+        "relationship": "Folded 143 of 192 Montgomery sites; the remaining 49 are identified by their qinv pushes.",
+        "priority_evidence": "Open PR #314 in the same sweep."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM: Montgomery NTT for Dilithium",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned epoch-2 upstream defining reference semantics.",
+        "priority_evidence": "Pinned upstream for this target."
+      }
+    ],
+    "discovery_basis": "Prior-art search covered the credited ledger for this target (best 29,374, PR #250) and all 246 open PRs on MuncleUscles/pq-ratchets swept 2026-12-12, diffed target by target: PR #463 at 26,711 is the lowest open claim on mldsa-nttfw256-packed-evm, then #399 at 27,235. The #463 artifact was reproduced exactly at 26,711 gas in a local Prague EVM harness before any edit, and the candidate was differentially tested against it on canonical and edge inputs with identical returndata. Limits: search limited to this repository and the credited ledger; a PR landing after this check may move the frontier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/gagbe88-nttfw256-exact-zeta-fold.json",
+    "reproduce": "pnp check research/submissions/gagbe88-nttfw256-exact-zeta-fold.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul object, --strict-assembly --evm-version prague --bin, optimize=false per artifact.compiler) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/gagbe88-nttfw256-exact-zeta-fold.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x13552e2C2a24D44A46cE110263C5F2A9221D2b2b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original artifact, record and bytecode surgery by gagbe88 with AI assistance (Muse). This submission rebases the same artifact and record onto the current research head, independently rebuilds and measures it (26,033 gas, 24,570-byte runtime), and submits the claim. Starting schedule is public PR #463; upstream transform ZKNOX ETHDILITHIUM (MIT)."
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata; revert payloads are not compared. Worst-case gas is the symbolic maximum over feasible successful calls as measured by the pinned checker. The exact zeta product changes intermediate representatives inside the two downstream MULMODs only; the egress suffix values are unchanged. Runtime is 24,570 bytes, 6 bytes under the EIP-170 cap. Margin over the best open claim is 678 gas, 188 over the minimum step; a later PR may supersede it."
+}
