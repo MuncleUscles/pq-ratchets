@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Optimize unpackZPacked bit-unpacking for ETHDILITHIUM",
+  "claim": "Optimizes unpackZPacked in inline assembly.",
+  "novelty": "Eliminates redundant memory copies and calldata loads in unpackZPacked using inline assembly.",
+  "prior_art": [],
+  "research_direction": "Minimize EVM execution gas for ETHDILITHIUM unpackZPacked.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built on baselines/mldsa-unpackz256-packed-evm/Reference.sol."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-packed-evm-b397fa.json",
+    "reproduce": "pnp check research/submissions/mldsa-unpackz256-packed-evm-b397fa.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-unpackz256-packed-evm-b397fa.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6ae94e555a486ed09bfb5956591d9945c8af6f92",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Optimized unpackZPacked."
+  },
+  "limitations": "Targets unpackZ(bytes32[72]) under solc 0.8.37."
+}
