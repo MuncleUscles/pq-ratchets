@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 182,304 gas via SWAR Stage-1 s2 range/centering splice with SAR lane extraction and biased-ADDMOD final-norm centering",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 182,304 worst-case Prague EVM execution gas with 3,914 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 199,529-gas frontier (PR #320) by 17,225 gas (-8.63%, clearing the 186,529 qualifying ceiling under min_step_delta = 13,000 by 4,225 gas) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,123,686 gas (-86.04%).",
+  "novelty": "Two coordinated splices on the PR #320 frontier, everything else byte-identical modulo relocation: (1) Stage-1 s2 norm (frontier bytes 203-526, 31,232 gas) replaced by a 216-byte SWAR loop: per compact word W, t = W + rep16(0x4fff) gives an exact range test ((t|W) & rep16(0x8000)) == 0 iff every lane < 12289, accumulated into the frontier valid flag (single path, no early exit); m = (t + rep16(0x1800)) & rep16(0x8000) flags lanes >= 6145 and C = W + 26*(m>>4) - ((m>>4)>>11) holds centered lanes c mod 65536 with no inter-lane carry on the valid path; lanes are extracted signed via SAR(240, MLOAD(0x3e-2k)) from C stored at 0x20 and squared scalarly. Stage-1: 31,232 -> ~17,100 gas. (2) Final-norm centering bias at all 8 ADDMOD sites: biasing the ADDMOD lane argument by +6144 turns GT/MUL/ADD centering into a single SUB (6144 - v), square-identical including the c = 6144 sign flip, saving 6 gas/lane x 512 = 3,072 gas. Differential fuzz vs frontier (94 cases: random canonical/raw, boundary lanes 6144/6145/12288/12289/65535, near-norm-bound, short/wrong-selector/trailing calldata) shows 0 mismatches; exact solc 0.8.37 rebuild byte-matches.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas. This rung splices its Stage-1 s2 norm and final-norm centering, keeping all NTT/vecmul/inverse passes byte-identical modulo relocation, reaching 182,304 gas (-17,225)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/460",
+      "relationship": "Open rival exploring SWAR Stage-1 range/centering with SAR lane extraction and biased-ADDMOD final-norm centering at a claimed 180,157 gas; its preflight stopped on submission JSON formatting, not on the proof. This rung independently implements the same technique family with a valid-flag (non-branching) range accumulation and same-size ADDMOD site patches."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/528",
+      "relationship": "Open rival exploring SWAR Stage-1 range check/centering and ADDMOD-bias Pass-3 centering at a claimed 186,490 gas; preflight timed out at 1,501s."
+    }
+  ],
+  "research_direction": "Sub-186k ETHFALCON-512 core via SWAR Stage-1 s2 norm splice and biased-ADDMOD final-norm centering on the PR #320 frontier.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 199,529-gas frontier improved here by 17,225 gas (-8.63%) via Stage-1 and final-norm splices.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (PR #320)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/460",
+        "title": "ethfalcon-core-evm: 180,157 gas via SWAR s2 range/centering with SAR lane extraction and biased ADDMOD final-norm centering",
+        "authors": [
+          "Connor-Kenway3"
+        ],
+        "relationship": "Open PR describing the SWAR Stage-1 + ADDMOD-bias technique family adapted here with valid-flag accumulation.",
+        "priority_evidence": "Open PR #460 on MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Phase anatomy of the PR #320 frontier (Stage-1 s2 norm 31,232 gas and final norm 46,291 gas of 199,529) plus open-rival technique angles (#460/#528) identified SWAR Stage-1 centering with scalar squares and ADDMOD-bias centering as the tractable slack; window scheduling measured ~0 slack on NTT bodies."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-core-20261212222047.json",
+    "reproduce": "pnp check research/submissions/r-core-20261212222047.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8cFBb37Fe19F7353bf22332d1BC23B21E90B9967",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 182,304-gas ETHFALCON-512 core splice: SWAR Stage-1 s2 range/centering with SAR lane extraction and scalar squares, biased-ADDMOD final-norm centering at 8 sites, relocation of the PR #320 suffix; verified exact solc 0.8.37 rebuild (3,914 / 4,045 B) and differential fuzz vs the frontier. AI assistance disclosed."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound."
+}
