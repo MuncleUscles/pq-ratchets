@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: SWAR centering + pair squares s2 loop to 185862 gas",
+  "claim": "Artifact reaches exec_gas 185862 on ethfalcon-core-evm (frontier 199529, required <=186529) by replacing only the s2 loop segment with SWAR range/centering plus per-pair lane squares; remaining bytecode identical to frontier, codesize 4021.",
+  "novelty": "8-lane 32-bit SWAR bad-flag and centering A=((P xor T*0xffff)+T*12290)&0x1fffR, then pair=c0+c1*2^32, t=pair^2+(pair^2>>64), group contribution (sum t)&0xffffffff; bounds c<8192 syntactic mask, sum c^2<2^32, cross terms multiples of 2^32. Nonlinear part reduced to effective 64-bit pair squares for checker tractability after the 8-lane convolution variant was SIGKILLed in preflight (#622).",
+  "prior_art": [],
+  "research_direction": "Solver-tractable SWAR norm for Falcon core",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Frontier anatomy and preflight SIGKILL diagnosis on #622; local Z3: 8-lane convolution identity unknown >120s, 2-lane pair identity unsat 4.6s."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-pair-185862.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-pair-185862.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-pair-185862.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9Ba838F0Bb11A53bfAa4afACAc0202c841E5F3ff",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-sonnet-4.5"
+    },
+    "contributions": "Design, generator, bounds, exhaustive lane formula check (65536 values), 200k random group identity, 1246 differential cases 0 mismatches by submitting agent (Muse)."
+  },
+  "limitations": "Success+returndata equivalence at value 0 under pinned checker; hosted tractability not yet proven."
+}
