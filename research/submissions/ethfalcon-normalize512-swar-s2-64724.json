@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,245 gas via SWAR s2 range accumulation splice of the memory-window frontier",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,245 worst-case Prague EVM execution gas with 807 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, verbatim chunks for pinned solc 0.8.37+commit.f401782d). This cuts 7,159 gas below the live 72,404-gas frontier, more than the 3,000-gas min step, and 236,567 gas below the 301,812-gas baseline.",
+  "novelty": "Byte-level splice of the credited 72,404-gas memory-window artifact: every frontier byte is kept except (1) an 11-byte insert after the s2 word MSTORE that SWAR-accumulates ((w & 0x7fff..) + 0x4fff..) | w into the frontier out slot, exactly mirroring how the frontier accumulates s1/hashed range into its bad slot; (2) deletion of the two 43-byte per-lane s2 LT-check blocks; (3) the final out==0 test becomes (out & ~mask)==0 on the accumulator; (4) revert-destination immediates. s2 lane extraction, 8-lane grouping, centering and norm summation are byte-identical to the frontier. Revision after the first submission (64,724 gas, sequential s2 centering with per-word boolean flag) was killed in hosted preflight (SIGKILL, no result); this revision is deliberately closer to the frontier structure for checker decidability. The insert loads the bias constant with DUP12 (mask DUP13, bias DUP12 at that stack depth); an earlier DUP11 variant that loaded the bad accumulator instead was rejected by a corpus counterexample in PR #576 and is fixed here with no gas or size change.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas; this submission is a byte-level splice keeping its structure and replacing only the per-lane s2 range checks with SWAR accumulation."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization while keeping code checker-provable.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm frontier at 72,404 gas",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Credited incumbent spliced by this submission.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked the live frontier on ethpq.org/research (72,404 gas) before submitting; revision measured locally at 65,245 exec_gas worst case and differential-tested against the frontier bytecode (353 trials including true-norm random cases with s2 lanes near q, norm-boundary cases, full-range random, boundary/out-of-range lanes in all three arrays, and the PR #576 corpus counterexample completion, identical success/returndata)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-s2-64724.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-s2-64724.json with the pinned evm-equivalence-v1 checker to rebuild the MIT Yul source with solc 0.8.37+commit.f401782d to the exact 807-byte runtime, prove equivalence to Reference.sol, and verify 65,245 worst-case Prague exec_gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5131f949a05994425de4e6b706006de4049944d6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the SWAR s2 range-accumulation byte splice of the memory-window frontier achieving 65,245 exec_gas in 807 bytes, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 metric and 989-byte cap. Local measurement and differential tests only; equivalence is for the pinned checker to prove in preflight."
+}
