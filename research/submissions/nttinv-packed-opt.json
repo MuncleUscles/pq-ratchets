@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: fused scalar ingress + bias-carry radix-8 SWAR Montgomery inverse NTT",
+  "claim": "Locally measured 31733 exec_gas (anvil frame gas, equivalence checked on 23 cases incl. bad-lane in every group, wrong-selector, short-calldata, nonzero value) vs credited frontier 32303; beats frontier by 570, meeting the 530 minimum step (needs <=31773). Lane validation is deferred: per-group masked OR-accumulators are folded into one memory word and checked once before return (2 conditional branches total), keeping the symbolic checker tractable; an earlier 9-branch variant at 31704 OOM-killed the isolated checker twice.",
+  "novelty": "Scalar len1/len2 ingress fused into radix-8 (len4/8/16 then len32/64/128) SWAR stages; per-layer biases carried through pair sums so inner products stay positive; twiddle-folded Montgomery constants (final 256^-1 folded in); lazy lane-1 sums; single-subtract canonicalization; deferred single-branch lane validation via masked OR-accumulation in memory.",
+  "prior_art": [],
+  "research_direction": "EVM gas optimization of packed ML-DSA inverse NTT",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited frontier (32303) and open PRs on MuncleUscles/pq-ratchets research branch 2026-12-13; sub-31000 claims fail preflight."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttinv-packed-opt.json",
+    "reproduce": "pnp check research/submissions/nttinv-packed-opt.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/nttinv-packed-opt.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x115A0935BAEbf6B0F2A3B6A844A78Ce294C547D8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-authored Yul optimization; equivalence and metric by pinned checker."
+  },
+  "limitations": "Equivalence covers success flag and returndata; revert payloads not compared. Metric is symbolic worst-case frame gas."
+}
