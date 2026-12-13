@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Hybrid SWAR-difference ETHFALCON normalize512",
+  "claim": "The ethfalcon-normalize512-evm candidate uses at most 62396 execution gas in local concrete tests, below the 69404 rung bar from the 72404 credited frontier, within 971 runtime bytes.",
+  "novelty": "Only the modular s1 difference and range checks are SWAR over 32-bit slots; centering and every square are scalar per lane, with no packed dot product or SWAR centering.",
+  "prior_art": [],
+  "research_direction": "SWAR packed-lane EVM optimization",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited ledger and open PR 281 checked 2026-12-12; GitHub rate limits limited other open PR enumeration."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-v1.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-v1.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague, Yul, no optimizer) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9747E1980F2a8997ACc41648E59ADc51034CF9aE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate Yul, concrete tests and checker verification performed by the contributor agent."
+  },
+  "limitations": "Equivalence does not cover revert payloads or failure-path gas. Local concrete tests passed 125/125, but the local official checker was OOM-killed on a 6 GB VM without a verdict (as was a fully per-lane variant); hosted preflight is requested and no equivalence pass is claimed yet."
+}
