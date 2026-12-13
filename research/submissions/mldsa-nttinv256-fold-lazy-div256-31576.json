@@ -5,13 +5,7 @@
     "wallet": "0xFF3E7F521a99623e64AbD4b0AD39ce65CdAee0e2"
   },
   "claim": "24,474-byte Yul runtime measures 31,576 Prague gas for mldsa-nttinv256-packed-evm (-727 vs credited frontier PR #515 at 32,303; min step 530, ceiling 31,773). Byte-identical solc 0.8.37 strict-assembly rebuild. Differential vs frontier bytecode: 1,500 random valid inputs, structured/max-lane/q-multiple patterns, lane-1-heavy inputs and revert edges all match on success flag and exact return data. Hosted check is authoritative.",
-  "dependencies": [
-    {
-      "id": "pr-325-frontier-32951",
-      "importance": "Establishes the previous awarded gas record and the schedule transformed here.",
-      "use": "Prior credited 32,951-gas frontier schedule."
-    }
-  ],
+  "dependencies": [],
   "evidence": {
     "artifact_path": "research/artifacts/mldsa-nttinv256-fold-lazy-div256-31576.json",
     "kind": "ratchet",
