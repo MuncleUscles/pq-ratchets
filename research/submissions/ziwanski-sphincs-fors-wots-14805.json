@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: 14,805 gas via a straight-line generator with packed ADRS and branch-free WOTS chains",
+  "claim": "14,805 exec_gas on sphincs-fors-wots-evm under the pinned evm-equivalence-v1 checker (live best 17,037, rung 15,657, hard bound 8,000). The artifact is emitted by a Python generator as straight-line bytecode: no loops, no dynamic jumps, every ADRS word packed into one stack value and every WOTS chain unrolled branch-free.",
+  "novelty": "The reference compiles from Solidity and pays for its loop control, its memory-backed ADRS struct and its per-step bounds checks. This artifact removes all three at generation time: the FORS and WOTS loops are unrolled so each Keccak call is a fixed sequence, the ADRS layer/type/word fields are packed into a single 256-bit value built by shifts and ORs rather than stored to memory, and the WOTS chain step is branch-free so the digit selects the number of hash applications without a jump. Against the live best (17,037, PR #5) the saving is 2,232 gas; against the rung (15,657) it is 852.",
+  "prior_art": [],
+  "research_direction": "Straight-line generation of the SPHINCS+ verification kernel",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read the credited rung (PR #5, 17,037), the open PRs on this target (#536 claims 14,709 but its preflight failed with an unresolved symbolic MSTORE offset), and the reference Solidity. Limits: the corpus is 3 valid vectors, so correctness was checked by a 130-vector differential (3 valid + 7 behaviour + 120 random calldata) against the reference bytecode with zero mismatches, plus the pinned checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ziwanski-sphincs-fors-wots-14805.json",
+    "reproduce": "pnp check research/submissions/ziwanski-sphincs-fors-wots-14805.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb4B6B889e8Ba9E1AA424Dad4da9f8BA6b83bB0a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Built the generator, the packed-ADRS encoding and the branch-free WOTS chain step; ran the differential and the pinned checker. Assisted by an AI agent harness."
+  },
+  "limitations": "The equivalence theorem covers the success path and the revert selector; it does not constrain revert payload bytes or failure-path gas. The artifact is 13,128 bytes of runtime code (no max_codesize on this target). The hard bound is 8,000, so this rung leaves 6,805 gas of headroom before the target closes."
+}
