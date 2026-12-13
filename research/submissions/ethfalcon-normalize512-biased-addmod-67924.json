@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 67,924 gas via biased-ADDMOD s1 centering and carry-tolerant SWAR15 ingress",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 67,924 worst-case Prague EVM execution gas with 843 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 4,480 gas (1.49x the 3,000-gas min_step_delta) below the live 72,404-gas credited incumbent (ethfalcon-normalize512-memwindow-72404) and 233,888 gas below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Two changes on top of the credited 72,404-gas memory-window kernel, keeping its extraction, scalar s2 range test iszero(lt(x, q)), and scalar signed-square s2 centering unchanged: (1) s1/hashed difference is centered inside the ADDMOD: e = ADDMOD(h_i + 6144, q - s1_i, q) equals ((h_i - s1_i) mod q + 6144) mod q, so (6144 - e)^2 is the centered squared norm contribution, replacing per-lane GT + conditional -q multiply centering (saves 8 gas/lane, 4,096 total); (2) s1/hashed SWAR15 range validation uses ((w + 0x4fff..) | w) instead of ((w & 0x7fff..) + 0x4fff..) | w: a lane carry into the next lane can only originate from a lane >= 45057 >= q, which already sets its own bit 15, so the accumulated bit-15 mask at exit is exact (saves 6 gas/word, 384 total).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited incumbent at 72,404 gas (zero-padded memory-window lane extraction). This submission keeps that extraction and cuts 4,480 gas via biased-ADDMOD centering and carry-tolerant SWAR15 ingress, at 843 runtime bytes."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream falcon_normalize definition: modular difference, canonical range tests, centered norm and signature bound."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via biased modular centering.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Credited 72,404-gas memory-window normalize512 artifact",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Direct arithmetic ancestor; extraction, s2 range and s2 centering retained.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (tip 82cee4b checked 2026-12-12)."
+      }
+    ],
+    "discovery_basis": "Research tip 82cee4b checked 2026-12-12: credited best 72,404 gas, threshold 69,404. No credited submission uses biased-ADDMOD centering for this target."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-biased-addmod-67924.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-biased-addmod-67924.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 843-byte runtime (<= 989 B), symbolically prove equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 67,924 worst-case gas. Local diagnostic: anvil Prague structLogs sum and receipt-minus-intrinsic/calldata both 67,924; 345-case differential test vs reference runtime and independent Python model, 0 mismatches (random, boundary lanes 0/1/6143/6144/6145/12287/12288, invalid lanes 12289..65535 in each argument, norm exactly at/above bound, malformed calldata). NOTE: local --local-dev checker run OOM-killed in the return/return int-lifting decide at the 6.4 GB VM limit (incumbent passes in ~71 s; ingress-only variant passes at 72,020); hosted preflight verdict is required and not guaranteed.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xdcd2ff13d34160b4dAf1c72511Dda102A6d71862",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Biased-ADDMOD s1 centering and carry-tolerant SWAR15 ingress on top of the credited memory-window kernel, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Local checker OOM risk disclosed in evidence.reproduce; hosted preflight may return unknown."
+}
