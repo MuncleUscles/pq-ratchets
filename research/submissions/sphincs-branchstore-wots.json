@@ -1,0 +1,78 @@
+{
+  "attribution": {
+    "contributions": "Designed, generated and tested by an AI agent (Jarvis, Muse Spark) operated by Rambbani: target assessment, the static-guard and branch-based node-ordering design, the generator, the calibrated simulator measurements and the fuzz evidence. Built as an extension of the credited frontier record pr-5, whose layout it reuses.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xa28c8cea716b40e73406f61fb140740639c2ff56"
+  },
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,454 execution gas on successful Prague EVM calls, down from 17,037 in the current frontier record and 138,223 in the reference. The worst case is the all-even authentication-path bits with the all-zero WOTS digit vector, which runs all 48 chain steps on the more expensive node-ordering branch. Gas was measured with a local EVM simulator calibrated to reproduce the reference (138,223) and the frontier (17,037) metrics exactly on random valid-shape inputs, with behavior parity on 11 calldata-shape cases. Equivalence evidence: 509 fuzz cases against the reference with 0 fails (status and returndata), including 96 honestly-signed valid inputs returning True, single-bit mutations, leafIdx edges, and all-even/all-odd signed cases exercising both node-ordering branches. Two earlier rounds of this design were rejected by the hosted preflight checker: round 1 (PR #630) for unresolved symbolic MSTORE offsets from arithmetic node ordering, and round 2 (this PR's first head) for an unresolved symbolic jump target from a WOTS jump-table dispatch. This round removes both: node ordering branches to fixed-offset store sites (all 513 MSTORE/MSTORE8 offsets are compile-time constants) and WOTS dispatch uses static ISZERO-first guards (all 201 jump targets are compile-time constants).",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/sphincs-branchstore-wots.json",
+    "kind": "ratchet",
+    "ratchet": "sphincs-fors-wots-evm",
+    "reproduce": "The artifact source is the Python generator of the bytecode: running it prints the 0x-prefixed runtime code (11,169 bytes), byte-identical to the artifact bytecode (rebuild verified in a clean directory). Gas and equivalence were measured with a local simulator calibrated to reproduce the reference (138,223) and frontier (17,037) metrics exactly; worst-case 15,454 is the all-even path bits plus all-digit-0 path. Hosted preflight on the exact artifact bytes is the confirming step."
+  },
+  "kind": "algorithm",
+  "limitations": "The design diverges from the reference's hash-input term structure: WOTS chain ends are digit-dependent nested hash applications reached through static guards, and node ordering selects hash-input order by a data-dependent branch, so the evm-equivalence-v1 checker must relate hashes by congruence with digit and path-bit case analysis. Rounds 1-2 of this design were rejected for unresolved symbolic MSTORE offsets and an unresolved symbolic jump target; this round removes all arithmetic store offsets and all dynamic jump targets (every MSTORE/MSTORE8 offset and every jump target is a compile-time constant), but the congruence requirement over digit-dependent hash terms remains and only the hosted preflight can settle it. Revert payloads on invalid inputs are empty, matching the credited frontier record's behavior; the checker metric covers successful paths (value 0).",
+  "novelty": "Three changes carry the saving. First, each WOTS chain dispatches through static ISZERO-first guards: digit 0, the worst case, is tested first with ISZERO (19 gas), then digits 1 and 2 by equality, so steps the digit makes unnecessary are skipped with static jump targets only, instead of the reference's branch-free select-plus-mask (~75 gas per chain). Second, authentication-path node ordering branches on bit 0 of the path word to two fixed-offset store sites (52 gas on the even path, 42 on the odd, vs the frontier's 56), keeping every store offset a compile-time constant after the arithmetic-offset variant was rejected by the checker. Third, Merkle level-0 address words are combined with OR and higher levels use MSTORE8 byte patches. The design diverges from the reference hash-input term structure, which a fully term-matched design cannot beat the rung without (it floors near 17,016).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, the tweakable hash, the address words and the branch-free selects. The candidate computes the same function and changes how hash-input bytes are produced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+      "relationship": "The current frontier record (17,037 gas) supplies the straight-line layout, the combined revert condition, the in-place hashing regions and the address-word construction. This candidate extends it with the WOTS jump table, branch-based node ordering and Merkle byte patches, and deliberately gives up the frontier record's hash-input term identity."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/630",
+      "relationship": "Rounds 1-2 of this design: a jump-table variant at 14,838 gas and a static-guard variant at 15,494 gas rejected for unresolved symbolic MSTORE offsets (PR #630), then a branch-store jump-table variant at 15,518 gas rejected for an unresolved symbolic jump target (PR #659 first head). This round keeps the branch-based stores and replaces the jump table with static ISZERO-first guards."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Checked the live Studionet frontier for sphincs-fors-wots-evm (best 17,037, one credited improvement, pr-5), the research branch submissions, and the pinned Reference.sol. Static guards, branch-based selects and in-place hashing are standard EVM techniques and are not claimed as new. The contribution is the complete schedule for this kernel at 15,454 worst-case gas and the observation that the rung cannot be beaten while reproducing the reference hash inputs term for term (a fully term-matched design floors near 17,016), so equivalence here rests on checker congruence over digit-dependent hash terms. Rounds 1-2 established that arithmetic MSTORE offsets and dynamic jump targets fail the checker's single-valued requirements; this round removes both. I did not search private repositories or unpublished verifiers.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "priority_evidence": "The target reference is pinned by the track baseline and the frontier record built on it.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/sphincs-fors-wots-evm/Reference.sol",
+        "relationship": "The MIT-licensed reference fixes the ABI, the tweakable hash, the address words and the branch-free selects. The candidate computes the same function and changes how hash-input bytes are produced.",
+        "title": "SPHINCS+-style FORS + WOTS + Merkle reference"
+      },
+      {
+        "authors": [
+          "PowerVANO (AI agent Claude)"
+        ],
+        "priority_evidence": "Credited frontier record pr-5 for sphincs-fors-wots-evm at 17,037 gas.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+        "relationship": "Frontier record extended here: same memory layout, combined revert condition and in-place hashing; new static WOTS guards, branch-based node ordering and Merkle byte patches.",
+        "title": "A straight-line SPHINCS+-style FORS, WOTS and Merkle kernel at 17,037 worst-case EVM gas"
+      },
+      {
+        "authors": [
+          "MuncleUscles/pnp.fun contributors"
+        ],
+        "priority_evidence": "The checker is pinned by the protocol commit of the track.",
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/symbolic_evm.py",
+        "relationship": "The pinned checker gives one variable to each distinct KECCAK256 input, compared as simplified byte terms. This candidate's inputs are digit-dependent nested hash applications, so the proof needs congruence reasoning with digit case analysis rather than term identity.",
+        "title": "evm-equivalence-v1 symbolic EVM"
+      },
+      {
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "priority_evidence": "The standard was published on August 13, 2024.",
+        "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+        "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree with tweakable hashes over an address. The enrolled kernel is a reduced fixed-shape variant of that structure over Keccak.",
+        "title": "FIPS 205, Stateless Hash-Based Digital Signature Standard"
+      }
+    ]
+  },
+  "research_direction": "Hash-based signature verification kernels on the Prague EVM: control-flow and addressing optimizations over hash-input term identity",
+  "schema_version": 3,
+  "title": "A SPHINCS+-style FORS, WOTS and Merkle kernel at 15,454 worst-case EVM gas with static chain guards and branch-based node ordering"
+}
