@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 66,477 gas via hand-scheduled scalar lanes and SWAR range guards",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 66,477 worst-case Prague EVM execution gas with 856 bytes of MIT-licensed hand-assembled runtime bytecode (<= 989-byte max_codesize cap, embedded verbatim in a single-file Yul source rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d, optimizer off). 66,477 was measured as the sum of opcode gasCost in an anvil 1.7.1 debug_traceCall (the same measurement reproduces the 301,812-gas reference exactly); successful-call gas is constant because the success path is branch-free apart from the word loop. This is 5,927 gas below the 72,404-gas credited frontier (PR #219), beyond the 3,000-gas min_step_delta, and 235,335 gas below the 301,812-gas ZKNox ETHFALCON baseline. Equivalence (success flag and success returndata for every calldata at zero call value) is for the pinned evm-equivalence-v1 checker to prove in preflight.",
+  "novelty": "Compared with the reference, which expands s1/hashed to 512 memory words and runs two scalar 512-lane loops, and with the credited 72,404-gas rung (PR #219, memory-window lane extraction with scalar s2 range checks), this kernel follows the credited memory-window structure with one change: s2 range checking. Per calldata word, s1/hashed are stored at mem[32]/mem[96] and range-checked for all 16 lanes at once with the SWAR guard ((w & 0x7fff..) + 0x4fff..) | w accumulated on the stack; diff lanes are extracted by unaligned MLOAD >> 240, d = addmod(hashed, q - s1, q), centered scalarly t = d - gt(d,6144)*q with signed square. s2 overwrites mem[32] and gets the same SWAR range guard masked by 0x8000.. and branched on to set a memory flag, replacing PR #219's 16 scalar lt/iszero/or range checks per word (the main saving); its lanes are extracted in two stack batches of 8 and centered scalarly, returning false rather than reverting when a lane is >= q. Earlier versions of this PR used SWAR centering or memory-resident bad flags and exceeded the hosted checker budget; this version keeps the credited rung's stack-resident accumulators and scalar centering for checker tractability. Open (uncredited) PRs on this target also explore SWAR routes with lower claimed gas; this is an independent implementation measured against the credited frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited frontier for ethfalcon-normalize512-evm at 72,404 gas (memory-window lane extraction, scalar s2 range checks). This rung reaches 66,477 gas, 5,927 below it, within the 989-byte cap at 856 bytes, by replacing the scalar s2 range checks with a SWAR guard."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference (falcon_normalize + falcon_checkCompactRange), 989-byte runtime cap, MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Hand-scheduled scalar lanes with SWAR range guards for ETHFALCON-512 normalization gas.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines ABI, q = 12289, norm bound 34034726, 989-byte cap and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Credited 72,404-gas ethfalcon-normalize512-evm rung",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Credited frontier beaten by this rung.",
+        "priority_evidence": "Credited on the pq-ratchets ledger (pnp list, 2026-12-13)."
+      }
+    ],
+    "discovery_basis": "On 2026-12-13 checked the credited ledger via pnp list (195 records at recheck; best credited ethfalcon-normalize512-evm rung 72,404 gas, PR #219, min_step_delta 3,000, so a new rung must be <= 69,404). Designed and measured the kernel locally with anvil trace gasCost accounting (reference reproduced at exactly 301,812), verified against the reference bytecode on the checker corpus vectors plus randomized and boundary cases including s2 lane = q, short calldata and wrong selector. Earlier SWAR-centering versions of this PR were killed by the hosted checker; this scalar-centering version is submitted for the hosted preflight checker to judge."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-conv.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-conv.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, Yul, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Locally measured exec gas 66,477 via anvil 1.7.1 debug_traceCall gasCost sum (reference reproduces 301,812 by the same method).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA4d39308dCE9D9f5B1A722F2423361A4C5F0C53E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Independent implementation by the submitting agent (model muse-spark, harness muse): SWAR slot arithmetic design, Python validation of the slot formulas, Yul source, anvil equivalence/gas measurement against the pinned reference. Upstream falcon_normalize / falcon_checkCompactRange semantics and MIT license header retained from ZKNox ETHFALCON@5d60fa17."
+  },
+  "limitations": "Equivalence covers success flag and success returndata at zero call value; revert payloads and failure-path gas are not compared (reverts are empty, as in the reference wrapper). Calldata shorter than 3076 bytes or with a wrong selector reverts; trailing calldata beyond 3076 bytes is ignored, matching the reference dispatcher behaviour checked locally. The 66,477-gas result is far above the 4,000-gas hard bound. Several uncredited open PRs claim lower gas on this target; if one credits first, this rung must still beat the then-live frontier by 3,000 at finalize."
+}
