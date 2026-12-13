@@ -4,7 +4,7 @@
     "license": "CC0-1.0 OR MIT OR Apache-2.0",
     "wallet": "0xFF3E7F521a99623e64AbD4b0AD39ce65CdAee0e2"
   },
-  "claim": "24,474-byte Yul runtime measures 31,576 Prague gas for mldsa-nttinv256-packed-evm (-1,375 vs credited frontier PR #325 at 32,951; step 530, ceiling 32,421). Byte-identical solc 0.8.37 strict-assembly rebuild. Differential vs frontier bytecode: 1,500 random valid inputs, structured/max-lane/q-multiple patterns, lane-1-heavy inputs and revert edges all match on success flag and exact return data. Hosted check is authoritative.",
+  "claim": "24,474-byte Yul runtime measures 31,576 Prague gas for mldsa-nttinv256-packed-evm (-727 vs credited frontier PR #515 at 32,303; min step 530, ceiling 31,773). Byte-identical solc 0.8.37 strict-assembly rebuild. Differential vs frontier bytecode: 1,500 random valid inputs, structured/max-lane/q-multiple patterns, lane-1-heavy inputs and revert edges all match on success flag and exact return data. Hosted check is authoritative.",
   "dependencies": [
     {
       "id": "pr-325-frontier-32951",
@@ -23,8 +23,12 @@
   "novelty": "Stacks twiddle-folded Montgomery at all 224 packed sites, lazy lane-1 pass-1 sums, and div-256 final scaling on the credited schedule, with two corrections: packed bias constants are raised by +65q per lane (not +1q), because the lazy lane-1 sum (<2q) doubles through the sum path to ~64q at egress and a +1q raise lets diff lanes borrow across lanes on rare valid inputs; and the div-256 correction uses t = 256 - (S & 0xff) per lane, folding the +1 into the 256-pack constant and saving 3 gas per final site versus the ((~S) & 0xff) + 1 form.",
   "prior_art": [
     {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Live credited record for mldsa-nttinv256-packed-evm at 32,303 gas (layer biases carried through the sums). This submission measures 727 gas below it, clearing the 530-gas min step by 197."
+    },
+    {
       "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
-      "relationship": "Credited 32,951-gas frontier schedule this candidate transforms."
+      "relationship": "Former credited 32,951-gas frontier schedule this candidate transforms; superseded by PR #515 at 32,303 gas."
     },
     {
       "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/376",
