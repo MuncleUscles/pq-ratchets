@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 53,563 gas via carry-flag SWAR centering and signed squares",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 53,563 worst-case Prague EVM execution gas with 892 bytes of runtime code (within the 989-byte max_codesize cap; hand-assembled bytecode wrapped as Yul verbatim and rebuilt byte for byte by solc 0.8.37+commit.f401782d). 53,563 is a local Prague measurement (ethereumjs/evm 10.1.3, constant on every successful call); the pinned evm-equivalence-v1 checker's value is authoritative. That is 18,841 gas (-26.0%, 6.3x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219) and 248,249 gas (-82.2%) below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Centres eight lanes per operation using only adds, subtracts, constant masks and constant multiplies, so every lane's squared term stays a small scalar: (1) each input word is split into an even-lane and an odd-lane group with one lane in the low 16 bits of each 32-bit slot; (2) the hashed - s1 difference is formed lane-parallel as t' = hashed + 32768 - s1 (always positive per slot, so no cross-slot borrow); (3) two carry bits per slot, ((t' + 26623) >> 16) & 1 and ((t' + 38912) >> 16) & 1, give n in {0,1,2}, and the biased centered value is v = t' + q - n*q; (4) for s2 the carry bit of (2*x + 20479) gives the flag and v = x + 32768 - flag*q; (5) each lane is masked out with (v >> 32k) & 0xffff, un-biased by subtracting 32768 and squared as a signed value, which equals the reference's centered square; (6) the range guards keep the reference's own SWAR shape, one masked add per group, OR-accumulated. A 32-iteration loop keeps the runtime at 892 bytes. The incumbent (PR #219) still loads and centres each of the 1,536 lanes separately.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction with per-lane centering). This rung cuts 18,841 gas (-26.0%) below it by centering eight lanes per operation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/25a94c220464/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization with lane-parallel (SWAR) carry-flag centering and signed per-lane squares.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/25a94c220464/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), the 989-byte codesize limit and the 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ratchet(ethfalcon-normalize512-evm): 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Live 72,404-gas incumbent; its per-lane centering is what this rung replaces with lane-parallel centering.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked the credited pq-ratchets records with pnp list 0 190 (live best for ethfalcon-normalize512-evm: PR #219 at 72,404 gas) and the open PRs on MuncleUscles/pq-ratchets:research on 13 Dec 2026: several open normalize512 PRs claim between 25,988 and 68,632 gas, and the three lowest (#591, #592, #609) showed a failing open-mathematics/preflight check at that time. No credited record centers lanes in parallel for this target."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-absmin.json",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-absmin.json rebuilds the runtime from artifact.source (Yul verbatim) with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague), checks format and codesize, and with python3 + z3-solver + python-sat + anvil runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker that proves equivalence to Reference.sol and measures the worst-case Prague gas."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6b47EFc7371fb618489E75a4F9e9D4165767026E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "undisclosed",
+      "harness": "arena"
+    },
+    "contributions": "Designed the 32-bit-slot lane grouping, the biased lane-parallel difference, the two-carry-bit centered reduction, the carry-flag s2 reduction, the signed-square identity and the reference-shaped SWAR range guards; wrote the Python bytecode generator and the Yul-verbatim artifact with AI assistance (model undisclosed, Arena harness) for GitHub account Richarito-777."
+  },
+  "limitations": "Covers only the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame-gas metric and the 989-byte runtime cap. Revert payloads and failure-path gas are not compared. When an s2 lane is out of range the squared-norm accumulator is not meaningful, because the false flag alone determines the result. Deployment and transaction calldata gas are out of scope."
+}
