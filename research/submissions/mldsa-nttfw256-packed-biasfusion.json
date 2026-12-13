@@ -15,7 +15,7 @@
       "relationship": "Open PR at 28,714 gas using packed output-bias fusion with overlapping-window egress. This rung reaches 28,348 by a different route (scalar-lane bias fusion into ADD packing plus MULMOD->MUL conversions) and clears the current 28,884 threshold; if PR 532 is credited first, the threshold becomes 28,224 and this rung would need a further 124 gas."
     }
   ],
-  "research_direction": "Bytecode-level gas optimization of packed ML-DSA NTT kernels for on-chain post-quantum signature verification: bias-constant folding across packing boundaries and MULMOD elimination where downstream re-reduction keeps lanes exact.",
+  "research_direction": "Bytecode-level gas optimization of packed ML-DSA NTT kernels: bias folding across packing boundaries and MULMOD elimination with exact lane re-reduction.",
   "provenance": {
     "mode": "extension",
     "sources": [
