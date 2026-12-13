@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: paired digit-dispatch WOTS+C walk at 4,765 exec_gas",
+  "claim": "The 1,792-byte Prague runtime verifies the 144-bit leanSPHINCS WOTS+C leaf in exactly 4,765 worst-case execution gas on every successful call, down from the 75,701 reference and below the 5,716 credited frontier by more than the 760 minimum step. Chains are processed in pairs: each pair of 4-bit digits dispatches to one of 16 shared blocks that runs the real chain steps plus dummy hashes for skipped steps, always exactly six hashes per block, with every block padded to identical gas so the metric is constant and witnessed by any valid input.",
+  "novelty": "Incremental over the credited frontier and open digit-dispatch PRs (4,935/4,955): pairing two chains per dispatch amortizes dispatch and buffer setup, dummy-hash equalization makes every block gas-identical (no branchless select/keep arithmetic), and hand-scheduled stack code removes compiler shuffle overhead.",
+  "prior_art": [],
+  "research_direction": "Constant-gas paired digit dispatch for WOTS+C chain walks",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (frontier 5,716) and open research PRs including #562 (4,935) and #513 (4,955) on 2026-12-13; technique developed from the pinned reference source and local measurement, no external implementation copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-pair-dispatch-4765.json",
+    "reproduce": "pnp check research/submissions/leansphincs-pair-dispatch-4765.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leansphincs-pair-dispatch-4765.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C504C136DE396DdC8Fec3019DD49Bf978c4c7C3",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and generated the paired-dispatch assembly, validated equivalence against the pinned reference on 283 local cases (official corpus, fuzz, dirty-bit and callvalue edges) with constant 4,765 gas on all successful paths."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata for all calldata at zero call value; revert payloads and failure-path gas are not compared, per checker semantics. Metric 4,765 stays above the 2,500 hard bound."
+}
