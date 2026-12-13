@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] at 21,460 gas with stride-two diagonals and four shared rho stores",
+  "claim": "The 24-round clean-lane permutation uses 21,460 Prague execution gas in concrete evaluation. Runtime size is 22,253 bytes.",
+  "novelty": "Pack rows 3, 2, 4 and 0 with a stride of two columns. The folded parity word itself supplies the left correction operand. Use a rotation decrement of six to arrange four shared rho writes, loading W4 early. Interleave the fifth row with chi to leave the first corrected input on top. Preserve padding between scratch regions for the return projection and align entry literals with PC.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/524",
+      "relationship": "Extends the 21,873-gas generator's overlapping writes, early chi load, entry and output projection. Changes the row order, column stride, rotation schedule and stack order."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+      "relationship": "Extended the credited Python generator and the earlier local variants derived from it. Retained the packed diagonal representation, overlapping column fold, shared rho products, fifth-row chi inputs and stage descriptions."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+      "relationship": "Upstream helper defining the clean 800-byte ABI and the 40,948 gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+      "relationship": "Audit cited in #322 for sharing the fifth-row loads."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/204",
+      "relationship": "Seven stack words with four-lane diagonal packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/213",
+      "relationship": "A sparse two-lane multiply supplies both rho rotations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/241",
+      "relationship": "Column gather, time-varying rotation and direct diagonal exit."
+    }
+  ],
+  "research_direction": "Reduce execution gas by jointly choosing the column stride, parity fold and byte offsets of overlapping rho products.",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Compared the enrolled baseline, merged Keccak submissions and open Keccak PRs. No global optimality or independent priority claim.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/524",
+        "relationship": "Extends the 21,873-gas generator's overlapping writes, early chi load, entry and output projection. Changes the row order, column stride, rotation schedule and stack order.",
+        "title": "Keccak-f[1600] at 21,873 gas with overlapping rho destinations and an early chi load",
+        "authors": [
+          "banse"
+        ],
+        "priority_evidence": "Merged PR #524, commit 1024bb8, credited frontier at the time of this experiment."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+        "title": "Keccak-f[1600] with alternating row layouts and interleaved rho scatter",
+        "authors": [
+          "MuncleUscles (Edgars)",
+          "Codex"
+        ],
+        "relationship": "Extended the credited Python generator and the earlier local variants derived from it. Retained the packed diagonal representation, overlapping column fold, shared rho products, fifth-row chi inputs and stage descriptions.",
+        "priority_evidence": "Merged PR #322, credited as pr-322-289ff57480b6-1bf338c658d3 on 11 December 2026 at 22,437 exec_gas."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+        "title": "ETHFALCON Keccak-f[1600] helper",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream helper defining the clean 800-byte ABI and the 40,948 gas baseline.",
+        "priority_evidence": "The board pins the upstream helper at commit 012e08074e8c1a2b79b046ac8eac740122ec3a73."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-diagonal-walk.json",
+    "reproduce": "pnp check research/submissions/keccak-diagonal-walk.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-diagonal-walk.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x64abd0c43a799840c63805bd10F36450f0840579",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "codex"
+    },
+    "contributions": "Codex assisted with the Python generator, layout search, instruction scheduling, cut construction and differential replay against the reference permutation."
+  },
+  "limitations": "Only the 800-byte clean-lane ABI is targeted. The metric excludes deployment and caller costs."
+}
