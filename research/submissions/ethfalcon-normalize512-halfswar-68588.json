@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 68,588 gas via half-SWAR s2 range splice of the memory-window frontier",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 68,588 worst-case Prague EVM execution gas with 880 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37), 3,816 gas below the credited 72,404-gas frontier and beyond the 3,000-gas min step (threshold <= 69,404).",
+  "novelty": "Byte-level splice of the credited 72,404-gas memory-window artifact designed for checker decidability after full-word s2 SWAR variants repeatedly exhausted the isolated checker: only s2 lanes 1-8 are SWAR range-checked, in-loop at the s2 word load, accumulating ((w & mask_half) + bias) | w into a new bottom stack slot (mask_half = 0x7fff on lanes 1-8, 0 elsewhere; every frontier DUP/SWAP depth unchanged), mirroring the frontier's s1/hashed bad accumulation with final test (s2acc & ~mask) == 0. S2 lanes 0 and 9-15 keep the frontier's per-lane LT checks, recast in AND form (out starts at 1, out &= lane < q). All extraction, centering and norm expressions are byte-identical to the frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas; this submission is a byte-level splice keeping its structure and replacing only half of the per-lane s2 range checks with SWAR accumulation."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization while keeping code checker-provable.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm frontier at 72,404 gas",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Credited incumbent spliced by this submission.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked the live frontier (72,404 gas, research tip unchanged) before submitting; candidate measured locally at 68,588 exec_gas worst case and differential-tested against the frontier bytecode and a Python reference (valid true-norm random, full-16-bit random, boundary/out-of-range lanes at positions 0-31/100/255/511 in all three arrays including both s2 lane halves, norm-boundary, and calldata-shape cases, identical success/returndata)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-halfswar-68588.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-halfswar-68588.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37, prove equivalence, and measure worst-case execution gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5131f949a05994425de4e6b706006de4049944d6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the half-SWAR s2 range byte splice of the memory-window frontier achieving 68,588 exec_gas in 880 bytes, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 metric and 989-byte cap. Local measurement and differential tests only; equivalence is for the pinned checker to prove in preflight."
+}
