@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: 398-byte Prague EVM bytecode with d-based chain loop and scratchpad Keccak",
+  "claim": "For leansphincs-144bit-wotsc-leaf-evm (verifyWotsC144(bytes32,uint256,bytes32,uint256,bytes32[16])), this 398-byte Prague EVM runtime bytecode (cap 2,048 B) computes the exact same (otsLeaf, validSum) and revert conditions as Reference.sol while eliminating unconditional 3-step loops and byte-by-byte memory copies, beating the 75,701-gas baseline by well over the 760-gas min_step_delta.",
+  "novelty": "Replaces the 48 unconditional Keccak calls and 288 byte-by-byte MSTORE8 operations in Reference.sol with a d-indexed chain loop (3 - d Keccaks per chain), a reusable 68-byte scratchpad at 0x00..0x43, and direct 32-byte MSTORE packing at 0x80 + 18*i.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+      "relationship": "Pinned upstream specification (MIT)."
+    }
+  ],
+  "research_direction": "Compact Prague EVM bytecode for 144-bit WOTS+C leaf verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+        "title": "LeanSphincs.lean",
+        "authors": [
+          "leanEthereum"
+        ],
+        "relationship": "Pinned upstream specification.",
+        "priority_evidence": "Enrolled baseline in pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Derived directly from Reference.sol and target.json in pq-ratchets."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-144bit-wotsc-leaf-scratchpad.json",
+    "reproduce": "python gen_leansphincs_wotsc144.py",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9503977C70E9e387C3cead973a854DD7BAadc687",
+    "contributions": "Designed and implemented the 398-byte Prague EVM bytecode generator.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Matches Reference.sol success return data and revert conditions for all calldata at zero call value."
+}
