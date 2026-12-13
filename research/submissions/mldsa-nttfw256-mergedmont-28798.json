@@ -1,0 +1,53 @@
+{
+  "attribution": {
+    "contributions": "Merged-constant Montgomery reduction at all 192 packed sites on the credited PR #250 schedule, with lane-bound proof and DUP(n+1) mask copies to stay under the runtime size cap.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xdcd2ff13d34160b4dAf1c72511Dda102A6d71862"
+  },
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (PR #250) to 28,798 (-576 gas, clearing the 490-gas minimum step by 86 gas) at 24,383 runtime bytes. Local evidence: structLogs and receipt exec gas both 28,798 on zero and random inputs (input-independent on the successful path); difftest vs the pinned reference 0/350 mismatches (180 random canonical, 20 boundary-lane, zero/max/one, 140 invalid-lane positions and values, short/empty/wrong-selector/extra calldata). Hosted evm-equivalence-v1 check is authoritative.",
+  "dependencies": [
+    {
+      "id": "pr-250",
+      "importance": "Establishes the previous awarded gas record and the schedule extended here.",
+      "use": "Credited 29,374-gas frontier."
+    }
+  ],
+  "evidence": {
+    "artifact_path": "research/artifacts/mldsa-nttfw256-mergedmont-28798.json",
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttfw256-packed-evm",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-mergedmont-28798.json rebuilds the exact 24,383-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker."
+  },
+  "kind": "algorithm",
+  "limitations": "Equivalence covers success flag and return payload on all calldata as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The merged form changes the intermediate reduction-factor term vs the reference (m computed from D directly instead of from D*tw); equality relies on the lane bound d < 2^32, so checker int-lifting load is the main risk. Local evm-equivalence-v1 (verify_ratchet.py --local-dev, 6 GiB shared-memory limit) was OOM-killed after ~290 s with no verdict; a probe with only 1 of 192 sites merged also failed to decide within 170 s, while the incumbent return term is syntactically identical to the reference and needs no decide step. The hosted preflight verdict is therefore authoritative and this submission is a checker-load gamble. The 28,798-gas runtime remains above the 6,000-gas hard bound.",
+  "novelty": "Keeps the credited PR #250 schedule, paired input guards, on-stack hand-off, MSIZE synthesis and output stage unchanged, and rewrites all 192 packed Montgomery reductions in merged-constant form. With D the packed input word (lanes d < 13q < 2^27 by the layer bound: input lanes < q and each of the six packed layers raises the lane bound by at most 2q), tw the layer twiddle, M32 the low-32-bits-per-lane mask and QINV = -q^-1 mod 2^32, the reduction factor m = ((D*tw & M32) * QINV) & M32 is computed as m = (D * C) & M32 with C = tw*QINV mod 2^32 precomputed per site. Lane-wise (d*C) mod 2^32 = d*tw*QINV mod 2^32, and d*C < 2^59 fits the 64-bit lane so no carry crosses lanes; m is bit-identical and t = (D*tw + m*q) >> 32 is unchanged. Deleting one AND per reduction saves 192 * 3 = 576 gas. Where the incumbent copied M32 from the stack with DUPn (n <= 15), the merged form copies it with DUP(n+1) at the same gas, keeping the runtime at 24,383 bytes under the 24,576 cap.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (dag-handoff, 29,374 gas)",
+      "relationship": "Credited frontier for mldsa-nttfw256-packed-evm; this submission extends its schedule and dataflow, changing only the Montgomery reduction factor computation at all 192 sites."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Profiled the credited 29,374-gas program: the 192 Montgomery reductions cost 48 gas each (twiddle MUL, two M32 ANDs, QINV MUL, q MUL, ADD, SHR plus stack copies), and the first AND is redundant because the reduction factor depends only on (D*tw) mod 2^32 per lane, which equals (D * (tw*QINV mod 2^32)) mod 2^32. Lane bounds re-derived by induction over the six packed layers (input < q, each layer adds at most 2q, so D lanes < 13q < 2^27 and D*C lane products < 2^59, no inter-lane carry). Rewrote all 192 sites in the credited bytecode, adjusted the five revert jumpdest pushes for the new code length, and verified byte-identical rebuild from the artifact Yul source with pinned solc.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "priority_evidence": "Merged frontier record predates this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "relationship": "Credited frontier record and comparison baseline; schedule, guards and dataflow inherited.",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off"
+      }
+    ]
+  },
+  "research_direction": "Merged-constant packed Montgomery reduction for ML-DSA forward NTT on Prague EVM",
+  "schema_version": 3,
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas via merged-constant Montgomery reductions"
+}
