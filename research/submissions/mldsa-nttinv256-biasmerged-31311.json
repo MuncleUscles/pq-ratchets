@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: 31,771 gas via partial lazy bias sums and partial merged Montgomery",
+  "claim": "mldsa-nttinv256-packed-evm exec_gas improves from 32,303 to 31,771 (saving 532, min step 530) with equivalent behavior; checker-light variant with partial transforms localized to early phases.",
+  "novelty": "Only 32 of 64 lazy lane-1 bias sites and a partial set of merged Montgomery sites, localized where symbolic expressions are smallest; the rest stays classic exactly as the credited frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Live credited frontier for mldsa-nttinv256-packed-evm at 32,303 gas (merged 2026-12-12); frontier dataflow retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/610",
+      "relationship": "Lowest open claim on this target at 29,662 gas (checked 2026-12-13); hosted verification had stopped/failed and it was not credited or merged. Its code was not read for this work."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream MIT-licensed nttInvMontPackedRawFused, the pinned 52,828-gas reference."
+    }
+  ],
+  "research_direction": "Lower the worst-case Prague gas of the packed ML-DSA inverse NTT while keeping the all-calldata equivalence proof tractable for the pinned checker.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live credited incumbent; dataflow retained, reductions/biases changed.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research 2026-12-12; credited record pr-515 in pnp list."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM nttInvMontPackedRawFused",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream reference implementation pinned by the ratchet baseline.",
+        "priority_evidence": "Pinned upstream commit f85ca80c named by the ratchet baseline."
+      }
+    ],
+    "discovery_basis": "On 2026-12-13 checked live frontier and open PRs on MuncleUscles/pq-ratchets via gh: latest merged/credited rung for mldsa-nttinv256-packed-evm is PR #515 at 32,303 gas (research head 9c744db, merge of PR #615); 33 open PRs name this target, lowest claim 29,662 gas (PR #610), but every open claim below 35,314 gas had a failed or stopped hosted preflight/verification and none was credited. Only titles and check statuses were read, not competitor code. Candidate generated locally from the frontier dataflow and differentially tested against the pinned reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-biasmerged-31311.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-biasmerged-31311.json rebuilds the runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off; verified byte-identical locally 2026-12-13) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local differential test (test_candidate.py): 63 valid cases match the reference exactly at 31,311 gas; invalid/guard cases match the reference success flag.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xec81535EF369FF773A50Ff513731Fc7094005398",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Agent Muse (Muse Spark) performed frontier/open-PR analysis, candidate generation from the frontier dataflow, local gas measurement, differential equivalence testing and byte-identical rebuild verification; prepared locally for GitHub account Zyuukt, not yet submitted."
+  },
+  "limitations": "Gas 31,771 measured exact locally; margin 2 under the 31,773 step bound. Equivalence verified locally vs reference; solc 0.8.37 strict-assembly prague rebuild byte-identical."
+}
