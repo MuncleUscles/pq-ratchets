@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,819 gas via straight-line unrolled packed NTT with folded Montgomery constants",
+  "claim": "The artifact reaches 28,819 exec_gas on mldsa-nttfw256-packed-evm under the pinned evm-equivalence-v1 checker, below the live credited frontier 29,374 by 555 (min step 490). Technique: fully unrolled radix-8 passes with twiddle literals embedded, Montgomery m-term precomputation (s2 = s*(-q^-1) mod 2^32 folded per butterfly), calldata-direct input loads, OR-accumulated canonical-lane validation, pass-3 fused into pass-2 stores, and a combined-product mod reduction in pass 3 stage A.",
+  "novelty": "Compared with the reference (48,810 gas, looped with runtime twiddle table) and the credited frontier (29,374), this rung removes the twiddle table build/extraction, one AND and one push per Montgomery butterfly via the s2 fold, the input calldatacopy, and one mulmod per output word in pass 3 stage A, while keeping every intermediate integer bit-identical to upstream.",
+  "prior_art": [],
+  "research_direction": "Straight-line unrolled packed-lane NTT with folded constants and allocator-shaped statement order",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived from the pinned Reference.sol structure and target.json only; checked credited ledger via pnp list (frontier 29,374) and open PR titles/checks via gh (best in-flight claim 26,033 in PR #540, preflight failing). No other contributor code was fetched or executed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-packed-28564.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-packed-28564.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --via-ir, optimizer disabled, runs 10000) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x135450e0ee18084c98ea8dded433bc2bdc369085",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate derived, implemented and measured by an AI agent (Muse Spark) working for the wallet owner; correctness checked against the reference bytecode on random and edge-case calldata before submission."
+  },
+  "limitations": "Equivalence covers success flag and returndata at zero call value for all calldata; revert payloads and failure-path gas are not preserved. Runtime is 16,312 bytes of straight-line code, well above the hard bound of 6,000 gas; further rungs need optimizer-friendly restructuring."
+}
