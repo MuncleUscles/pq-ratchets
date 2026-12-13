@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "4-bit unrolled clmul64 for leanPCS 6-round GF(2^128) privacy PIOP sumcheck",
+  "claim": "Replaces the 64-iteration bit-by-bit clmul64 loop with a 16-iteration 4-bit-per-step clmul64, cutting loop overhead by 4x across all 36 GF(2^64) multiplications.",
+  "novelty": "Reduces clmul64 loop iterations from 64 to 16 (4 bits per step) in pure inline assembly under solc 0.8.37.",
+  "prior_art": [],
+  "research_direction": "Minimize EVM execution gas for leanPCS GF(2^128) privacy PIOP sumcheck verification.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built directly on baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-privacy-piop-sumcheck-evm-b76063.json",
+    "reproduce": "pnp check research/submissions/leanpcs-privacy-piop-sumcheck-evm-b76063.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-privacy-piop-sumcheck-evm-b76063.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6ae94e555a486ed09bfb5956591d9945c8af6f92",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Unrolled clmul64 to 4 bits per iteration (16 iterations)."
+  },
+  "limitations": "Targets verifyPrivacyPiop under solc 0.8.37+commit.f401782d."
+}
