@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Gas breakdown of 144-bit leanSPHINCS WOTS+C leaf verification on the EVM",
+  "claim": "Identifies the exact EVM gas bottlenecks in verifyWotsC144 (50 abi.encodePacked allocations and 288 byte-wise writes) and documents that a branchless static-scratchpad assembly implementation (421 bytes) passes Z3 equivalence at 12,572 gas vs the 75,701 baseline and 5,716 frontier.",
+  "novelty": "Quantifies the gas and Z3-tractability trade-off between branchless static-scratchpad Keccak and symbolic-bound loops for 144-bit leanSPHINCS WOTS+C verification.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+      "relationship": "Upstream specification of the 144-bit leanSPHINCS WOTS+C leaf verification."
+    }
+  ],
+  "research_direction": "Characterize EVM gas bottlenecks and Z3 equivalence constraints for Hegota 144-bit leanSPHINCS verification.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived from analyzing baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol and testing solc 0.8.37+commit.f401782d builds against evm-equivalence-v1."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/wots-c-144-gas-analysis.md",
+    "reproduce": "Inspect baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol and compile with solc 0.8.37+commit.f401782d."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6ae94e555a486ed09bfb5956591d9945c8af6f92",
+    "contributions": "Authored the gas breakdown and Z3 path-budget analysis.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Non-formal research note; does not submit a new frontier-beating bytecode artifact."
+}
