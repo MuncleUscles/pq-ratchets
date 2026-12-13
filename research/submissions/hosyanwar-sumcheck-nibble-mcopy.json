@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: verbatim nibble-table GF(2^128) products + MCOPY at 22,444 gas",
+  "claim": "The 6-round GF(2^128) sumcheck PIOP verifier (leanpcs-privacy-piop-sumcheck-evm) runs in at most 22,444 execution gas on successful Prague EVM calls, down from the 276,027 reference and below the live credited frontier of 25,710 by more than the 2,750 minimum step. GF(2^128) multiplication by the Fiat-Shamir challenge uses a per-round nibble table built once with verbatim bytecode and reused for both Horner products of the round; table lookups are packed 16-per-word and moved with MCOPY. Equivalence to the pinned reference is decided by the pinned evm-equivalence-v1 checker (success flag and exact success returndata for every calldata at zero call value).",
+  "novelty": "Compared with the reference Solidity and the credited rungs (best 25,710), the round loop builds the full 16-entry nibble-multiple table of alpha once per round in verbatim Yul (buildAll), then evaluates both GF(2^128) products c1 xor alpha*c2 and c0 xor alpha*inner through packed nibble lookups (mulT) instead of recomputing carryless products per multiplication. MCOPY moves packed table words, avoiding per-entry loads/stores. Canonicity (all values < 2^128) and the round-consistency check are folded into branch-free accumulators (diff and a high-half OR accumulator) checked once after the loop.",
+  "prior_art": [],
+  "research_direction": "GF(2^128) carryless multiplication via precomputed nibble tables in the sumcheck round loop",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the live credited frontier via pnp list (5 credited rungs on this target, best 25,710) and open PRs against research on 2026-12-13; several open PRs claim lower values (21,924-22,692) via scatter-Horner/clmul variants, none credited yet. This rung's nibble-table + MCOPY construction was developed independently in a local optimization session and validated against a local simulator (60 valid inputs, ok=1) before submission; final equivalence and gas are decided by the pinned checker in preflight."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/hosyanwar-sumcheck-nibble-mcopy.json",
+    "reproduce": "pnp check research/submissions/hosyanwar-sumcheck-nibble-mcopy.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --optimize --optimize-runs 200 --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/hosyanwar-sumcheck-nibble-mcopy.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x535BAF0eFe4b62B60D3eeE5472c40dD26f43EB3f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original Yul implementation written for this rung (verbatim nibble-table build, packed lookup multiply, MCOPY table moves, branch-free canonicity/consistency accumulators), developed with AI assistance (Muse) and validated locally against the reference semantics. Upstream reference: leanEthereum/leanPCS eip-draft_leanPCS.md verifyPrivacyPiop (MIT)."
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata at zero call value; revert payloads and failure-path gas are not compared. 22,444 is above the 3,500 hard bound, so further rungs remain possible. Several open PRs claim lower gas on this target; if one credits first, this rung may no longer beat the frontier by the minimum step at finalize."
+}
