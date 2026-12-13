@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,872 gas via term-preserving bias surgery, late lane-store egress and append guard merge",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from the live frontier 29,374 (research-branch record mldsa-nttfw256-dag-handoff-29374) to 28,872 (-502 gas, clearing the 490-gas minimum step; rung <=28,884) at 23,849 bytes runtime, within EIP-170. All Montgomery/MULMOD operand triples and output lane values are identical to the frontier; packing is OR-based except for direct lane stores on 12 late tiles, with no ADD-packing or cross-lane carry.",
+  "novelty": "Four term-preserving changes over the frontier. (1) Packed bias surgery: the intermediate word W carries +q extra bias in lane0 on 63 of 64 output tiles (57 tiles, plus tiles 2, 12, 23, 26, 36, 42 covered by lane0 bias rebalance: two DUPs of the deep bias word become PUSH27 with lane0 3q and 18 packed bias constants revert lane0 3q -> 2q; only tile60, whose W bias is zero, stays uncovered). (2) u2 = q-u on all 63 covered tiles, so L0 = S-u2 and L1 = S+u2 are the identical lane values. (3) Direct overlapping lane-store egress on only the last 12 covered spill-dead tiles in execution order (42, 43, 48, 49, 50, 51, 52, 56, 57, 58, 59, 61): SHL/OR packing is replaced by four scalar MSTOREs (L0 at out, L1 at out-8, L2 at out-16, L3 at out-24), saving 9 gas per such tile; the other 52 tiles keep OR-packing egress. (4) Guard append full merge: the selector/calldata-size condition and the first three input-guard accumulators are OR-folded into an accumulator appended at MSIZE (fixed append addresses 0x100/0x280/0x3a0) and checked once with the fourth accumulator before the output tiles, saving 16 gas. No G-trick and no lane1 bias, so no MULMOD operand changes by +/-q. No ADD-packing, no cross-lane carry.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research branch, research/submissions/mldsa-nttfw256-dag-handoff-29374.json (commit a201b6e33ebf56a6f1a21147135a2132d1a906dd)",
+      "relationship": "Live frontier for mldsa-nttfw256-packed-evm at 29,374 gas / 24,295 bytes; this candidate improves it by 502 execution gas."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation, packed layout, Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Term-preserving bias surgery, late lane-store egress and append guard merge for packed ML-DSA NTT.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttfw256-dag-handoff-29374.json",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off",
+        "authors": [
+          "pq-ratchets frontier contributor (wallet 0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2)"
+        ],
+        "relationship": "Merged frontier rung at 29,374 gas on the same target; this submission extends its packed dataflow with term-preserving bias surgery, u2 = q-u, late direct lane-store egress and a append guard merge to reach 28,872 gas.",
+        "priority_evidence": "Record merged on the research branch (research head 20741beb66e2b6455fb155234867ce755d52d091, checked 2026-12-14; frontier record mldsa-nttfw256-dag-handoff-29374 unchanged and still the sole merged record for this target); it is the live frontier this rung must beat by the minimum step of 490 gas."
+      }
+    ],
+    "discovery_basis": "Extension of the merged 29,374-gas frontier rung (mldsa-nttfw256-dag-handoff-29374, research branch checked 2026-12-14; still the sole merged record for this target). Earlier variants with ADD-packing, +/-q MULMOD operands, partial selector+1 guard merging, dead-slot guard merging, or direct lane-store egress on 11-37 tiles repeatedly killed the isolated checker (SIGKILL/OOM); full guard merging survived longest (append merge with 11 lane tiles and dead-slot merge with 12 lane tiles both ~500-610s). This candidate keeps every MULMOD operand identical to the frontier, restricts lane-store egress to the last 12 covered spill-dead tiles, and merges the selector condition plus the first three guards through an MSIZE-appended accumulator, checked once with the fourth accumulator."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-packed-term-preserving-28872.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-nttfw256-packed-term-preserving-28872.json (rebuilds the exact 23,849-byte runtime from the Yul source with solc 0.8.37+commit.f401782d, --evm-version prague, no metadata), then open a non-draft PR against MuncleUscles/pq-ratchets:research and run pnp preflight PR_NUMBER --wait for the pinned isolated evm-equivalence-v1 checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8c1B8EF483A44b27545f26602845aA0E30646Bb7",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented term-preserving packed bias surgery with cover6 rebalance, u2 = q-u, late (12-tile) direct lane-store egress and append guard merge for mldsa-nttfw256-packed-evm, generated the Yul source (23,849-byte runtime), and verified equivalence locally against the frontier artifact (613 cases, 0 mismatches, gas 28,872 on every valid input; MULMOD operand triples traced identical to the frontier on 23 inputs x 256 operands)."
+  },
+  "limitations": "Gas and equivalence are from an independent local Prague EVM interpreter, not yet the pinned Z3 checker or hosted preflight; solc was unavailable locally (source verbatim chunks verified byte-identical to the artifact bytecode). Earlier variants with ADD-packing, +/-q MULMOD operands, partial selector+1 or dead-slot guard merging, or lane-store egress on 11-37 tiles were killed by the isolated checker (SIGKILL/OOM); this candidate keeps every MULMOD operand and lane value identical to the frontier, changing only linear bias rearrangement, egress store assembly on the last 12 covered spill-dead tiles, and selector-plus-three-guard routing through an MSIZE-appended accumulator checked once with the fourth accumulator."
+}
