@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 59,783 gas via 32-bit-lane SWAR centered L2 norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 59,783 worst-case Prague EVM execution gas with 980 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d, no optimizer). This cuts 12,621 gas (-17.4%, 4.2x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219). Locally verified 14 Dec 2026: source rebuilds byte-for-byte to the artifact bytecode; 0 mismatches vs the pinned reference on 20 corpus vectors; true exec gas 59,783 by trace step-sum. Opened to run hosted preflight.",
+  "novelty": "Packs coefficients into 32-bit SWAR lanes (8 per word) instead of 16-bit lanes: centered squares via c*c_rev convolution with the diagonal extracted at bit 224, range checks folded into the main loop (bad s1 lane reverts at end with identical status/returndata to the reference; bad s2 lane returns false), rev masks use MLO only (MHI via shift-then-mask), and a pointer-increment loop over calldata words. Halving the lane width count cuts per-group spread/mask work versus 16-lane designs.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction). This 32-bit-lane SWAR design cuts 12,621 gas (-17.4%) below it at 980 bytes, within the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned ETHFALCON normalization reference, 989-byte runtime cap, MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via 32-bit-lane SWAR packing.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the normalize ABI, 989-byte codesize limit and baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Live 72,404-gas incumbent beaten by 12,621 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked merged PRs on research 14 Dec 2026: live incumbent is PR #219 at 72,404 gas; lower open claims lack passing hosted preflight. No credited submission uses 32-bit-lane SWAR packing at 59,783 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar32-59783.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar32-59783.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d (no optimizer) to the exact 980-byte runtime (<= 989 B), prove equivalence to the reference, and verify Prague execution at 59,783 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5A18d68d40B6426972b64B867d9749000C8e41C8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the 32-bit-lane SWAR centered L2 norm (c*c_rev convolution squares, folded range checks, MLO-only rev masks, pointer-increment loop) and MIT-licensed Yul achieving 59,783 worst-case Prague gas in 980 bytes, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, calldata gas and NTT stages are out of scope. Hosted preflight pending at PR open; local symbolic checker OOM-killed, so equivalence rests on hosted preflight."
+}
