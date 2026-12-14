@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,236 gas via biased-ADDMOD diff centering",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,236 worst-case Prague EVM execution gas with 847 bytes of runtime bytecode (<= 989-byte max_codesize cap). This cuts 7,168 gas (-9.90%, 2.39x the 3,000-gas min_step_delta) below the live 72,404-gas frontier (ethfalcon-normalize512-memwindow-72404) and 236,576 gas (-78.39%) below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Per diff lane the frontier computes d = (b + (q - a)) mod q with ADDMOD, then centers via a GT test and conditional subtract of q (DUP4 DUP2 GT DUP6 MUL ADD, 20 gas). This candidate biases the ADDMOD operand instead: t = (b + (18433 - a)) mod q = (d + 6144) mod q, so a single SUB (6144 - t, 6 gas) yields exactly the negated centered difference in both branches (d <= 6144: t = d + 6144; d > 6144: t = d - 6145), and the accumulated square is identical for every a, b. The transform is applied to all 16 unrolled diff lanes of the frontier loop, saving 14 gas x 512 lanes = 7,168 gas and 32 codesize bytes; every other byte, including s2 centering, SWAR range guards, memory-window extraction and the final threshold, is unchanged from the frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas / 879 bytes; this candidate extends its memory-window kernel with biased-ADDMOD diff centering to reach 65,236 gas / 847 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Biased-ADDMOD diff centering for ETHFALCON-512 normalization: fold the +6144 centering bias into the ADDMOD operand.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "pq-ratchets frontier contributor (wallet 0xd5994dab72861d3258b98449a9444f35d5aefebe)"
+        ],
+        "relationship": "Merged frontier rung at 72,404 gas on the same target; this submission keeps its kernel byte-identical except for the diff-lane centering transform.",
+        "priority_evidence": "Record merged on the research branch (research head abb22b45050dc4c088077d0844cfb98a20e3ac4d, checked 2026-12-14); it is the live frontier this rung must beat by the minimum step of 3,000 gas."
+      }
+    ],
+    "discovery_basis": "Extension of the merged 72,404-gas frontier rung (ethfalcon-normalize512-memwindow-72404, research branch checked 2026-12-14). The diff-lane centering identity (6144 - ((d + 6144) mod q))^2 = centered(d)^2 holds for every integer d, so the candidate is term-preserving against the frontier on all inputs, including out-of-range lanes."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-biased-addmod-diff-65236.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-biased-addmod-diff-65236.json with the pinned evm-equivalence-v1 checker to prove full equivalence to the reference and verify concrete Prague execution at 65,236 worst-case gas in 847 runtime bytes (<= 989 B cap). Locally verified with an independent Prague EVM interpreter against the frontier artifact: 300 randomized full inputs (valid and out-of-range lanes, edge values 0/6143/6144/6145/12288/12289/65535), trailing calldata, short calldata, wrong selector and nonzero value: 0 mismatches in status/returndata, worst-case gas 65,236.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8c1B8EF483A44b27545f26602845aA0E30646Bb7",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented biased-ADDMOD diff centering for ethfalcon-normalize512-evm (18433 - a ADDMOD operand, single-SUB centering, 16 unrolled diff lanes), generated the 847-byte runtime from the frontier kernel, and verified equivalence locally against the frontier artifact (300 randomized full inputs plus edge cases, 0 mismatches, worst-case gas 65,236)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope. Gas and equivalence are from an independent local Prague EVM interpreter, not yet the pinned checker or hosted preflight."
+}
