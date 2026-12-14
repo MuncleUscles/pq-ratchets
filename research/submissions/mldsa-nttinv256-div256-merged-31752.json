@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: 31,752 gas via div-256 final-sum scaling and merged Montgomery constants at 46 further sites",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n = 256, q = 8380417, 64 words of four 64-bit lanes) is measured at 31,752 worst-case Prague EVM execution gas by a local EVM interpreter that reproduces the frontier's 32,303 gas exactly, with 23,275 bytes of Yul runtime bytecode rebuilt byte for byte by pinned solc 0.8.37+commit.f401782d. This is 551 gas below the live 32,303-gas record (PR #515), clearing the 530-gas min_step_delta by 21 gas if the pinned checker confirms the figure. The pinned checker has not yet confirmed it locally: local-dev runs of the div-256 and merged-Montgomery transforms in isolation exceeded local time/memory budgets (see limitations), so this figure is a candidate measurement pending hosted preflight, not a checker-verified result.",
+  "novelty": "Two changes to the PR #515 program, whose first-pass word block, bias-carried sums and depth-first radix-eight schedule are retained. (1) Div-256 final-sum scaling. The 32 final-sum outputs are D * 256^-1 mod q, previously computed by a Montgomery reduction with twiddle 16382. Because q = 8380417 = 1 (mod 256) and each packed lane of D satisfies D = 256 * output (mod q), the exact integer (D + (256 - (D mod 256)) * q) / 256 equals the output representative in [0, 2q) that the existing canonicalisation expects. Per packed word this is DUP1, AND with the per-lane byte mask, MUL by q, SWAP1, ADD 256q per lane, SUB, SHR 8: 35 gas instead of 48 (31 sites) or 45 (1 site), saving 413 gas. (2) Merged Montgomery constant at 46 further sites. At reductions whose twiddle is 8085692 (31 sites, the final-difference layer) or 2608894 (15 sites), m = ((D*tw & M) * QINV) & M is computed as (D * TWQ) & M with TWQ = tw * QINV mod 2^32, the same identity PR #515 uses at 64 shallower sites: 45 gas instead of 48, saving 138 gas. Total saving 551 gas. No lazy lane sums and no merged constants at the remaining 114 reduction sites are used, to keep the change set smaller than the aggressive combinations in open pull requests.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Live credited record for mldsa-nttinv256-packed-evm at 32,303 gas (bias carried through the sums, merged Montgomery constant at 64 sites, depth-first radix-8 blocks). This candidate is derived from its artifact and is 551 gas below it by local measurement."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Earlier credited record at 32,951 gas (dual lazy inner sums, all-ingress MSIZE), source of the first-pass word block retained through PR #515."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream MIT-licensed nttInvMontPackedRawFused, the pinned 52,828-gas reference whose twiddle table, biases, Montgomery reduction and final scaling define the dataflow."
+    }
+  ],
+  "research_direction": "Lower the worst-case Prague gas of the packed ML-DSA inverse NTT while keeping the all-calldata Z3 equivalence proof tractable.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "ML-DSA packed inverse NTT at 32,303 gas via layer biases carried through the sums, a merged Montgomery constant and depth-first radix-8 blocks",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live incumbent and direct source of the candidate bytecode; beaten by 551 gas by local measurement.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (artifact mldsa-nttinv256-biascarry-32303) before this candidate was prepared; research head abb22b45050dc4c088077d0844cfb98a20e3ac4d rechecked 2026-12-14."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM nttInvMontPackedRawFused (packed Montgomery inverse NTT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream reference implementation defining the exact dataflow the candidate must reproduce.",
+        "priority_evidence": "Pinned upstream commit f85ca80c named by the ratchet baseline."
+      }
+    ],
+    "discovery_basis": "On 2026-12-14 rechecked MuncleUscles/pq-ratchets research head abb22b45050dc4c088077d0844cfb98a20e3ac4d via the GitHub API and scanned 343 open pull requests by title only (code of open pull requests was not read). Open titles on this target claim 31,5xx-31,7xx gas with lazy lane-1 sums, merged/twiddle-folded Montgomery constants and div-256 final scaling, and lower aggressive claims down to 29,662; none was merged and the credited frontier remained 32,303. The div-256 identity (q = 1 mod 256) and the merged Montgomery constant are standard NTT techniques; no priority is claimed for them beyond this combination and site selection. The candidate was built by patching the PR #515 bytecode, differential-tested against it, and measured with a local EVM interpreter."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-div256-merged-31752.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-div256-merged-31752.json rebuilds the 23,275-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off; verified byte-identical locally) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local evidence: an EVM interpreter reproducing the frontier at exactly 32,303 gas measures this candidate at 31,752; differential tests vs PR #515 on 100 random/edge valid and invalid inputs matched flag and return bytes. Local checker confirmed the frontier (32,303, ~67 s) but component-transform runs exceeded local budgets; confirmation pending hosted preflight.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6368D5d9bA0c4a525149351Ba16686a3Eeeba947",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Prepared by an AI coding agent (Muse Spark) working for the owner of the GitHub account cdifbidlyedlt, who directed the work: rechecking the live frontier and open pull requests, deriving the div-256 final-sum identity and its packed-lane form, selecting the 46 additional merged-Montgomery sites, patching the PR #515 bytecode, differential testing, gas measurement with a local EVM interpreter, solc rebuild verification, and local pinned-checker runs. The underlying program is the work of the PR #515 and PR #325 authors and ZKNOX upstream."
+  },
+  "limitations": "Equivalence covers the success flag and the 2,048 return bytes for every calldata at call value 0; revert payloads and revert-path gas are not compared. The 31,752 figure is a local interpreter measurement, not yet confirmed by the pinned checker: local-dev checker runs of the component transforms exceeded local time/memory budgets, and hosted preflight may likewise fail to judge this candidate, in which case it earns nothing regardless of gas. The source is a Yul object whose code is verbatim blocks of generated bytecode, not structured Yul, and the generator is not part of the artifact. Open pull requests claim lower figures for this target; if one is credited first, this rung may no longer clear the step. 31,752 gas is far above the 6,000-gas hard bound and no optimality is claimed."
+}
