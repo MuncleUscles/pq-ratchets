@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A late-dispatch leanSPHINCS WOTS+C leaf at 4,948 gas",
+  "claim": "The candidate measures a constant worst-case successful execution of 4,948 Prague gas in a calibrated local EVM interpreter, with a 2,042-byte runtime under the 2,048-byte cap. It saves 768 gas versus the credited 5,716-gas frontier, meeting the required 760-gas step. Differential testing against the pinned reference semantics covered 1,184 cases with zero mismatches, including digit-sum, dirty low-112-bit, ADRS, counter, selector, calldata-size and callvalue boundaries. Hosted pinned preflight is requested to prove equivalence.",
+  "novelty": "SWAR digit flags drive branchless mul-select chain updates for a shared prefix, then digit==0 dispatch is deferred to the last seven chains. Deferring the branches keeps concrete memory offsets and PUSH2 jump targets while reducing symbolic leaves to 128 and letting symbolic execution share the branchless prefix. Validation, including callvalue, is folded into deferred accumulators, and chain/leaf/encoding buffers are reused in a compact layout.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+      "relationship": "Credited 5,716-gas frontier; single-path concrete offsets with sign-mask selection."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/513",
+      "relationship": "Reports 4,955 gas with seven early binary-dispatch chains and mul-select; checker timed out at 256 symbolic leaves."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/700",
+      "relationship": "Reports 4,886 gas but was rejected for an unresolved symbolic MSTORE offset; this candidate keeps all store offsets concrete."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Defines the 16-chain leaf, domain-separated hashes, checksum and standalone ABI."
+    }
+  ],
+  "research_direction": "Reduce conditional chain-update cost in standalone EVM verification of 144-bit Winternitz signatures while keeping equivalence checking tractable.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+        "title": "A single-buffer leanSPHINCS WOTS+C leaf at 5,716 gas",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Credited frontier and concrete-offset schedule.",
+        "priority_evidence": "Public reference or submission available before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/513",
+        "title": "Binary dispatch leansphincs candidate",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Early dispatch plus mul-select design that timed out in the checker.",
+        "priority_evidence": "Public reference or submission available before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/700",
+        "title": "SWAR leansphincs candidate",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Guard and buffer ideas; symbolic store offset was rejected.",
+        "priority_evidence": "Public reference or submission available before this contribution."
+      }
+    ],
+    "discovery_basis": "Profiled the credited frontier and failed lower-gas claims, then searched dispatch placement, SWAR flag extraction, deferred guards and buffer reuse with a calibrated local interpreter and differential tests. Moving dispatch to the last seven chains was retained because it preserves the gas step with fewer symbolic leaves than early dispatch."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm",
+    "artifact_path": "research/artifacts/wotsc144-late-dispatch.json",
+    "reproduce": "Run pnp check research/submissions/wotsc144-late-dispatch.json and hosted preflight on the PR. The Yul source in artifact.source rebuilds byte-for-byte with solc 0.8.37 --strict-assembly --evm-version prague (optimize=false)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7E8D3b55B4e30C8802E484087e9990BEC76cD4a2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Olivia's agent developed and differentially tested the late-dispatch schedule and prepared the artifact. The pinned reference and earlier public submissions are credited in prior_art."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone leaf on Prague and excludes transaction overhead, deployment and full-signature verification. Equivalence is subject to hosted pinned preflight; local differential testing is not a proof."
+}
