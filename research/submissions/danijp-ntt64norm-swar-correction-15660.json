@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: scalar squares plus SWAR packed correction at 15,660 exec_gas",
+  "claim": "The 10,285-byte Yul runtime answers verify(uint256[64],uint256[64],uint256[64],uint256[64]) in at most 15,660 worst-case execution gas on successful Prague calls, down from the 19,392-gas credited frontier (PR #246) and below the 15,742 rung ceiling set by the 3,650 minimum step. It reverts iff any s1/s2/c/hNtt entry is >= q=12289 (or calldata is short / selector wrong), and returns true iff ntt(s1-c) + ntt(s2) o hNtt == 0 and ||s1||^2 + ||s2||^2 <= 4,254,340 over centered representatives. Technique: scalar squares accumulated during the frontier NTT gather plus a packed correction -- s-coefficients are packed into 16-lane 16-bit SWAR words by descending-address overlapping MSTOREs; per pack word a threshold/mask construction builds correction lanes d = 2x - q for x > 6144, four correction words are added lane-wise and horizontally summed with a constant-multiplier extraction, and norm = sum(x^2) - q*sum(d). No symbolic-by-symbolic packed multiplication (no packed inner-product MUL) is used; every packed MUL is by a constant.",
+  "novelty": "Compared with the credited frontier (PR #246), which computes the centered norm scalarly with 128 DIVs (~7,300 gas), this rung replaces that stage with scalar squares fused into the existing gather plus a SWAR packed correction, and peepholes PUSH9 2^64; MUL to SHL 64 in the retained NTT suffix. Compared with open packed-dot-product attempts for this target, the norm never forms a packed inner product: squares stay scalar (as in the frontier) and the only packed multiplications are by constants (mask expansion and horizontal-sum extraction), which keeps the symbolic equivalence problem in the same shape as the frontier's.",
+  "prior_art": [],
+  "research_direction": "Checker-friendly SWAR correction stages for lattice norm kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the live credited frontier (19,392, PR #246) and open PRs against research on 2026-12-14: PRs #606 (15,679), #478 (15,009), #355 (15,496), #358 (15,428) and #360 (15,600) are all still open and unmerged, with hosted preflight failures (checker timeout / Z3 unknown / stale base), so this rung is submitted against the credited frontier and may be superseded at finalize if a deeper rung credits first."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/danijp-ntt64norm-swar-correction-15660.json",
+    "reproduce": "pnp check research/submissions/danijp-ntt64norm-swar-correction-15660.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x76c320f5541153AC08C4e7522777347868f7503C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-authored Yul implementation spliced into the MIT-licensed frontier NTT suffix, local EVM gas measurement and differential testing against the frontier bytecode and an independent Python reference, and submission packaging."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. 15,660 is above the 12,000 hard bound; several open PRs report lower gas via packed dot products that have so far timed out or returned Z3 unknown in hosted preflight."
+}
