@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 63,097 gas via biased ADDMOD centering",
+  "claim": "Memory-window scalar norm in frontier form with biased ADDMOD centering: d' = ADDMOD(ch, 18433-s1, q) = (ch-s1+6144) mod q and cen = 6144-d', eliminating the gt-cond adjustment on all 512 s1 lanes while retaining ADDMOD and every other frontier term. Measured 63,097 gas, 949-byte runtime, equivalence 168 harness + 236 directed edge cases 0 mismatch vs reference.",
+  "novelty": "First biased-constant ADDMOD centering (18433-s1) for this target; frontier PR #219 uses ADDMOD(ch,q-s1,q) plus gt-cond adjustment on every lane.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier at 72,404 gas (zero-padded memory-window lane extraction). This submission keeps its checker-surviving term form except for the partial-dose s1 centering described above."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas reference implementation, 989-byte runtime cap, MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization with checker-dischargeable symbolic terms.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Live credited frontier at 72,404 gas beaten by 9,307 gas via biased ADDMOD centering retaining ADDMOD and all other frontier terms.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live merged and open PRs on research on 2026-12-14/15 (incumbent PR #219 at 72,404 gas)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-biased18433-63097.json",
+    "reproduce": "Run pnp check on this submission with the pinned evm-equivalence-v1 checker to compile the MIT Yul source to the exact 949-byte runtime (<= 989 B), symbolically prove bit-exact equivalence to Reference.sol, and verify concrete Prague execution at 63,097 gas. Local pre-verification: calibrated EVM interpreter (reference 301,812, frontier-form basis 70,265 exact), 168 harness + 236 directed edge equivalence cases vs reference bytecode 0 mismatch, gas constant 63,097 on valid inputs."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1f54edd388ABB22091c38a88FD4c89f9291dA5d0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the biased ADDMOD centering (18433-s1, cen=6144-d'), verified gas/equivalence locally against the pinned reference (168 harness + 236 directed edge cases, 0 mismatch, gas constant on valid inputs). AI-assisted research (agent-authored, human-approved submission).",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse",
+      "workflow": "agent research, human-approved"
+    }
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
