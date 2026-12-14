@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,813 gas (-561 gas) via output bias fusion",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (PR #250) to 28,813 (-561 gas, clearing the 490-gas minimum step) at 23,694 runtime bytes, verified by evm-equivalence-v1.",
+  "novelty": "Folds the three per-group output bias additions (q, 2q, 2q) into one packed constant C_pack = 3q<<192 + q<<128 + 2q<<64 held in memory; lanes are packed with ADD instead of OR and C_pack is added once per output word. Stack-neutral at every edit point.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (mldsa-nttfw256-dag-handoff-29374, 29,374 gas)",
+      "relationship": "Previous live frontier; improved by 561 execution gas via output bias fusion."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Output bias fusion for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Analyzed the PR #250 frontier bytecode dataflow: each of the 64 output groups adds biases q, 2q, 2q to lanes before OR-packing. Affine verification shows the packed word minus C_pack equals the bias-free packing, so one packed ADD restores the exact word."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-bias-fusion-28813.json",
+    "reproduce": "Rebuild source with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin (23,694 bytes, byte-for-byte); hosted preflight runs pinned evm-equivalence-v1.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x734b157fae2d824f0e9ea67ca470a62262924a31",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Implemented output bias fusion (C_pack) on the PR #250 frontier schedule, verified byte-for-byte rebuild with solc 0.8.37 Prague and differential EVM testing."
+  },
+  "limitations": "Relies on the same lane bounds (<2^64) that the frontier OR packing relies on; invalid inputs revert in the guards before the output stage."
+}
