@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Shifted modulus and folded norm bound for packed ML-DSA unpackZ",
+  "claim": "The packed ML-DSA-44 unpackZ decoder runs at 23,296 worst-case Prague execution gas on successful calls, saving 1,146 gas (4.69%) from the 24,442-gas live best and shrinking the runtime from 9,738 to 9,328 bytes. The required step is 770 gas.",
+  "novelty": "Builds on rung mldsa-unpackz-borrow-fold (PR #217, 24,442 gas), which retains the input gather of PR 191 and the staggered destinations of PR 179. This run spreads the high window straight into its +32 position with a shifted modulus (removing a SHL) and folds both norm bounds into one masked compare (79 <= f <= 262065 iff ((f + 78) mod 2^18) >= 157).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/217",
+      "relationship": "Direct base (mldsa-unpackz-borrow-fold): calldata gather, delta swap, borrow-fold canonicalization and staggered stores kept; high-window shift and norm test replaced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/191",
+      "relationship": "Cyclic mulmod gather modulo 2^234 - 1 that the shifted modulus extends."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/179",
+      "relationship": "Staggered output stores, retained."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream decoder semantics, field arithmetic and strict norm bound."
+    }
+  ],
+  "research_direction": "algebraic simplification of the high-window multiply and the per-coordinate norm bound",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/217",
+        "title": "Canonicalize eight ML-DSA response coefficients using replicated borrow bits",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Direct base (mldsa-unpackz-borrow-fold); its input gather, delta swap, borrow-fold canonicalization and staggered stores are retained.",
+        "priority_evidence": "Merged before this submission."
+      }
+    ],
+    "discovery_basis": "Read the merged unpackZ rungs (PRs 179, 184, 191, 217) and the open PRs for this target. Counted gas per output pair and looked for a cheaper high-window transform or a folded norm test."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/my-mldsa-unpackz.json",
+    "reproduce": "pnp check research/submissions/my-mldsa-unpackz.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/my-mldsa-unpackz.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2B1BDBfa760DD8C046b2700394a705C65aA2743A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Authored the shifted-modulus high-window rewrite and the folded norm bound, and regenerated the runtime with the pinned generator."
+  },
+  "limitations": "Gas covers a successful standalone unpackZ call on Prague (CALLVALUE fixed at 0); revert payloads and failure-path gas are not compared. It excludes deployment, intrinsic transaction gas and the rest of ML-DSA verification. 23,296 is far above the 6,000 hard bound."
+}
