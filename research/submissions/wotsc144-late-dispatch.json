@@ -2,9 +2,9 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "A late-dispatch leanSPHINCS WOTS+C leaf at 4,948 gas",
-  "claim": "The candidate measures a constant worst-case successful execution of 4,948 Prague gas in a calibrated local EVM interpreter, with a 2,042-byte runtime under the 2,048-byte cap. It saves 768 gas versus the credited 5,716-gas frontier, meeting the required 760-gas step. Differential testing against the pinned reference semantics covered 1,184 cases with zero mismatches, including digit-sum, dirty low-112-bit, ADRS, counter, selector, calldata-size and callvalue boundaries. Hosted pinned preflight is requested to prove equivalence.",
-  "novelty": "SWAR digit flags drive branchless mul-select chain updates for a shared prefix, then digit==0 dispatch is deferred to the last seven chains. Deferring the branches keeps concrete memory offsets and PUSH2 jump targets while reducing symbolic leaves to 128 and letting symbolic execution share the branchless prefix. Validation, including callvalue, is folded into deferred accumulators, and chain/leaf/encoding buffers are reused in a compact layout.",
+  "title": "A late-dispatch leanSPHINCS WOTS+C leaf at 4,944 gas",
+  "claim": "The candidate measures a constant worst-case successful execution of 4,944 Prague gas in a calibrated local EVM interpreter, with a 2,036-byte runtime under the 2,048-byte cap. It saves 772 gas versus the credited 5,716-gas frontier, meeting the required 760-gas step. Differential testing against the pinned reference semantics covered 1,184 cases with zero mismatches, including digit-sum, dirty low-112-bit, ADRS, counter, selector, calldata-size and callvalue boundaries. An earlier mul-select variant timed out in hosted preflight; this revision uses sign-mask AND selection with no symbolic multiplication. Hosted pinned preflight is requested to prove equivalence.",
+  "novelty": "SWAR digit weights drive branchless sign-mask AND chain updates for a shared prefix, then digit==0 dispatch is deferred to the last eight chains. Deferring the branches keeps concrete memory offsets and PUSH2 jump targets while letting symbolic execution share the branchless prefix. Validation, including callvalue, is folded into deferred accumulators, and chain/leaf/encoding buffers are reused in a compact layout.",
   "prior_art": [
     {
       "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
