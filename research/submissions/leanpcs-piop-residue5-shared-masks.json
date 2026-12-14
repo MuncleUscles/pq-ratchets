@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 18,390 gas via residue-mod-5 packed products with per-round shared alpha masks",
+  "claim": "Full leanPCS privacy PIOP sumcheck verification (verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256), selector 0x791cd9d1) executes in 18,390 worst-case Prague EVM execution gas with 1,519 bytes of runtime code. The six-round Fiat-Shamir sumcheck over E = K[X]/(X^2+YX+1), K = GF(2)[Y]/(Y^64+Y^4+Y^3+Y+1), needs twelve GF(2^128) multiplications; each is computed as two packed-limb carryless products using residue-mod-5 coefficient extraction (25 word multiplications per packed product, limbs 128 bits apart), followed by a packed-lane reduction modulo the tower polynomial. Gas is input-independent on every feasible successful path.",
+  "novelty": "Per-round alpha residue masks are prepared once and shared by both multiplications of the round (the Horner pair c1^alpha*c2 shares one alpha), halving mask-preparation work versus preparing masks per multiplication. The whole verifier is hand-assembled verbatim bytecode: operand masks stay stack-resident, intermediate masks are left on the stack instead of being popped, and loop state lives in fixed memory slots, removing the stack-shuffling and cleanup overhead that dominates compiled Yul/Solidity versions of the same algebra.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/254",
+      "relationship": "Open claim at 21,924 gas introducing residue-mod-5 packed polynomial products for this target; this candidate reuses that coefficient-extraction algebra but shares alpha masks across the round pair and uses hand-assembled stack-resident masks to reach 18,390."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/501",
+      "relationship": "Open scatter-Horner claim at 21,945 gas for this target; different multiplication strategy (bit-plane scatter) and higher gas."
+    },
+    {
+      "reference": "research/submissions/leanpcs-piop-flipped-k2.json",
+      "relationship": "Merged incumbent frontier at 25,710 gas; this candidate improves it by 7,320 gas, more than two 2,750 steps."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for leanPCS privacy PIOP sumcheck verification via packed-limb carryless multiplication.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream 6-round GF(2^128) sumcheck PIOP, Fiat-Shamir transcript, and PCS_claim specification pinned by target.json.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/254",
+        "title": "leanPCS privacy PIOP: packed polynomial products at 21,924 gas",
+        "authors": [
+          "ritesh543"
+        ],
+        "relationship": "Open claim introducing residue-mod-5 packed-limb carryless products for this target. This rung reuses that coefficient-extraction algebra, shares the per-round alpha masks across both Horner multiplications, and hand-assembles the verifier to reach 18,390 gas.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets, claimed 21,924 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+        "title": "leanpcs-privacy-piop-sumcheck-evm: stack-resident K=2 challenge masks and binary-tree byte broadcast",
+        "relationship": "Live credited incumbent frontier at 25,710 gas (leanpcs-piop-flipped-k2). This rung cuts a further 7,320 gas (2.66x the 2,750 min_step_delta) with a different multiplication strategy.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research.",
+        "authors": [
+          "luclu"
+        ]
+      }
+    ],
+    "discovery_basis": "Searched merged research-branch slugs (4 credited piop rungs, best 25,710 gas) and all 16 open piop PRs on 2026-12-14; best open claim is 21,924 gas (PR #254) and none shares alpha masks across the round pair or reaches 18,390 gas. Gas measured locally as exact frame gas on py-evm Prague, input-independent on feasible successful paths, cross-checked against reference.hex on 623 differential cases."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-residue5-shared-masks.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-residue5-shared-masks.json rebuilds the 1,519-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) byte-identically and validates schema, SPDX MIT header, license, and 2,048-byte cap; differential testing on py-evm Prague against the pinned reference.hex and a Python semantics model (623 constructed-valid, random, edge, bad-top-bits revert, and malformed-calldata cases) matched exactly at 18,390 worst-case exec_gas; pnp preflight PR_NUMBER --wait runs the authoritative pinned checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x03ADDE5E69178d80f605f4dAC847563268A8977A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the per-round shared alpha-mask preparation and hand-assembled the full verifier (residue-mod-5 packed products, packed-lane tower reduction, stack-resident masks) and verified it against the reference semantics on randomized and edge inputs."
+  },
+  "limitations": "Covers the standalone verifyPrivacyPiop frame (selector 0x791cd9d1, 740-byte calldata) under the pinned Prague evm-equivalence-v1 frame-gas metric with value 0; nonzero callvalue, short calldata, and wrong selector revert. Top-128-bit set in initialClaim, any sumcheck polynomial coefficient, or finalEval reverts after full evaluation."
+}
