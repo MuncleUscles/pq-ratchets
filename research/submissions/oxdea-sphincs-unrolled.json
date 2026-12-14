@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Hand-assembled SPHINCS FORS/WOTS kernel at 15520 exec gas",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,520 execution gas on successful Prague EVM calls (worst case all WOTS digits zero and all tree bits zero), down from credited best 17,037 by 1,517, exceeding min step 1,380.",
+  "novelty": "Fully unrolled hand assembly: multiplication bit-deposit packed tree bits, stack-resident state, WOTS digit branch with d=0 fallthrough, and bit-branched concrete-offset node/sibling stores (all MSTORE/MSTORE8 offsets provably concrete for the equivalence checker).",
+  "prior_art": [],
+  "research_direction": "Hand-scheduled EVM assembly for tweakable-hash kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited rungs via pnp list (best 17,037); reference source in pinned config; differential valid/invalid testing vs Python model on anvil Prague."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/oxdea-sphincs-unrolled.json",
+    "reproduce": "pnp check research/submissions/oxdea-sphincs-unrolled.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x479BeefcE1114C2A95A73bC1945315E9c3FE1528",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Hand assembly generator, optimization and differential testing by Muse agent for oxdea."
+  },
+  "limitations": "Revert payloads empty; gas claim is worst-case successful-call exec gas; runtime 17,084 bytes."
+}
