@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: packed SWAR diff + GT range check (58,094 gas)",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 58,094 worst-case Prague EVM execution gas with 756 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuilt verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 14,310 gas (-19.77%, 4.77x the 3,000-gas min_step_delta) below the live 72,404-gas frontier (PR #219) and 243,718 gas (-80.75%) below the 301,812-gas ZKNox ETHFALCON baseline. Technique: (1) packed lane-parallel difference: per compact word, D = hashed + 0x30013001... - s1 is computed with two 256-bit ops; for in-range lanes each 16-bit lane of D is exactly hashed_lane - s1_lane + q (the +q bias prevents inter-lane borrow, and lane sums stay below 2^16 so there is no carry), so only one array of lanes is extracted instead of two, and the centered difference is c = ((lane + 6144) mod q) - 6144 via one ADDMOD. Out-of-range s1/hashed lanes may corrupt D, but those inputs revert via the unchanged SWAR range check regardless of the norm value. (2) s2 range checks use lane > 12288 (GT/OR) with a 12288 stack constant instead of ISZERO(lane < 12289). (3) a redundant double ISZERO on the final boolean is dropped.",
+  "novelty": "Incremental over the credited memwindow rung (PR #219, 72,404 gas): that rung extracted s1 and hashed lanes separately (two memory-window extractions, a SUB and an ADDMOD per lane) and centered with GT/MUL/ADD. The packed difference replaces all of that with two word ops per compact word plus one extraction and one ADDMOD per lane, saving about 384 gas per loop iteration; GT s2 range checks save a further 54 per iteration. Net 14,310 over 32 iterations after extra constant setup (bias word) and accumulator writebacks. A SWAR s2 range check was also prototyped but the pinned checker returned Z3 unknown on it locally, so s2 keeps per-lane checks.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (memwindow rung). This rung cuts 14,310 gas (-19.77%) below it while remaining 233 bytes under the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT reference (falcon_normalize + falcon_checkCompactRange)."
+    }
+  ],
+  "research_direction": "Packed SWAR arithmetic for compact Falcon norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Credited frontier artifact ethfalcon-normalize512-memwindow-72404",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Frontier rung this builds on: memory-window loop and SWAR s1/hashed check retained; diff computation and s2 range checks replaced.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research as PR #219; live best 72,404 via pnp list 2026-12-15."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream reference implementation and MIT license.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Live frontier read from the Studio ledger via pnp list on 2026-12-15 (ethfalcon-normalize512-evm best credited 72,404, PR #219; min step 3,000; cap 989 bytes). Frontier artifact source/bytecode inspected; separate s1/hashed lane extraction identified as the largest remaining cost. Open-PR check via unauthenticated GitHub API was rate-limited after showing PR #775 (sphincs-fors-wots-evm); a competing open normalize rung could not be excluded from this environment and should be rechecked before submission. Local EVM simulation (calibrated to reproduce PR #219 at exactly 72,404 gas) gives 58,094 and matched a Python reference on random and edge inputs including s2 lanes 12288/12289/65535 and s1/hashed revert cases."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-packed-diff-58094.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-packed-diff-58094.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul verbatim) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-packed-diff-58094.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xF9f49a8C6CAC0f24EDF759B9F8241FE88B5a359d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "AI-assisted (Muse Spark, harness muse) hand-written bytecode in the style of the credited PR #219 memwindow rung: packed SWAR difference D = hashed + 0x30013001... - s1 with single-array lane extraction and ADDMOD centering, GT s2 range checks with a 12288 stack constant, dropped redundant double ISZERO. Prior rung and upstream MIT material credited in prior_art; no other third-party code."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value for all calldata, as in the pinned checker; revert payloads and failure-path gas are not compared. exec_gas 58,094 is from local simulation calibrated against the frontier rung; the pinned checker/preflight is authoritative. The rung remains far above the 4,000 hard bound. Source is Yul verbatim bytecode (as in PR #219), not a readable upstream Solidity patch; the technique, not the byte layout, is the upstream-transferable part."
+}
