@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: dual-parity SWAR ingress range check, 58,500 exec_gas",
+  "claim": "Reaches 58,500 exec_gas on ethfalcon-nttinv512-evm (live frontier 64,891, rung threshold <=58,991; codesize 2,369 of 2,378 max) under the pinned evm-equivalence-v1 checker. The frontier ingress already range-checks even 16-bit lanes with a 32-bit-field SWAR carry test; this extends the same shifted test to the odd lanes and unrolls the ingress to 4 words per iteration, replacing the per-lane check loop. Everything after ingress is byte-identical to the frontier, including the 0xc0 memory-expansion side effect.",
+  "novelty": "Incremental over the live frontier: odd-lane SWAR carry check mirroring the existing even-lane test, plus 4-word ingress unrolling. No change to the NTT stages, scaling, or egress. Measured 58,500 gas on anvil for zero/max/random inputs; 28 valid cases match the reference output exactly and 51 bad-lane cases all revert, as do short-calldata/wrong-selector/extra-calldata cases.",
+  "prior_art": [
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@5d60fa17 src/ZKNOX_NTT_falcon.sol (MIT)",
+      "relationship": "Enrolled reference implementation (_ZKNOX_NTTINV_vectorized + falcon_checkCompactRange); this artifact preserves its interface and semantics."
+    },
+    {
+      "reference": "Credited frontier rung, 64,891 exec_gas, research head abb22b4",
+      "relationship": "Live best before this submission; already contains the even-lane SWAR ingress check that this work extends to odd lanes."
+    }
+  ],
+  "research_direction": "SWAR ingress range checking for compacted Falcon NTT inputs",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ETHFALCON NTT (ZKNOX_NTT_falcon.sol)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream MIT source of the enrolled reference; semantics and interface preserved, ingress check reimplemented in Yul.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17 named in the pq-ratchets AGENTS.md target enrollment."
+      }
+    ],
+    "discovery_basis": "Scanned all 357 open PRs on MuncleUscles/pq-ratchets (2026-12-14) and the credited research frontier before building; candidate code was written independently without reading open-PR code. Open PRs #738 (57,517 claimed) and #488 (57,944 claimed) target the same rung with lower claims; if either is credited first this rung is superseded. Search limits: PR titles/claims only, no code inspection."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-dual-parity-swar-58500.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-dual-parity-swar-58500.json validates the record and artifact; artifact.source is single-file Yul (SPDX-License-Identifier: MIT) rebuilt byte-identically with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague (compiler block: Yul, optimize=false); pnp export-source research/artifacts/ethfalcon-nttinv512-dual-parity-swar-58500.json extracts the source; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6416f69985D6BEE44Cc57962299e30a20cd3ac41",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the dual-parity SWAR ingress check and 4-word unrolling, measured gas and equivalence cases on anvil, and prepared this submission with AI agent assistance (Muse)."
+  },
+  "limitations": "Bad-lane inputs no longer early-exit: the ingress check completes and then reverts, so failure-path gas differs from the reference while revert behavior is preserved. Equivalence beyond the tested cases rests on the pinned checker. 58,500 is far above the 12,000 hard bound; this is one rung, not a tight bound."
+}
