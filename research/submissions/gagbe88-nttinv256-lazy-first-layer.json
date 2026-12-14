@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: lazy first-layer products on the credited schedule, 31,535 gas",
+  "claim": "For mldsa-nttinv256-packed-evm this pure-Yul runtime reaches 31,535 worst-case Prague execution gas across all feasible successful zero-value calls, beating the credited 32,303-gas frontier (PR #515) by 768 gas and clearing the 530-gas minimum step by 238. Runtime is 22,452 bytes, emitted as verbatim blocks and rebuilt byte for byte from the artifact source by solc 0.8.37 (optimizer disabled).",
+  "novelty": "Isolation of the shallowest of the three changes in open PR #583 onto the credited PR #515 program, whose passes 2 and 3 are kept byte-identical. In the first pass only, the two diff MULMODs per word become exact MULs (128 sites, -768 gas): the diff-pair sum is reduced once by the existing ADDMOD and the diff-pair difference carries a widened q-multiple bias (q*2^54) into its MULMOD, so every first-pass output word is exact and all downstream terms are the credited program's. PR #583's other two changes (merged Montgomery constant at the 160 deeper sites and div-256 final sums) are deliberately not taken: the credited record notes the pinned checker ran out of memory with the merged constant one layer deeper, and PR #583's hosted preflight was SIGKILLed. Keeping the change in the first layer, where terms are ingress-linear, is the checker-tractable rung.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Credited frontier program at 32,303 gas; passes 2 and 3, bias-carry schedule, merged Montgomery sites and canonicalisation reused unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/583",
+      "relationship": "Open PR at 30,639 gas whose lazy first-layer product change is taken here in isolation; its deeper merged-Montgomery and div-256 changes are not taken and its hosted preflight failed with checker SIGKILL."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+      "relationship": "Lowest open claim on this target at 30,034 gas; hosted preflight failed with checker SIGKILL, as did PR #610 (29,662 claimed, current head 30,897) and other sampled queue rungs."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Behavioral specification, butterfly graph and pinned reference (MIT)."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas with first-layer-only exact products so the all-calldata equivalence proof stays tractable.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm 32,303 gas bias-carry record",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Credited frontier extended; passes 2 and 3 unchanged.",
+        "priority_evidence": "Merged on research before this submission; frontier 32,303 checked 2026-12-13."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/583",
+        "title": "mldsa-nttinv256-packed-evm 30,639 gas lazy first-layer products",
+        "authors": [
+          "bremchevy"
+        ],
+        "relationship": "Source of the lazy first-layer product technique, isolated here.",
+        "priority_evidence": "Open PR #583 created 2026-12-13; preflight SIGKILL comment same day."
+      }
+    ],
+    "discovery_basis": "On 2026-12-13 swept all 305 open pq-ratchets PRs: 48 inverse-titled, lowest claims PR #610 29,662 (head since replaced by a 30,897 factored form), PR #406 30,034, PR #583 30,639; sampled queue preflights (406, 583, 610, 423, 383, 611, 340, 318) all failed with isolated checker SIGKILL. Credited frontier 32,303 with 530 step requires <=31,773. The credited record's own checker notes say merged Montgomery one layer deeper exceeds checker memory, so only the first-layer change was taken."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/gagbe88-nttinv256-lazy-first-layer.json",
+    "reproduce": "pnp check research/submissions/gagbe88-nttinv256-lazy-first-layer.json rebuilds the 22,452-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) and runs the local evm-equivalence-v1 diagnostic. Local Prague-frame harness reproduced credited PR #515 at exactly 32,303, PR #583 at 30,639 and PR #610 head at 30,897; this candidate is a constant 31,535 with returndata identical to all three on 512 canonical/edge inputs, and success flag identical on 64 invalid inputs (wrong selector, short calldata, lane >= 2^52, random).",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5FDBF2eFa1aDCb4A2C69156370e9F2974b06B075",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Own implementation by gagbe88 with AI assistance (Muse): open-queue and preflight sweep, isolation of the first-layer change onto the credited program, guard jump relocation, local gas and differential verification. First-pass lazy-product technique credited to PR #583; credited schedule to PR #515; upstream dataflow to ZKNOX (MIT)."
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata; revert payloads are not compared. Worst-case gas is the symbolic maximum over feasible successful calls as measured by the pinned checker; 31,535 is a local harness figure until hosted preflight confirms it. Open PRs claim lower gas (30,034-30,897) but their hosted preflights have so far been killed by checker resource limits; if one is credited first at or below 31,005, this rung may no longer clear the step. The source is verbatim bytecode blocks, not structured Yul."
+}
