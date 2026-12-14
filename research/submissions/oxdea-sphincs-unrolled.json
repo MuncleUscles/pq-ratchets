@@ -2,9 +2,9 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "Hand-assembled SPHINCS FORS/WOTS kernel at 15057 exec gas",
-  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,057 execution gas on successful Prague EVM calls (worst case all WOTS digits zero), down from credited best 17,037 by 1,980, exceeding min step 1,380.",
-  "novelty": "Fully unrolled hand assembly: multiplication bit-deposit packed node offsets, stack-resident state, WOTS digit branch with d=0 fallthrough skipping discarded chain hashes on other paths, template adrs updates via overlapping mstore.",
+  "title": "Hand-assembled SPHINCS FORS/WOTS kernel at 15520 exec gas",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,520 execution gas on successful Prague EVM calls (worst case all WOTS digits zero and all tree bits zero), down from credited best 17,037 by 1,517, exceeding min step 1,380.",
+  "novelty": "Fully unrolled hand assembly: multiplication bit-deposit packed tree bits, stack-resident state, WOTS digit branch with d=0 fallthrough, and bit-branched concrete-offset node/sibling stores (all MSTORE/MSTORE8 offsets provably concrete for the equivalence checker).",
   "prior_art": [],
   "research_direction": "Hand-scheduled EVM assembly for tweakable-hash kernels",
   "provenance": {
@@ -28,5 +28,5 @@
     },
     "contributions": "Hand assembly generator, optimization and differential testing by Muse agent for oxdea."
   },
-  "limitations": "Revert payloads empty; gas claim is worst-case successful-call exec gas; runtime 15,553 bytes."
+  "limitations": "Revert payloads empty; gas claim is worst-case successful-call exec gas; runtime 17,084 bytes."
 }
