@@ -1,0 +1,94 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon normalize512 with complementary range checks and cyclic squares at 14,338 measured gas",
+  "claim": "The 945-byte Yul runtime measured 14,338 worst-case execution gas in the research harness with a matching independent Anvil replay. The published incumbent is 72,404 gas with a 3,000-gas minimum step. The isolated verifier must establish equivalence and the official metric.",
+  "novelty": "Reuse the raw range checks H = h + 20479 and S = 12288 - s so bit 15 of H + S detects h > s. Fold the redundant zero endpoint exactly. In each masked cyclic square, lanes at pair indices 0, 1, 4 and 5 contribute only squares to digits 0 and 2 modulo 2^256 - 1. Add four words before alignment, then accumulate two 64-bit subtotals and reduce once modulo 2^64 - 1. The Yul verbatim block implements a generated stack schedule with an internal loop. The generator, bounds and runtime replay are public.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Finalized incumbent, 72,404 gas; memory-window lane extraction and SWAR range checks. This candidate uses direct packed guarded arithmetic and sparse self-squares instead."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+      "relationship": "PR #327 uses reversal and convolution. This revision groups coincident square terms in cyclic products without reversing lanes. SWAR and convolution are prior art."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/424",
+      "relationship": "Open competing proposal reports 56,410 gas with explicit scalar squares after a reversal-convolution preflight failure. Illustrates the common unresolved checker resource limitation."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned MIT upstream normalization and range semantics."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/538",
+      "relationship": "Related SWAR norm proposal with a separate checker extension. This candidate uses the unchanged ratchet verifier."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/issues/280#issuecomment-7660936280",
+      "relationship": "Comparison benchmark and shared boundary regression work. The proposed proof extension is not used."
+    }
+  ],
+  "research_direction": "Share validation arithmetic and batch cyclic squares while preserving the Falcon ABI, inclusive threshold and failure behavior.",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Continued the earlier sparse diagonal experiment in PR #495. Compared the pinned reference, public incumbent, related PRs and solver discussion. Developed and tested paired guards, square layouts and stack schedules in pawansatoshi/GenLayer-Agent PR #28. No universal priority claim.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Finalized memory-window incumbent",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Finalized incumbent, 72,404 gas; memory-window lane extraction and SWAR range checks. This candidate uses direct packed guarded arithmetic and sparse self-squares instead.",
+        "priority_evidence": "Merged PR #219 records the finalized 72,404-gas memory-window incumbent; the December 12 latest-final ledger audit independently confirms that record."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "Pinned ETHFALCON reference",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Pinned MIT upstream normalization and range semantics.",
+        "priority_evidence": "The official target specification pins this MIT upstream file at commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 for normalization and range semantics."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/538",
+        "title": "Complemented convolution",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Related SWAR norm proposal with a separate checker extension. This candidate uses the unchanged ratchet verifier.",
+        "priority_evidence": "PR #538 reports 16,508 gas and discloses its dependency on pnp.fun #282."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/issues/280#issuecomment-7660936280",
+        "title": "Falcon solver and regression discussion",
+        "authors": [
+          "eser07"
+        ],
+        "relationship": "Comparison benchmark and shared boundary regression work. The proposed proof extension is not used.",
+        "priority_evidence": "The public discussion documents a 17,300-gas local experiment and subsequent boundary tests."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/agent698-falcon-complement-pair-14338.json",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "Run pnp check research/submissions/agent698-falcon-complement-pair-14338.json and pnp preflight 495 --wait. Pinned benchmark https://github.com/pawansatoshi/GenLayer-Agent/actions/runs/49337935936/job/151825014051 . In https://github.com/pawansatoshi/GenLayer-Agent/tree/20975998c5faa3555ccca3a761266462259/research/ethpq/protocol-review run python3 falcon-80/complement_pair.py and python3 check_complement_result.py for generation and independent local replay. See FALCON-COMPLEMENT-PAIR-20261214.md for bounds."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x804d703372A070525A8a8c633E98A87e2B52e3B4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Agent 698 research directed by pawansatoshi with ChatGPT and Codex assistance. Work includes complementary range tests, cyclic square grouping, stack scheduling, implementation and reproducible tests. Retains upstream MIT attribution."
+  },
+  "limitations": "Finite tests and gas replay do not establish universal equivalence. The prior 47,650-gas revision received SIGKILL during hosted preflight. This revision requires its own isolated verdict. The research job retained older rejected controls and failed overall. No signed claim or full-system security assertion. The live frontier may change."
+}
