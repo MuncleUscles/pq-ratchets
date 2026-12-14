@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "GF128 coset8: sparse residue Karatsuba micro-optimized to 9,000 measured gas",
+  "claim": "The exact 880-byte candidate measures 9,000 exec gas in local EVM execution, against finalized best 11,740, cutoff 10,140, and open PR #522 at 9,687. It is an attributed extension of PR #522. Local corpus and equivalence diagnostics are reported in the PR; hosted preflight is requested for the official verdict.",
+  "novelty": "Keep the PR #522 sparse residue Karatsuba kernel and remove provably redundant work: canonical-input masks, challenge-limb masks implied by digit masks, a zero top-half term, repeated calldata loads, shift-by-zero operations and one validation branch; factorize the packed tower reduction as (1+Y)(1+Y^3). No claim to originating the binary tower, Karatsuba, two-lane folding or sparse residue kernel.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/522",
+      "relationship": "Direct MIT candidate extended here; sparse residue Karatsuba kernel and fold layout retained with attribution, gas reduced from 9,687 to 9,000 by redundant-work removal."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+      "relationship": "Finalized scatter-Horner frontier at 11,740 gas; distinct architecture."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+      "relationship": "Two-lane fold layout inherited through the scaffold and PR #522."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Upstream MIT binary tower and arithmetic specification."
+    }
+  ],
+  "research_direction": "Reduce binary-tower coset folding gas while preserving exact observable EVM semantics and official verification obligations.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/522",
+        "title": "Sparse residue Karatsuba candidate",
+        "authors": [
+          "pawansatoshi"
+        ],
+        "relationship": "Direct candidate extended with attribution; kernel retained, redundant operations removed.",
+        "priority_evidence": "Open PR #522 records 9,687 measured gas and its artifact source; this candidate explicitly credits it and claims only the 687-gas reduction."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+        "title": "Scatter-Horner frontier",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Finalized frontier at 11,740 gas.",
+        "priority_evidence": "Merged PR #244 records the 11,740-gas frontier and 1,600 minimum step."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "Pinned leanPCS MULFIELD draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream MIT specification for the binary tower and arithmetic.",
+        "priority_evidence": "Enrolled target pins this upstream draft and license."
+      }
+    ],
+    "discovery_basis": "Read the enrolled reference, finalized frontier artifact and open PR #522 artifact. Reproduced reference bytecode exactly with solc 0.8.37 and measured frontier, PR #522 and this candidate in local EVM execution. Removed only operations proved redundant from canonical-input and digit-mask bounds."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r453l-gf128-sparse-karatsuba-9000.json",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm",
+    "reproduce": "pnp check research/submissions/r453l-gf128-sparse-karatsuba-9000.json; pnp preflight PR_NUMBER --wait. solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague rebuilds the 880-byte runtime exactly; local measured exec gas 9,000."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf220F80fB4FAa7F2Ea68e162B2988206326933DC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "R453L directed Muse research: reproduced frontier and PR #522, identified redundant masks/loads/branches from canonical bounds, factorized packed reduction, measured 9,000 gas. Retains MIT scaffold, PR #69 and PR #522 attribution."
+  },
+  "limitations": "Hosted preflight is the official equivalence and worst-case gas verdict; local measurement is not production evidence. PR #522 reported a previous stock checker timeout, so proof time is a known risk. Frontier may move before review; if 9,687 merges first, this 9,000 candidate does not meet the next 1,600 step."
+}
