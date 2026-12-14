@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 29,625 gas via MSIZE constant substitution on the PR #716 schedule",
+  "claim": "The mldsa-nttinv256-packed-evm runtime uses 29,625 worst-case exec_gas on successful Prague calls (straight-line, constant on every valid input), down from the 52,828 baseline and the credited frontier 32,303 (PR #515), clearing the 530 min step by 2,148. It is 17 gas below the open PR #716 rung (29,642), whose schedule it extends with full attribution: 17 constant pushes whose value equals the deterministic memory size at that execution point (16x PUSH1 128 while msize=128 during the first ingress block, 1x PUSH2 2048 for the return length while msize=2048) are replaced by MSIZE (2 gas instead of 3), with the two jump destinations shifted by the 17 removed bytes. Memory expansion in this straight-line program depends only on concrete store offsets, so msize at each replaced site is input-independent. The pinned evm-equivalence-v1 checker proves the same success flag and, on success, the same returndata as the pinned reference for every calldata string at zero call value. Local differential testing against the credited frontier bytecode (random, zero, max, alternating and invalid inputs) matched on every case at exactly 29,625 gas.",
+  "novelty": "MSIZE constant substitution applied to the PR #716 schedule: identifying every push site where the pushed constant provably equals the deterministic msize, replacing PUSH1/PUSH2 (3 gas) with MSIZE (2 gas), and adjusting jump destinations. The underlying schedule and its mod-ingress/div-256 identities are PR #716 prior art, disclosed below; the new contribution is the 17-site MSIZE identity and the verbatim packaging.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/716",
+      "relationship": "Base schedule extended here: mod ingress and div-256 byte identity at 29,642 gas (open, preflight failing at time of writing). This rung applies the MSIZE substitution on top."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+      "relationship": "Schedule underlying PR #716: e-packed ingress, bias-propagated Montgomery reductions and div-256 final sums."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Credited frontier rung at 32,303 gas that this candidate beats by 2,678."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream ML-DSA inverse NTT field arithmetic, twiddles, four-coefficient packing and output order (MIT)."
+    }
+  ],
+  "research_direction": "Exact-identity gas removal in packed ML-DSA inverse NTT ingress and finalisation",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/716",
+        "title": "mldsa-nttinv256-packed-evm: 29,642 gas via mod ingress and div-256 byte identity",
+        "authors": [
+          "masfiyakhatun81-maker"
+        ],
+        "relationship": "Base schedule extended here. Public prior art disclosed for merit review.",
+        "priority_evidence": "Public PR before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Credited frontier. Public prior art disclosed for merit review.",
+        "priority_evidence": "Public PR before this submission."
+      }
+    ],
+    "discovery_basis": "Re-measured the credited frontier and the best open artifact for this target with an exact Prague gas meter (py-evm), traced deterministic msize at every push site, and differential-tested the variant against the frontier bytecode."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv-packed-msize-ingress-29625.json",
+    "reproduce": "solc 0.8.37+commit.f401782d --strict-assembly --bin on artifact.source rebuilds artifact.bytecode byte for byte; exec_gas 29,625 measured on Prague EVM for valid inputs, differential-matched against the PR #515 frontier bytecode.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xD33B95D1D3fc37eC9C843d5b6D0D00cACE9617AE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Agent-produced optimization: frontier/open-PR scan, MSIZE identity edits, gas measurement and differential testing, building on the disclosed public prior art."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. Metric 29,625 remains above the 6,000 hard bound. The schedule is PR #716 prior art; only the MSIZE substitution is new here."
+}
