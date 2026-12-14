@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Memory-window Falcon normalize512, addmod-shift diff centering with scalar s2 centering (65739 exec_gas)",
+  "claim": "Artifact reaches 65739 exec_gas locally (Prague frame gas, constant for every successful input; reference 301812 by the same method) on ethfalcon-normalize512-evm, with 885 bytes of runtime code (cap 989). This beats the live credited frontier of 72404 (PR #219) by 6665, exceeding the 3000 minimum step (required <=69404). The layout follows the credited PR #219 fused 16-lane zero-padded memory-window design. Change: each diff lane computes y = 6144 - addmod(hashed - s1 + 18433, 0, q), whose square equals the centered diff square, replacing the q - s1 subtraction, addmod diff, and conditional centering; s2 centering stays scalar via (cond*q - x)^2, s2 range stays a scalar flag OR, and s1/hashed out-of-range still reverts via the badword accumulator.",
+  "novelty": "Over the credited PR #219 frontier artifact (72404 gas, acknowledged as prior art and the layout basis): addmod-shift diff centering y = 6144 - addmod(h - s1 + 18433, 0, q) and scalar s2 centering. No novelty is claimed for the memory-window extraction or badword range pattern, which are PR #219 / upstream patterns.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited 72404-gas frontier artifact; this submission follows its memory-window layout and badword range pattern, with addmod-shift diff centering and scalar s2 centering."
+    }
+  ],
+  "research_direction": "Addmod-shift diff centering with scalar s2 centering for Falcon centered L2 norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared against the local reference implementation and target metadata in baselines/ethfalcon-normalize512-evm (baseline 301812, min step 3000, hard bound 4000, max code 989) and the frontier value supplied in the task (72404, hence <=69404 needed). No open-PR or live-frontier source was inspected in this session beyond that supplied frontier value; that is a limit of this record."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/raider-normalize512.json",
+    "reproduce": "Rebuild source with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --optimize --optimize-runs 1 --bin (flags in the source header); pnp check research/submissions/raider-normalize512.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x92bfd9fac3edeed0770c45653a12b7e97168d690",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Raider (wallet in attribution) with Muse assistance: Yul SWAR implementation, local anvil equivalence/gas measurement against the reference, and artifact packaging. No PR, commit, push, claim, or submission was made in this session."
+  },
+  "limitations": "Equivalence was verified locally against the reference bytecode on the checker corpus vectors plus 325 cases (random valid/small/full-range, out-of-range lanes at sampled positions, norm boundary); revert payloads are not compared, and nonzero callvalue is not checked (same as the frontier layout). Hard bound is 4000. Margin over required <=69404 is 3665 gas; frontier can move if competing PRs credit first. Local pnp check was OOM-killed in this environment before a checker verdict, so local checker passage is not claimed."
+}
