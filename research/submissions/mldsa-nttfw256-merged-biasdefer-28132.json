@@ -1,0 +1,49 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,132 gas via stacked merged Montgomery constants and bias-deferred output combine",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (credited frontier mldsa-nttfw256-dag-handoff-29374, PR #250) to 28,132 (-1,242 gas, clearing the 490-gas minimum step; required <=28,884) at 24,569 runtime bytes, within the 24,576-byte cap.",
+  "novelty": "Stacks two optimizations that were each demonstrated separately on the exact credited frontier schedule but never combined: (1) merged Montgomery constants TWQ = tw*QINV mod 2^32 in all 192 reductions (-576 gas, open PR #710, technique from PR #515 inverse NTT), and (2) bias-deferred pass-3 output combine where the per-kernel bias adds (+q, +2q, +2q) are deferred into one packed constant C = 2q*B + q*B^2 + 3q*B^3 (B = 2^64) added once per output word with ADD instead of OR lane combines so negative deferred lanes borrow exactly (-669 gas, open PR #657). The two edit sets touch disjoint instruction ranges of the frontier schedule (5 overlapping jump-target pushes aside), so the savings add: 29,374 - 576 - 669 = 28,129. Stacking exceeds the EIP-170 cap by 19 bytes (24,595); this submission additionally replaces one inline PUSH28 C with an MLOAD of the spill slot at 0x60 where C is already stored (+3 gas, -26 bytes), landing at 28,132 gas and 24,569 bytes. The result also clears the next rung threshold (~28,215) if a 28.7k-class competitor credits first.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (mldsa-nttfw256-dag-handoff-29374, 29,374 gas)",
+      "relationship": "Credited frontier; backwards DAG schedule and on-stack hand-off kept exactly, improved by 1,242 execution gas."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets open PR #710 (JackBit45, merged Montgomery constant, 28,798 gas)",
+      "relationship": "Demonstrated TWQ = tw*QINV merged constants on the same frontier (-576); stacked here with bias deferral."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets open PR #657 (AlifRetro19, bias-deferred output combine, 28,705 gas)",
+      "relationship": "Demonstrated packed bias constant C output combine on the same frontier (-669); stacked here with merged constants."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #515 (inverse NTT merged Montgomery constant)",
+      "relationship": "Origin of the merged-constant technique applied by PR #710."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants (MIT)."
+    }
+  ],
+  "research_direction": "Constant merging and bias deferral in packed-lane Montgomery NTT kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Scanned all 348 open pq-ratchets PRs and 162 credited submissions on 2026-12-14. Credited frontier for this target is 29,374 (only credited rung below 29,916); 29 open PRs claim below the 28,884 threshold, including #586 claiming 26,033 (rebased, not yet judged) and the two single-technique PRs #657/#710 stacked here. No open PR combines merged Montgomery constants with bias-deferred output combine."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-merged-biasdefer-28132.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-merged-biasdefer-28132.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs static ratchet checks; local differential fuzz vs the credited frontier artifact (120 random canonical/invalid-lane inputs, edge cases 0 / q-1 / invalid lane / max 64-bit lane, selector and calldata-length variants) is bit-exact with success gas exactly 28,132 in a Prague interpreter; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc8653EA9Bd274EF2DBd4210E641d7fB1206AFB85",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Bytecode-level stacking of the two cited open-PR techniques onto the credited frontier schedule, instruction-stream diff transfer with jump-target fixup, spill-slot codesize substitution, and differential verification. AI-assisted (Muse Spark agent) under the account holder direction."
+  },
+  "limitations": "Equivalence is claimed on the differential evidence above plus the pinned evm-equivalence-v1 checker verdict at preflight; no local z3/anvil checker run was performed. Failure-path gas differs slightly from the frontier (1,298 vs 1,334 on invalid-lane revert) because the merged-constant reductions precede the guards differently; success-path gas is constant 28,132. If open PR #586 (26,033 claimed) credits first, this rung no longer clears the step."
+}
