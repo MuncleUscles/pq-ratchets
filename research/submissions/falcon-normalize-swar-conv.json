@@ -7,8 +7,8 @@
   "novelty": "Compared with the reference scalar expand-and-loop norm and the credited 72,404 rung, this rung never expands coefficients to memory: magnitudes for eight coefficients are computed in parallel in 32-bit slots and their squared sum is extracted from one convolution product (slot reversal by three mask/shift swap stages), replacing 1,024 scalar square-and-add steps with 128 packed products. Range flags for all three arrays are accumulated as carry bits and tested once at the end.",
   "prior_art": [
     {
-      "title": "Credited frontier rung pr-219-3d2781a20643-8c345de32925 at 72,404 exec_gas",
-      "url": "https://github.com/MuncleUscles/pq-ratchets/pull/219"
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited frontier rung pr-219-3d2781a20643-8c345de32925 at 72,404 exec_gas, improved by 33,048 gas by this submission. Cited from the live frontier listing only; its artifact was not read and no code was used."
     }
   ],
   "research_direction": "SWAR packed-lane arithmetic and convolution-based norm accumulation for compacted Falcon coefficients",
@@ -16,8 +16,13 @@
     "mode": "discovery",
     "sources": [
       {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
         "title": "ZKNox ETHFALCON falcon_normalize reference (pinned baseline)",
-        "url": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol"
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream ETHFALCON reference defining falcon_normalize semantics: compact range validation, centered norm, and signature bound. This candidate was derived independently from those semantics and proved equivalent to the pinned reference; no upstream code was copied.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17, enrolled by the track before this submission."
       }
     ],
     "discovery_basis": "Checked the live credited frontier via pnp list (best credited 72,404, pr-219) and scanned open PR titles for this target on 2026-12-14; several open PRs claim lower gas but none was credited at submission time. No source was copied from credited or open PR artifacts; the SWAR magnitude and convolution construction was derived independently from the reference semantics. Search limits: open PR artifact contents were not read."
