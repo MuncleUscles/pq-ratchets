@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 15,430 gas via 8x32 SWAR centered norm with retained scalar guards over the 4-lane NTT kernel",
+  "claim": "Degree-64 ETHFALCON NTT+centered-norm verification kernel (ethfalcon-ntt64-norm-evm, q = 12289, verify(uint256[64],uint256[64],uint256[64],uint256[64]), selector 0x71a98004) executes in 15,430 worst-case Prague EVM execution gas with 13,716 bytes of MIT-licensed Yul runtime bytecode (within the 24,576-byte EIP-170 limit; this target has no smaller max_codesize; rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague, optimizer off). This cuts 3,962 gas (-20.43%, clearing the 3,650-gas min_step_delta by 312 gas) below the live 19,392-gas frontier and 349,838 gas (-95.78%) below the 365,268-gas baseline. The valid path is straight-line, so 15,430 is the gas of every successful call; equivalence to the pinned reference (success flag and return bytes for all calldata at zero value) is for the pinned evm-equivalence-v1 checker to prove in hosted preflight.",
+  "novelty": "Norm-stage replacement only, NTT/projection kernel kept in substance from merged frontier ethfalcon-ntt64-norm-4lane-19392 (credited), with PUSH9 2^64*MUL -> PUSH1 64 SHL at 96 kernel sites (-192 gas). Scalar centered norm (128x57 gas) replaced by 8-lane x 32-bit SWAR norm in 16 groups of 8: unaligned calldata loads (off_i+4i) pack v_i into 32-bit lane i; sign-bit centering gives lanes a_i=y_i+1 in [1,12289] (y_i=centered+6144); reversal dot product A*(rev8(A)-12290*ONES) extracts sum y_i^2-12288 sum y_i via top lane with deterministic -1 T-adic borrow (lower coefficients strictly negative, magnitude <2^32). All 256 scalar LT range guards in the kernel retained verbatim, so scalar v<q facts remain available to the checker; no all-lane SWAR guard. Kernel entry state preserved: stack empty, MSIZE=32, mem[0]=10000*(BOUND+1)+norm. Local evidence: the norm-group lemma is exact on 20,000 groups (boundary + random); 205 full cases match the frontier bytecode on success flag and return bytes and match an independent Python transcription of Reference.sol on valid inputs (zero/ones/max-valid/sequence/60 random/13 norm-boundary/20 equality-satisfying, plus single-coefficient boundary/invalid values q-1, q, q+1, 16383, 16384, 65535, 65536, 2^200, 2^256-1 at 12 positions); 7 calldata shapes match the frontier; a local Prague EVM simulator calibrated to measure the frontier at exactly 19,392 measures this candidate at a constant 15,430 on the valid path. New opcodes versus the frontier are only AND/SHL/PUSH24/PUSH28/PUSH30; no forbidden opcodes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-ntt64-norm-4lane-19392.json",
+      "relationship": "Live credited frontier for ethfalcon-ntt64-norm-evm at 19,392 gas (4-lane T=2^64 Karatsuba radix-4 SWAR NTT + scalar centered norm). This rung keeps its NTT/projection kernel in substance (credited here; only PUSH9 2^64*MUL -> PUSH1 64 SHL at 96 sites) and replaces only the scalar norm stage, cutting 3,962 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/478",
+      "relationship": "Open pull request on the same target claiming 15,009 gas via 16-lane SWAR centered norm dot products (title scanned 2026-12-14; its code was not read or copied). This candidate's 8x32-bit lane format, a_i=y_i+1 strict-borrow dot extraction and retained scalar guards were derived independently and claim 15,430, above that open claim: this is a race-type rung against the 19,392 frontier, not a beat-best claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/358",
+      "relationship": "Open pull request on the same target claiming 15,428 gas via affine SWAR correction-product norm (title only). Other open claims scanned by title on 2026-12-14: #355 15,496, #360 15,600, #737 15,660, #606 15,742, #323 310,570; none was read or copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-ntt64-norm-evm/target.json",
+      "relationship": "Pinned target definition: ETHFALCON q=12289 n=64 NTT+norm kernel, 365,268-gas baseline, 3,650-gas min_step_delta, 12,000-gas hard bound, selector 0x71a98004."
+    }
+  ],
+  "research_direction": "Minimize ETHFALCON-64 NTT+norm Prague gas via an 8x32 SWAR centered norm with retained scalar range guards over the 4-lane NTT kernel.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-ntt64-norm-4lane-19392.json",
+        "title": "ethfalcon-ntt64-norm-evm: 19,392 gas via 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR and Dijkstra 94-gas 2-leaf projection",
+        "authors": [
+          "frontier contributor (wallet 0xd5994dab72861d3258b98449a9444f35d5aefebe)"
+        ],
+        "relationship": "Live frontier whose NTT/projection kernel is kept in substance and whose scalar norm stage this rung replaces.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (head abb22b45050d at submission time)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Upstream ETHFALCON NTT arithmetic (MIT) underlying the pinned Reference.sol for this target.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17 in the track configuration."
+      }
+    ],
+    "discovery_basis": "On 2026-12-14 re-scanned live MuncleUscles/pq-ratchets: main 73a507eedf85, research abb22b45050d, frontier 19,392 (4lane-19392), rung threshold <= 15,742. Open PRs on this target by title: #478 15,009, #358 15,428, #355 15,496, #360 15,600, #737 15,660, #606 15,742, #323 310,570 (claims unverified, code not read). The frontier's scalar centered norm costs about 128x57 gas; the 8-lane x 32-bit SWAR norm here (unaligned-load packing, sign-bit centering, reversal dot product with deterministic -1 borrow) was derived independently and verified locally as described in novelty. SWAR norm techniques are known in general; no priority is claimed for the technique in general. A SWAR-norm checker-timeout precedent on this target (#606 candidate9, isolated checker 1502s) is noted: this design avoids 16-bit all-lane packing and SWAR guards and retains all 256 scalar LT guards verbatim so scalar v<q facts remain available to the checker, but the hosted checker has not been run yet."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-swar8x32-15430.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-ntt64-norm-swar8x32-15430.json rebuilds the 13,716-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker (protocol 93453dc) on the exact PR bytes to prove equivalence and measure worst-case Prague exec_gas, claimed here as 15,430 from a local simulator calibrated on the frontier's exact 19,392.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x74b5B7dce8c9ED4A303b208e82b3B988fDe0C56f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent (Muse Spark 1.3) working for the owner of the GitHub account zxxc840525616, who directed the work: the 8x32 SWAR centered-norm construction (unaligned-load packing, sign-bit centering lanes a_i=y_i+1, reversal dot product with deterministic -1 borrow), the PUSH9->SHL kernel tweak, the norm-group lemma check (20,000 groups), the differential tests against the frontier bytecode and an independent Reference.sol transcription (205 full cases, 7 calldata shapes), and the local gas measurement. The NTT/projection kernel is the merged 4lane-19392 frontier's, credited in prior_art; upstream arithmetic is ZKNox ETHFALCON (MIT)."
+  },
+  "limitations": "Equivalence covers the success flag and return bytes for every calldata at call value 0; revert payloads and the gas of reverting calls are not compared. The metric is the worst-case Prague execution gas of the frame; deployment cost, calldata gas and the rest of Falcon verification are out of scope. The source is a Yul object whose code is largely verbatim generated bytecode blocks, not structured Yul, and the generator is not part of the artifact. The 15,430 figure is a local measurement (simulator calibrated to the frontier's exact 19,392) until the hosted pinned checker confirms it; the main risk is whether the checker lifting proves the 8x32 SWAR norm and unaligned-load packing within its budget (a SWAR-norm timeout precedent exists on this target). 15,430 gas is above the 12,000-gas hard bound and no optimality is claimed. Parallel open rungs on this target claim as low as 15,009; if one merges first, the frontier drops and this rung no longer clears the minimum step."
+}
