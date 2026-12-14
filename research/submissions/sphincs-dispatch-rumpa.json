@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: hand-assembled branchless select ordered stores + paired WOTS digit dispatch",
+  "claim": "Hand-assembled straight-line runtime with branchless mul-select ordered stores and paired WOTS digit dispatch; random-input executions measured 14,652-14,994 exec_gas on a local EVM interpreter that reproduces the reference baseline of 138,223 exactly. Worst-case path arithmetic is about 15,709, near the required <= 15,657 rung against the 17,037 credited frontier; hosted preflight checker measurement is authoritative.",
+  "novelty": "Compared with the looped Solidity reference (138,223) and the credited frontier rung (17,037), this rung combines hybrid select/conditional ordered stores with paired WOTS digit dispatch and a stack-resident mask in one hand-assembled straight-line kernel; entry checks reproduce the reference dispatcher (calldata size, selector, call value, leaf index).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/440",
+      "relationship": "Earlier open rung using WOTS digit dispatch on this target; this submission uses an independently written hand assembler and pointer-XOR ordered stores."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/593",
+      "relationship": "Earlier open rung using a straight-line generator with packed ADRS and branch-free WOTS chains; this submission instead dispatches WOTS chains by digit."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/651",
+      "relationship": "Earlier open rung using concrete-offset ordered placement; this submission uses cur5 pointer-XOR stores with a stack-resident mask."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/536",
+      "relationship": "Earlier open rung using WOTS suffix dispatch and direct-address select; technique family acknowledged, artifact not copied."
+    }
+  ],
+  "research_direction": "EVM gas optimization of hash-based post-quantum verification kernels (SPHINCS+-style FORS/WOTS/Merkle)",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/sphincs-fors-wots-evm/Reference.sol",
+        "title": "SPHINCS+-style FORS/WOTS/Merkle reference kernel",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, verify ABI, and 138,223-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/440",
+        "title": "sphincs-fors-wots-evm hand-assembled branchless FORS/WOTS/Merkle with WOTS digit dispatch",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Public prior art for WOTS digit dispatch on this target; artifact not copied.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/651",
+        "title": "sphincs-fors-wots-evm checker-friendly concrete-offset FORS/WOTS/Merkle",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Public prior art for ordered-store placement on this target; artifact not copied.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Read the pinned reference and target description, surveyed open PR titles for the target, derived a gas lower-bound/op-count model, and iterated a hand assembler against a local EVM interpreter validated by reproducing the reference baseline gas exactly. Limits: open-PR artifacts were not copied; only their public technique descriptions informed the design space."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-dispatch-rumpa.json",
+    "reproduce": "pnp check research/submissions/sphincs-dispatch-rumpa.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xeaf2A8479d54E0B7FC33593E598527b443983142",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the hand assembler and kernel, local EVM gas/equivalence testing, and this submission, with AI assistance (Muse)."
+  },
+  "limitations": "Equivalence is success-flag plus exact success return data; revert payloads are not compared (this kernel reverts with empty data where the reference may return Error strings). Worst-case gas is the all-zero WOTS digit path; the hard bound is 8,000 and this rung remains above it."
+}
