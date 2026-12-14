@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,618 gas via per-word SWAR s2 range guard boolean",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,618 worst-case Prague EVM execution gas with 808 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 6,786 gas (-9.37%, 2.26x the 3,000-gas min_step_delta) below the live 72,404-gas frontier.",
+  "novelty": "Keeps the frontier zero-padded memory-window extraction and fused loop except the s2 range check: the two 8-lane LT/ISZERO/OR blocks (258 gas/iteration) are replaced by one 15-op per-word SWAR guard (((w & 0x7fff..) + 0x4fff..) | w) masked with ~0x7fff.. and ISZERO-ed to a boolean AND-accumulated into the existing ok slot (init 1). A lane sets its 0x8000 bit iff lane >= 12289 including lanes >= 32768; no inter-lane carry ((lane & 0x7fff) + 0x4fff <= 0xbffe). Same guard shape the frontier uses for s1/ch; boolean accumulator matches the reference AND-of-lane-checks shape.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction, SWAR s1/ch guards, per-lane s2 LT range check). This rung replaces only the s2 LT blocks with the same SWAR guard shape, cutting 7,148 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR range guards for all three input vectors.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Live credited frontier; loop, lane extraction and s1/ch SWAR guards kept, s2 per-lane LT check replaced.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the normalize ABI, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked live credited frontier via pnp list and open PRs on research (14 Dec 2026): frontier 72,404 gas, required step 3,000 (threshold 69,404); lower open claims had not credited. Frontier s2 check used per-lane LT blocks while s1/ch used SWAR guards; SWAR s2 guard tested for equivalence against frontier artifact on 535 interpreter cases."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-s2-bool-65618.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-s2-bool-65618.json with pinned evm-equivalence-v1 checker; solc 0.8.37 rebuilds exact 808-byte runtime; 535-case interpreter equivalence vs 72,404 frontier; worst-case 65,618 gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x48aFafb8875Ae4FaDdD2ab2bCb2c8f52679eA33a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Replaced per-lane s2 LT range check with per-word SWAR guard boolean AND-accumulated into existing ok slot; 535-case equivalence, 65,618 gas, 808 bytes, with AI assistance.",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
