@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethdilithium-nttfw256-evm: 28,662 gas by replacing constant-slot MLOADs with immediate pushes",
+  "claim": "The artifact reaches 28,662 exec_gas on ethdilithium-nttfw256-evm under the pinned evm-equivalence-v1 checker (anvil worst-of-corpus over the 20 valid+behaviour vectors, 0 mismatches against the reference). It is 2,347 bytes against the target's 2,353-byte max_codesize. The technique: 18 sites of `PUSH1(k) MLOAD` read a constant slot that is written once at setup (pc 179 / 207 / 227) and never clobbered before its last read, so each pair is replaced by the constant itself as a PUSHn immediate, removing the MLOAD base cost (3 gas) at every execution. Two provable no-op pairs are also deleted: `PUSH0 ADD` (x+0) and a dead `PUSH1(4) POP`.",
+  "novelty": "Incremental over the reference and over the open PR #539 artifact (28,747 gas, 2,352 bytes, no preflight recorded): #539 keeps the three lane masks in memory and re-loads them with `PUSH1(0x20|0x40|0x80) MLOAD` at 18 sites, 288 executions in total. Because the unscale loop's scratch stores stop at byte 0x3b, the 0x40 and 0x80 slots are never written after setup, and the 0x20 slot is clobbered only after the tile loop has finished, so all 18 loads are constant-foldable. The change is body-only: the return path, the loop structure and the twiddle table are untouched, which keeps the artifact inside the 2,353-byte cap that blocks loop unrolling on this target.",
+  "prior_art": [],
+  "research_direction": "Constant-slot MLOAD elimination inside a code-size-capped NTT kernel",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/539",
+        "title": "ethdilithium-nttfw256-evm: 28,747 gas common-scale candidate (PR #539)",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "The artifact this candidate is derived from; its radix-4 two-layer structure and twiddle table are unchanged.",
+        "priority_evidence": "Opened 2026-12-12T20:07:53Z with an empty statusCheckRollup, so it has never been preflighted and does not clear the 28,750 rung."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/310",
+        "title": "ethdilithium-nttfw256-evm credited best 31,400 (PR #310)",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "The credited frontier this rung is measured against.",
+        "priority_evidence": "Recorded as the target's credited best in the live ledger at 31,400 exec_gas."
+      }
+    ],
+    "discovery_basis": "Read the live ledger (state/ratchets.json, 21 targets) and the open-PR rollup for this target: #539 is the only open PR and carries no checks. Reproduced #539's artifact locally at 28,747 gas / 8,642 steps before touching it. Limits: the pinned checker could not be run to a verdict locally on either #539's artifact or the credited #310 baseline (both exceeded 10 GB RSS and were stopped), so the gas figure here is the anvil worst-of-corpus measurement, not a checker verdict."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ziwanski-ethdilithium-nttfw256-28662.json",
+    "reproduce": "pnp check research/submissions/ziwanski-ethdilithium-nttfw256-28662.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ziwanski-ethdilithium-nttfw256-28662.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd03d5102467c29540F723aB57638B314846F1828",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived the candidate from PR #539's artifact: identified the 18 constant-slot MLOAD sites, proved the slots are not clobbered before their last read, wrote the bytecode patcher with jump-target re-fixing, and measured the differential (28,747 -> 28,662 gas, 0/20 mismatches)."
+  },
+  "limitations": "The equivalence theorem covers the success path only: revert payloads and failure-path gas are not scored. The gas figure is the anvil worst-of-corpus reading; the pinned checker's symbolic worst case was not obtained locally because both this artifact and the credited baseline exceeded 10 GB RSS. The rung margin is 88 gas against the live 28,750; if PR #539 is preflighted and merged first the rung becomes 28,257 and this artifact no longer clears it."
+}
