@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 67,961 gas via single-add SWAR range guard and biased-ADDMOD centering",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 67,961 worst-case Prague EVM execution gas with 922 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d, optimizer off). This cuts 4,443 gas below the live 72,404-gas frontier (ethfalcon-normalize512-memwindow-72404), clearing the 3,000-gas minimum step.",
+  "novelty": "Scalar 16-lane extraction per packed word with three cheaper primitives: (1) a single-add SWAR range guard per word - adding 0xcfff per 16-bit lane makes carry bits at lane boundaries (plus word overflow for the top lane) flag exactly the lanes >= q, replacing even/odd slot guards; (2) s1-ch centering by biased ADDMOD, ((a+6144)+(q-b)) mod q - 6144, with no compare/select; (3) s2 centering by GT-select, x - (x>6144)*q. Per-lane squares accumulate in one 32-iteration loop.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research/artifacts/ethfalcon-normalize512-memwindow-72404.json (72,404 gas)",
+      "relationship": "Live frontier; improved by 4,443 execution gas with a different guard/centering schedule."
+    }
+  ],
+  "research_direction": "Cheaper range guard and centering primitives for packed ETHFALCON normalization on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "relationship": "Live frontier submission defining the interface, bound and code-size cap.",
+        "priority_evidence": "Public submission on the research branch before this contribution."
+      }
+    ],
+    "discovery_basis": "Opcode-level gas accounting of the frontier loop showed per-lane compare/select centering and multi-add range guards dominating; biased ADDMOD centering and a single-add carry-bit guard remove both while keeping the scalar, checker-friendly structure."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-biased-addmod-67961.json",
+    "reproduce": "Rebuild source with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin (922 bytes, byte-for-byte); hosted preflight runs pinned evm-equivalence-v1. Differential-tested against the frontier bytecode on zero/max/edge/random/invalid calldata.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x734b157fae2d824f0e9ea67ca470a62262924a31",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Implemented single-add SWAR range guard, biased-ADDMOD s1-ch centering and GT-select s2 centering in Yul; verified byte-for-byte rebuild with solc 0.8.37 Prague and differential EVM testing against the frontier."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone normalize kernel on Prague. It excludes transaction overhead and deployment. The carry-bit guard relies on 16-bit lane packing; invalid lanes revert before return."
+}
