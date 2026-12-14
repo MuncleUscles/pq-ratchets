@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 16-bit slot SWAR centering with scalar squares at 53,172 gas",
+  "claim": "The candidate reaches 53,172 exec_gas on ethfalcon-normalize512-evm (frontier 72,404, min step 3,000) by centering all sixteen 16-bit lanes of each compact word at once with slot-safe bias adds and high-bit conditional subtracts, then squaring scalar per lane.",
+  "novelty": "Compared with the reference scalar expand-and-center loops and the credited frontier, this rung keeps lanes in their native 16-bit slots: diff slot u = h + 18433 - s1 stays in [6145,30721] with no cross-slot carry, conditional subtract of q uses a high-bit compare and a constant multiply whose per-slot products cannot overlap, and squares remain scalar per lane. The range check is the reference expression verbatim, also reused for s2 out-of-range detection.",
+  "prior_art": [],
+  "research_direction": "Checker-friendly SWAR centering for Falcon norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited ledger rungs and open PR titles for this target were reviewed on 2026-12-14 (frontier 72,404; competing claims down to 45,265 all show hosted preflight failure). No contributor code or diffs were fetched; the design was derived from the pinned reference alone."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-swar.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/normalize512-swar.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x135450e0ee18084c98ea8dded433bc2bdc369085",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived the slot-centering design from the reference, implemented the Yul candidate, and verified it against the reference bytecode on 635 cases including edge lanes, norm-bound constructions, calldata lengths, wrong selector and nonzero value, with zero mismatches."
+  },
+  "limitations": "Equivalence covers success flag and exact returndata at zero call value; revert payloads are not compared. The rung stays far above the 4,000 hard bound; further rungs would need packed squares or convolution norms, which current checker memory appears unable to prove."
+}
