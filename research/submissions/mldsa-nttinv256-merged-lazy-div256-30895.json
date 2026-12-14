@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Merged Montgomery constants, lazy lane-1 sums and div-256 final scaling for packed ML-DSA inverse NTT (31282 gas)",
+  "claim": "The artifact reaches 31282 exec_gas on mldsa-nttinv256-packed-evm (pinned evm-equivalence-v1 checker), 1408 below the credited frontier 32303, by merging the Montgomery constant into every reduction, leaving the in-word lane-1 sum lazy with doubled lane-1 layer biases, and replacing the final sum scaling Montgomery multiply with an exact per-lane division by 256.",
+  "novelty": "Compared with the credited bias-carried frontier (32303): (1) all 224 Montgomery reductions use m = (x * (twiddle * -q^-1 mod 2^32)) & m32 instead of masking x*twiddle first (frontier merged only 64); (2) the in-word lane-1 sum d0+d1 is left unreduced (<2q, dropping 64 ADDMODs) with the lane-1 component of every packed layer bias doubled to keep differences lane-positive; (3) final sum outputs are scaled by (x + (256 - (x & 0xff)) * q) / 256 per lane instead of a Montgomery multiply by 0x3ffe.",
+  "prior_art": [],
+  "research_direction": "Packed SWAR Montgomery reduction and lazy representative bounds in the ML-DSA inverse NTT",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built locally from the credited frontier artifact structure (bias-carried straight-line schedule) and the upstream ZKNOX reference; techniques derived from the Montgomery/lazy-bias arithmetic. Open competing PRs were not copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-merged-lazy-div256-30895.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-merged-lazy-div256-30895.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttinv256-merged-lazy-div256-30895.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xEa638907C9eC408546aE074B2E933b08268D7f27",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Local EVM bytecode optimization and verification by the contributor agent; upstream twiddle constants/dataflow from ZKNOX ETHDILITHIUM (MIT), schedule structure from the credited pq-ratchets frontier rung."
+  },
+  "limitations": "Equivalence is for the pinned target interface and input domain (lanes < 2^52, else revert); failure-path gas and revert payloads beyond the checker corpus are not separately optimized. 30895 remains far above the 6000 hard bound."
+}
