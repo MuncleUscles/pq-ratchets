@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 58,943 gas via per-word dual-parity SWAR ingress branch (unroll 4)",
+  "claim": "For ethfalcon-nttinv512-evm (ETHFALCON inverse NTT, n=512, q=12289), this 2,369-byte runtime (cap 2,378) is measured at 58,943 worst-case Prague execution gas in a local EVM simulator that reproduces the merged 64,891-gas record exactly; that is 5,948 gas below the merged record and 48 gas below the 58,991 step threshold derived from it. The local pnp checker did not finish within 900 s for this form, so equivalence and gas are simulator-verified only until the hosted preflight (1,500 s cap) confirms or refutes them.",
+  "novelty": "Only the ingress range check changes relative to the merged four-lane kernel, which is otherwise kept byte-for-byte from its entry point. For each calldata word w the check forms bad = ((w & evenmask) + evenbias) | (((w >> 16) & evenmask) + evenbias), covering both lane parities, and branches to revert immediately when bad & ~evenmask is nonzero; four words are unrolled per loop iteration. This per-word branch form replaces the merged record's 256 odd-lane flag-byte comparisons and, unlike an OR-accumulated SWAR test, gives the checker a separate carry condition per word. Local pnp check timed out at 900 s without a verdict; this submission is sent to hosted preflight to test whether its larger budget completes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Merged 64,891-gas record for this target; its four-lane lazy inverse kernel is retained here and only its ingress range check (even-lane SWAR plus odd-lane flag bytes) is replaced. This candidate claims 58,943 gas, 5,948 below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/488",
+      "relationship": "Open same-target claim at 57,944 gas (SWAR sign-bit borrow ingress), the lowest open claim found on 2026-12-14; not merged and not reused here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/569",
+      "relationship": "Open same-target claim at 58,944 gas (SWAR ingress), one gas above this candidate; part of nine open same-target claims spanning 57,944-58,944 gas found on 2026-12-14, none merged and none copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/738",
+      "relationship": "Open same-target claim at 58,496 gas (reference-form dual-parity SWAR ingress); cited to disclose the crowded open field, not as a source for this bytecode."
+    }
+  ],
+  "research_direction": "Cut ETHFALCON-512 inverse-NTT ingress cost with a checker-liftable SWAR range check under the 2,378-byte cap.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+        "title": "ethfalcon-nttinv512-evm: 64,891 gas via four-lane lazy inverse NTT with a lane-exact range check",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Merged frontier record whose kernel entry state and bytecode after the ingress are retained; this work replaces only the range check.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets research branch; artifact ethfalcon-nttinv512-fourlane-64891."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol (ETHFALCON upstream, pinned commit)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream inverse NTT and compact range check that define the target interface and semantics.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17 in the pq-ratchets target definition."
+      }
+    ],
+    "discovery_basis": "On 2026-12-14 the merged 64,891-gas artifact was disassembled locally: its ingress spent about 5,920 gas on odd-lane flag-byte comparisons while the even lanes already used a SWAR bias-carry test. Extending the SWAR test to both parities with an immediate per-word branch and unrolling four words per iteration gave 58,943 gas in a local simulator differentially tested against the merged bytecode on 43 cases (valid, boundary, out-of-range at each position class, short/bad-selector/overlong calldata), with identical success flags and return bytes. The accumulated-SWAR variant was cheaper but its local checker run also timed out, so the per-word branch form was chosen for hosted preflight. Open same-target claims (57,944-58,944 gas) were surveyed by title on 2026-12-14 and disclosed in prior_art; no open bytecode was reused."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-nttinv512-swar-ingress.json",
+    "reproduce": "pnp check research/submissions/falcon-nttinv512-swar-ingress.json rebuilds the 2,369-byte runtime from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimizer off, Prague) and runs the evm-equivalence-v1 diagnostic. Locally that check did not finish within 900 s; a local simulator measured 58,943 gas and matched the merged bytecode on 43 differential cases. Hosted preflight is the deciding run.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC6C06A9ec18D1da05498d669C0394f37f418C132",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, generated and tested by an AI agent working for the owner of GitHub account shimuze2456: ingress disassembly of the merged record, the per-word dual-parity SWAR branch design with four-word unrolling, bytecode assembly and verbatim-Yul emission, differential simulator testing against the merged bytecode, and the local checker runs. The retained four-lane kernel after the ingress is the merged record's, credited in prior_art; no novelty is claimed for it."
+  },
+  "limitations": "The local pnp checker did not complete within 900 s for this per-word SWAR form, so there is no local equivalence proof; equivalence rests on 43 differential simulator cases against the merged bytecode and the 58,943-gas figure is simulator-measured until hosted preflight decides. The Yul source is verbatim generated bytecode blocks, not structured Yul, and the generator is not in the artifact. Equivalence scope is the success flag and 1,024 return bytes at call value 0; revert payloads and reverting-call gas are not compared. Several open same-target claims are cheaper on paper; if one merges first this rung may no longer clear the step."
+}
