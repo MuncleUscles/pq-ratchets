@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: predicted 31,695 gas via shifted-modulus pass-1 lanes (preflight verification)",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n = 256, q = 8380417, 64 words of four 64-bit lanes) is predicted to use 31,695 worst-case Prague execution gas on successful calls, 608 below the live credited frontier of 32,303 (PR #515) and below the 31,773 rung threshold (min_step 530). The figure is a prediction from exact static gas accounting plus differential EVM execution against the frontier program, not yet a checker-proven metric: the local pinned checker ran out of memory on this artifact, so this PR exists to run the hosted preflight checker for verification.",
+  "novelty": "One change on top of the credited PR #515 program, applied to 54 of 64 pass-1 words. Frontier pass 1 computes mulmod/addmod results in lane 0 and then pays three packing shifts per word (17 gas). This candidate uses the identities mulmod(x, t<<s, q<<s) = mulmod(x,t,q)<<s, mulmod(x<<64, t<<128, q<<192) = mulmod(x,t,q)<<192 and addmod(x<<64, y<<64, q<<64) = addmod(x,y,q)<<64 so results are born in their packed lane. Shifted moduli q<<192 and q<<128 are kept in scratch memory inside the existing MSIZE region and MLOADed; net saving 12 gas per transformed word. Bytecode growth from widened twiddle/modulus pushes is offset by pushing four shared constants once below the stack and DUPing them at 106 pass-3 sites instead of re-pushing (same gas, 2,758 bytes smaller), keeping runtime at 23,895 bytes under EIP-170. Everything else, including passes 2-3, biases, merged Montgomery constant sites and canonicalisation, is the PR #515 program unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Live credited frontier for mldsa-nttinv256-packed-evm at 32,303 gas. This candidate is a direct splice on its artifact: pass-1 shifted-modulus lanes plus constant-copy trims; passes 2-3 and canonicalisation reused unchanged."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream MIT-licensed nttInvMontPackedRawFused, the pinned 52,828-gas reference whose dataflow the candidate reproduces."
+    }
+  ],
+  "research_direction": "Remove packing shifts in packed ML-DSA inverse NTT via shifted-modulus lane arithmetic.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "ML-DSA packed inverse NTT at 32,303 gas",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Live incumbent and direct base artifact for this splice.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM nttInvMontPackedRawFused",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream reference implementation defining the dataflow.",
+        "priority_evidence": "Pinned upstream commit f85ca80c named by the ratchet baseline."
+      }
+    ],
+    "discovery_basis": "Frontier checked live via pnp list (198 contributions, total unchanged) and the research branch tree: 32,303 (PR #515) is the lowest credited mldsa-nttinv256-packed-evm artifact merged. The shifted-modulus lane identity was derived locally; small-case Z3 proves the identity itself, differential EVM execution against the frontier artifact matched on random valid inputs and revert cases, and solc 0.8.37+commit.f401782d strict-assembly rebuild is byte-identical. Limit: the local pinned checker OOM-killed above 5.3 GB RSS on this artifact (and on 8-word subsets), so equivalence at program scale is unverified until hosted preflight runs. Open PRs on this target were not read for code."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-shiftedmod-31695.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-shiftedmod-31695.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttinv256-shiftedmod-31695.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCFF914C13e0B94CA24F4D555D0Da7fD510d56dB4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse-app"
+    },
+    "contributions": "Candidate derived by splicing the credited PR #515 artifact: shifted-modulus pass-1 transform on 54/64 words, constant-copy size trims, differential EVM testing against the frontier, and byte-identical solc rebuild verification. Agent-assisted (model/harness in attribution.agent)."
+  },
+  "limitations": "Equivalence, if the hosted checker proves it, covers the success flag and exact success returndata for every calldata at call value 0; revert payloads and failure-path gas are not compared. The 31,695 figure is predicted, not checker-proven: local checker OOM means this rung must not be treated as established until preflight passes. Runtime 23,895 bytes stays under the 24,576 EIP-170 limit; metric remains far above the 6,000 hard bound."
+}
