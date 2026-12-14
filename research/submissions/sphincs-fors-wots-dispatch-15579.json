@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: x-register WOTS + digit>=1 dispatch, 15579 exec_gas",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,579 execution gas on successful Prague EVM calls, down from the 17,037 live frontier (-1,458, clearing the 1,380 minimum step) and 138,223 baseline. Worst case is the all-zero dispatched-digit path, measured by a local mini-EVM tracer on a searched true-pkRoot input; equivalence vs the Reference model held on 180 PyEVM cases including 60 true-pkRoot cases, 0 diffs. 128 symbolic success paths.",
+  "novelty": "Branch-free FORS/Merkle levels with MUL-by-bit node select; WOTS digit extraction replaced by an x-register (x=fp<<(2i), keep iff x<(t+1)<<254); FORS roots held on stack so level/wide hash sizes and several store offsets are MSIZE; digit>=1 dispatch on 7 WOTS chains (digit0: three select-free steps; digit>=1: discarded step0 hash skipped, steps1-2 with select), saving 55 gas per dispatched chain on the worst path.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/733",
+      "relationship": "Open WOTS digit dispatch claim at 15,634 gas; this rung uses a digit>=1 threshold dispatch plus x-register select and MSIZE layout at 15,579."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/440",
+      "relationship": "Open branchless dispatch claim at ~14,545 gas; checker outcome not credited at submission time."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/sphincs-fors-wots-evm",
+      "relationship": "Pinned reference implementation and 138,223-gas baseline."
+    }
+  ],
+  "research_direction": "Hand-assembled hash-based verification kernels with bounded symbolic dispatch",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/sphincs-fors-wots-evm",
+        "title": "Pinned SPHINCS+-style FORS/WOTS/Merkle ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines verify ABI, parameters and baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Frontier 17,037 confirmed via pnp list/check 2026-12-14. Scanned open PR titles for the target (claims 14,545-15,634, none credited). Stack-program search proved branch-free level block optimal at 139 gas/level; savings came from x-register WOTS select, MSIZE layout and bounded digit dispatch within the 1024 path budget."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-dispatch-15579.json",
+    "reproduce": "pnp check research/submissions/sphincs-fors-wots-dispatch-15579.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x29eAe6A438731eb728a2fCD28930bCAf90aCb496",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the hand-assembled kernel, x-register select, MSIZE layout and digit dispatch; verified equivalence locally including true-pkRoot cases; prepared this submission with an AI agent (Muse Spark)."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata at zero call value; revert payloads and failure-path gas are not compared. 15,579 stays above the 8,000 hard bound. Worst-case gas is the all-zero dispatched-digit path."
+}
