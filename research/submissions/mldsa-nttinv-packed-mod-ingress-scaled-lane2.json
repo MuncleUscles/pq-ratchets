@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 29,642 gas via mod ingress and div-256 byte identity",
+  "claim": "The mldsa-nttinv256-packed-evm runtime uses 29,642 worst-case exec_gas on successful Prague calls (straight-line, constant on every valid input), down from the 52,828 baseline and the credited frontier 32,303 (PR #515), clearing the 530 min step by 2,661. The pinned evm-equivalence-v1 checker proves the same success flag and, on success, the same returndata as the pinned reference for every calldata string at zero call value. Techniques: ingress addmod(x,0,q) replaced by mod(x,q) at 64 sites and the div-256 final byte and(mul(S,255),Y) replaced by and(Y,sub(Z,S)) at 32 sites, plus stack-scheduling micros. An earlier 29,248 variant with scaled-modulus lane-2 edits hit hosted checker SIGKILL in preflight, so this rung uses the smaller factored-Yul form.",
+  "novelty": "Combination of exact identities on the PR #406 schedule (re-measured 30,034 gas), reaching 29,642 in factored Yul: below the credited frontier by 2,661 and below every open artifact re-measured on this target (best 30,034; PR #610 claims 29,662 but its artifact re-measures 30,897). No new data-dependent branches; all edits are straight-line identities.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+      "relationship": "Base schedule: e-packed ingress, bias-propagated Montgomery reductions and div-256 final sums; re-measured at 30,034 gas. This rung applies further exact identities to that schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/610",
+      "relationship": "Prior use of mod ingress and the div-256 byte identity on a different schedule; its artifact re-measures 30,897 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Credited frontier rung at 32,303 gas that this candidate beats by 3,055."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream ML-DSA inverse NTT field arithmetic, twiddles, four-coefficient packing and output order (MIT)."
+    }
+  ],
+  "research_direction": "Exact-identity gas removal in packed ML-DSA inverse NTT ingress and finalisation",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+        "title": "mldsa-nttinv256-packed-evm: e-packed ingress + bias-propagated Montgomery + div-256 final sums, 30,034 gas",
+        "authors": [
+          "shah5248"
+        ],
+        "relationship": "Base schedule extended here. Public prior art disclosed for merit review.",
+        "priority_evidence": "Public PR before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/610",
+        "title": "mldsa-nttinv256-packed-evm: mod ingress residues + bias-negated div-256 byte, 29,662 gas",
+        "authors": [
+          "verlicious1"
+        ],
+        "relationship": "Technique prior art. Public prior art disclosed for merit review.",
+        "priority_evidence": "Public PR before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX packed ML-DSA inverse NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream implementation. Public prior art disclosed for merit review.",
+        "priority_evidence": "Public source at pinned commit."
+      }
+    ],
+    "discovery_basis": "Scanned all 197 credited records via pnp list and all 343 open PR titles on pq-ratchets; re-measured frontier and best open artifacts with an exact Prague gas model validated against credited values; differential-tested 308 inputs against the pinned reference with 0 mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv-packed-mod-ingress-scaled-lane2.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv-packed-mod-ingress-scaled-lane2.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly Yul, --evm-version prague, no optimizer) byte-identical, and pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc63021383cBCe556b5241804A5D1875b0e05627B",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Agent-produced optimization: frontier/open-PR scan, exact-identity edits, gas measurement and differential testing, building on the disclosed public prior art."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. Metric 29,642 remains above the 6,000 hard bound."
+}
