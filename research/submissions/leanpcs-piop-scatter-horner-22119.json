@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 22,946 gas via frontier-order SUB-fill, 96 MUL",
+  "claim": "verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256) selector 0x791cd9d1, 6-round GF(2^128) sumcheck PIOP + Keccak-256 Fiat-Shamir + PCS_claim, executes in 22,946 Prague EVM execution gas with 1,996 bytes runtime bytecode (<= 2,048 max_codesize). This cuts 2,764 gas (above the 2,750 min_step_delta) below the live 25,710-gas frontier (leanpcs-piop-flipped-k2), rung <=22,960.",
+  "novelty": "Frontier-order diagnostic: frontier mask stack order [m1,m0,m2,m5,m4,m6,m7,m3] restored, no const-slots, no inline mulfield copy, no mask_variants, no p_consume; remaining deltas only SUB-fill mask planes, MUL broadcast expansion (96 MUL), compact layout, drop_red_swap, red_extract, shr_first_exp, diff accumulator. Zero memory scatter, mask/tile bit-identical to frontier. SPDX MIT, Yul verbatim.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+      "relationship": "Live frontier 25,710 gas; this candidate keeps its transcript/round glue and replaces the mulfield kernel."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Merged coset8 record 11,740 gas whose scatter-Horner mulfield blocks are transplanted here."
+    }
+  ],
+  "research_direction": "Frontier-order minimal-delta SUB-fill + MUL broadcast (96 MUL), frontier-exact glue and mask order.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+        "title": "leanPCS privacy PIOP sumcheck at 25,710 gas",
+        "authors": [
+          "pq-ratchets frontier contributor"
+        ],
+        "relationship": "Merged frontier rung; transcript/round glue retained.",
+        "priority_evidence": "Merged on research branch head abb22b45050dc4c088077d0844cfb98a20e3ac4d checked 2026-12-14."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+        "title": "coset8 scatter-Horner 11,740 gas",
+        "authors": [
+          "pq-ratchets frontier contributor"
+        ],
+        "relationship": "Merged record supplying scatter-Horner mulfield blocks.",
+        "priority_evidence": "Merged on research branch checked 2026-12-14."
+      }
+    ],
+    "discovery_basis": "Minimal structural delta from frontier within rung; locally equivalence-verified vs frontier on 720 cases incl. checker counterexample and 200 valid sumcheck inputs, 0 mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-horner-22119.json",
+    "reproduce": "Run pnp check research/submissions/leanpcs-piop-scatter-horner-22119.json with pinned evm-equivalence-v1 checker. Locally verified: 720 cases, 0 mismatches, gas 22,946, codesize 1,996 B, 96 MUL executions.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8c1B8EF483A44b27545f26602845aA0E30646Bb7",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented frontier-order SUB-fill PIOP formulation, generated 1,996-byte runtime, verified equivalence locally vs frontier (720 cases, 0 mismatches, 22,946 gas)."
+  },
+  "limitations": "Standalone verifyPrivacyPiop frame under pinned Prague evm-equivalence-v1 metric and 2,048-byte cap. Gas/equivalence from independent local EVM simulator, not yet pinned checker/hosted preflight."
+}
