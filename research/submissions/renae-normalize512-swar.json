@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR 32-bit slots with reversal-convolution norm, 50860 exec_gas",
+  "claim": "The artifact reaches 50860 exec_gas on ethfalcon-normalize512-evm under the pinned evm-equivalence-v1 checker (live credited frontier 72404, min step 3000), by widening 16-bit lanes to 32-bit SWAR slots, checking ranges via add-0xcfff carries, centering with slot-parallel bias arithmetic, and summing squares via 64-bit-slot reversal convolution whose middle coefficient is the sum of squares.",
+  "novelty": "Compared with the reference (301812 gas) and the live credited best (72404), this rung keeps all 512 lanes in 32-bit SWAR slots for the whole computation: range checks become carry tests, centered magnitudes are computed slot-parallel with a bias trick instead of per-lane branches, and the squared norm is one reversal convolution per slot group rather than 512 scalar squares. Slot constants are built once into memory from the ones pattern, keeping codesize at 904 bytes under the 989 cap.",
+  "prior_art": [],
+  "research_direction": "SWAR slot-parallel centered norm with reversal-convolution square sums",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Searched credited rungs on the live ledger (frontier 72404 via pnp list), open PRs on MuncleUscles/pq-ratchets (many SWAR attempts in the 50k-69k range, several claiming lower unverified figures), and the upstream ZKNox reference. The slot-widening + carry range-check + reversal-convolution combination was developed against the Reference.sol semantics and tested locally on anvil (80 random and boundary cases) before submission; open-PR claims below this figure were not machine-verified at submission time."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/renae-normalize512-swar.json",
+    "reproduce": "pnp check research/submissions/renae-normalize512-swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/renae-normalize512-swar.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x76fabb2b7e3e255dc29a4ef514e4f8fe590c258c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Single-file Yul implementation authored by the agent (Muse Spark) for renae: SWAR slot widening, carry-based range checks, bias centering, reversal-convolution norm; local anvil differential testing against a Python model of Reference.sol semantics."
+  },
+  "limitations": "The equivalence theorem covers returndata and success/revert behavior at zero call value under Prague semantics; it does not cover revert payload bytes or failure-path gas beyond the checker model. At 50860 gas the rung stays far above the 4000 hard bound; the margin to the 72404 frontier is 21544 gas, so the rung remains valid unless a lower rung credits first."
+}
