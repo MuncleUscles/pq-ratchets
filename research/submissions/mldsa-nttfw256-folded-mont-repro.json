@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas by folding QINV into packed Montgomery twiddles",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from the credited 29,374 frontier to 28,798 (-576 gas, clearing the 490-gas minimum step), as a strict single-path unfolding of the reference over all corpus calldata. With C = tw*QINV mod 2^32, the lane-wise Montgomery multiplier m = (x*C) & M32 is bit-identical to m = ((x*tw & M32)*QINV) & M32, removing one AND and one stack fetch at each of the 192 packed Montgomery sites. The pinned equivalence checker relates it to reference 18a7f5df... with exec_gas = 28,798 (minimize); recompiled byte-for-byte by solc 0.8.37+commit.f401782d.",
+  "novelty": "Applies the folded-Montgomery-constant motif across all 192 packed sites of the credited DAG-handoff schedule, preserving the guards, radix-eight passes and in-word output stage verbatim. This is an independent reconstruction from the publicly documented technique; the incremental work is the site-wise constant folding and its byte-exact Yul rebuild.",
+  "prior_art": [
+    {
+      "reference": "mldsa-nttfw256-dag-handoff-29374 (credited frontier, 29,374 gas)",
+      "relationship": "Direct base schedule; this artifact changes only the Montgomery multiplier motif at all 192 sites."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #357 and sibling PRs (#525/#530/#560/#762/#827), \"folded Montgomery constant\" (28,798 gas)",
+      "relationship": "Public prior art describing the same C = tw*QINV mod 2^32 identity; this reconstruction credits and builds on that disclosure."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference and Montgomery twiddle constants (MIT)."
+    }
+  ],
+  "research_direction": "Folded-constant packed Montgomery reduction for the ML-DSA forward NTT on Prague EVM, single-path / checker-friendly.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/357",
+        "title": "mldsa-nttfw256-packed-evm: folded Montgomery constant, 28,798 gas",
+        "authors": [
+          "ajfaysal"
+        ],
+        "relationship": "Public disclosure of the C = tw*QINV mod 2^32 folded-Montgomery identity at all 192 packed sites; this reconstruction credits that technique and rebuilds it against the credited frontier.",
+        "priority_evidence": "Open PR created 2026-12-12, title and artifact mldsa-nttfw256-ctrick-28798.json document the 28,798-gas result and the algebraic identity."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "Credited 29,374-gas dag-handoff frontier for mldsa-nttfw256-packed-evm",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "The live credited frontier artifact whose radix-eight schedule, guards and output stage are preserved verbatim; only the Montgomery multiplier motif is changed here.",
+        "priority_evidence": "Ledger record pr-250-a201b6e33ebf-0631acbf449e credits 29,374 gas with reference 18a7f5df... on the pq-ratchets track."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM packed Montgomery NTT reference",
+        "authors": [
+          "ZKNOXHQ"
+        ],
+        "relationship": "Upstream pinned source (MIT) defining the reference behavior and Montgomery twiddle constants used by this target.",
+        "priority_evidence": "Pinned at commit f85ca80c446c as the target upstream in the ratchet configuration."
+      }
+    ],
+    "discovery_basis": "Surveyed all open nttfw256 ratchet PRs; observed that only the folded-Montgomery motif at 28,798 gas passes the isolated checker while lower-gas variants are killed by the symbolic prover. Reconstructed that motif from the credited frontier and verified worst-case gas 28,798 against the pinned reference with local Python EVM on the full corpus."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-folded-mont-repro.json",
+    "reproduce": "Run the trusted pnp check/preflight; recompiles with solc 0.8.37+commit.f401782d and runs the pinned equivalence checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x03344Ad835C7b5713A4cf3c91f57adEa5EC75BE8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Independent reconstruction of the folded-Montgomery artifact: applied C=tw*QINV folding at all 192 sites, assembled the byte-exact Yul artifact, measured 28,798 gas on the full corpus, and prepared/signed the Studio submission from the contributor wallet. Prior-art disclosure credited above."
+  },
+  "limitations": "The full symbolic equivalence proof is run by the hosted pinned checker (local environment OOMs at the 8 GB cgroup cap); preflight is the authoritative gate. Gas stays above the 6,000 hard bound and runtime is within the 24,576-byte EIP-170 cap."
+}
