@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 69,397 gas via PC-aligned window bases on memory-window scalar norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 69,397 worst-case Prague EVM execution gas with 979 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap), clearing the 3,000-gas step below the 72,404-gas frontier (rung <= 69,404) by 7 gas. AI-assisted research (agent-authored, human-approved submission); equivalence and gas verified locally against the pinned reference before hosted preflight.",
+  "novelty": "The centering term is byte-for-byte the frontier form (ADDMOD(ch, q - s1, q), cond = GT(d, MSIZE) with MSIZE pinned at 6144 by init expansion, cen = d + cond * (-q)); no packed/SWAR centering change. Savings come only from constant materialization: (1) s2 out-of-range lanes are folded via cen | (x & 24576) penalty instead of a separate oor flag chain; (2) the s1/s2 memory-window bases are shifted (131 and 616) so the lane-15 and lane-14 extract offsets equal their own PC sites, letting PC (2 gas) replace PUSH0/PUSH1 offsets (-32 gas per window, -64 total); (3) CODESIZE (979) is the ch window base and one PC site (240) supplies a shift constant; (4) NEGQ = NOT(12288) and a resident q slot fund the codesize for the widened alignment pushes. Guard, penalty and centering atoms are identical to the locally validated 69,455-gas predecessor; only extract offsets and constant sites moved.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier at 72,404 gas (zero-padded memory-window lane extraction). This submission keeps its checker-surviving centering form and cuts 3,007 gas via s2 penalty folding and PC/CODESIZE/MSIZE constant alignment."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas reference implementation, 989-byte runtime cap, MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize Prague EVM gas for Falcon-512 normalization via constant-materialization alignment within the checker-surviving frontier form.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Live credited frontier at 72,404 gas (zero-padded memory-window lane extraction)",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct predecessor. Keeps its memory-window extraction and centering form; adds s2 penalty folding and PC-aligned window bases.",
+        "priority_evidence": "Merged frontier submission on the research branch at 72,404 gas."
+      }
+    ],
+    "discovery_basis": "Derived by local analysis of the frontier runtime and a 69,455-gas intermediate: enumerating allowed gas-2 opcodes (PUSH0/CALLVALUE/CALLDATASIZE/CODESIZE/PC/MSIZE) showed window bases can be shifted so extract offsets coincide with PC sites, saving 1 gas x 32 iterations x 2 windows at zero term change. AI-assisted research, human-approved."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-pcwindow-69397.json",
+    "reproduce": "Run pnp check on this submission with the pinned evm-equivalence-v1 checker to compile the MIT Yul source (solc 0.8.37+commit.f401782d, --strict-assembly --evm-version prague) to the exact 979-byte runtime (<= 989 B; byte-exact rebuild verified locally), symbolically prove bit-exact equivalence to Reference.sol, and verify concrete Prague execution at 69,397 gas. Local pre-verification: calibrated EVM interpreter (reference 301,812 and 69,455-gas predecessor exact), 395 strong equivalence cases vs reference and predecessor with 0 mismatch (89 ok-true, 148 ok-false, 158 revert), gas constant 69,397 on 20 random valid inputs, PC/MSIZE/CODESIZE site values traced exact (PC 101/133/240/586/618, MSIZE 6144, CODESIZE 979).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1f54edd388ABB22091c38a88FD4c89f9291dA5d0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the s2 penalty fold cen|(x&24576), MSIZE=6144 centering threshold, CODESIZE ch-window base, and PC-aligned s1/s2 window bases (131/616) on top of the PR #219 memory-window frontier form with its centering atom unchanged; verified gas/equivalence locally (395 cases, 0 mismatch) and byte-exact solc 0.8.37 Yul rebuild. AI-assisted (agent research), human-approved."
+  },
+  "limitations": "Margin below the rung is 7 gas; gas is from a calibrated local interpreter (reference and predecessor exact), pending hosted checker measurement. The s2-penalty basis has not previously passed hosted preflight; centering/guard/penalty atoms are unchanged from the locally validated predecessor, but hosted equivalence is pending preflight. No verifier changes included."
+}
