@@ -2,9 +2,9 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "ML-DSA packed inverse NTT at 31,761 gas via lazy lane-1 sum and minimal twiddle fold",
-  "claim": "21,866-byte Yul runtime measures 31,761 Prague exec_gas for mldsa-nttinv256-packed-evm (-542 vs frontier 32,303; step 530, ceiling 31,773). Byte-identical solc 0.8.37 rebuild. Hosted check is authoritative.",
-  "novelty": "On the 32,303 bias-carry frontier: lazy lane-1 first-pass sum replacing ADDMOD(x,y,q) with plain ADD at 64 sites where x,y < q so x+y < 2q fits the 64-bit lane, with lane-1 bias constants rescheduled (2q first pass, 8q/32q packed stage) so packed differences never borrow and final reduction canonicalizes (saves 512). Plus twiddle-folded Montgomery at only the first 10 packed sites still in reference form (3 gas each, 30 total), kept minimal so the all-calldata equivalence proof stays tractable: an earlier 160-site fold version at 31,311 gas was killed by checker memory in hosted preflight. Interval check 0 problems. Differential-tested 353 anvil cases against reference and frontier, 0 mismatches.",
+  "title": "ML-DSA packed inverse NTT at 31,663 gas via twiddle fold and div-256 final scaling",
+  "claim": "22,388-byte Yul runtime measures 31,663 Prague exec_gas for mldsa-nttinv256-packed-evm (-640 vs frontier 32,303; step 530, ceiling 31,773). Byte-identical solc 0.8.37 rebuild. Hosted check is authoritative.",
+  "novelty": "On the 32,303 bias-carry frontier: twiddle-folded Montgomery at the 160 packed sites still in reference form (3 gas each, 480 total, 31,823), then div-256 final scaling at the 32 sum-branch sites where the effective multiplier is inv256 mod q. With q mod 256 = 1, per 64-bit lane k = (255*D) & 0xff and R = ((D + k*q) >> 8) & M32 is congruent to D*inv256 (mod q), exact when lane values stay below 2^40, which biased sums satisfy by a wide margin (5 gas each, 160 total). Differential-tested 496 anvil cases against frontier and the fold-only candidate, 0 mismatches. This replaces the earlier lazy lane-1 variants on this PR: the 31,311 version was killed by checker memory in hosted preflight, and the 31,761 minimal version produced no check runs after two triggers over 4 hours.",
   "prior_art": [
     {
       "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
@@ -37,7 +37,7 @@
         "priority_evidence": "Merged frontier record predates this submission."
       }
     ],
-    "discovery_basis": "Counted 160 unfolded packed Montgomery sites and 64 first-pass ADDMOD sites in the frontier runtime; lane-bound and interval arguments give exactness; differential-tested against frontier."
+    "discovery_basis": "Counted 160 unfolded packed Montgomery sites and 32 pure inv256 Montgomery sites in the frontier runtime; lane-bound argument gives div-256 exactness; differential-tested against frontier."
   },
   "evidence": {
     "kind": "ratchet",
@@ -53,7 +53,7 @@
       "model": "muse-spark",
       "harness": "muse"
     },
-    "contributions": "Lazy lane-1 sum with bias rescheduling plus twiddle-folded Montgomery on the 32,303 frontier, interval and differential testing."
+    "contributions": "Twiddle-folded Montgomery plus div-256 final scaling on the 32,303 frontier, lane-bound and differential testing."
   },
-  "limitations": "Local Prague measurement and differential evidence only; hosted certification is authoritative. Other open PRs claim lower gas for this target. Gas margin over the ceiling is 12, chosen to minimize proof burden."
+  "limitations": "Local Prague measurement and differential evidence only; hosted certification is authoritative. Other open PRs claim lower gas for this target. Gas margin under the ceiling is 110."
 }
