@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,832 gas via merged Montgomery constant and folded validation",
+  "claim": "The pinned evm-equivalence-v1 checker target mldsa-nttfw256-packed-evm is reached at 28,832 worst-case exec_gas (local Anvil prague measurement reproducing the 48,810 reference baseline exactly), 542 gas below the credited frontier 29,374 and beyond the 490 minimum step. Technique: merged Montgomery constant w2=(w*QINV) mod 2^32 so each reduction drops a multiply and mask, hardcoded twiddle immediates instead of building and extracting the twiddle table, calldatacopy ingress, canonical-lane validation folded into pass-1 loads with a single OR accumulator, and final scalar layers packed via overlapping mstores.",
+  "novelty": "Compared with the reference (48,810) and credited frontier (29,374), this rung keeps the same radix-8 fused groups and lazy representatives for exact output bits while removing per-reduction work via the merged Montgomery constant (exact because lanes stay below 13q), eliminating twiddle-table construction/extraction with immediates, and folding the canonical input check into the first pass loads instead of a separate validation sweep. Fully unrolled Yul compiled without optimizer, which measured worse.",
+  "prior_art": [],
+  "research_direction": "EVM gas optimization of packed ML-DSA forward NTT Montgomery reductions",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (best 29,374) and open PR titles on MuncleUscles/pq-ratchets research base (claims 28,048-28,808, uncredited at submission time). Candidate derived independently from the pinned reference; no open-PR code copied. Search limited to credited ledger and open PR titles."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/relsy-mldsa-fw-merged-mont.json",
+    "reproduce": "pnp check research/submissions/relsy-mldsa-fw-merged-mont.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d Yul strict-assembly prague, optimizer off, and runs local diagnostic; pnp preflight PR_NUMBER --wait runs pinned isolated checker. Local Anvil measurement: exec_gas = eth_estimateGas - 21000 - calldata cost, reproducing reference 48,810; candidate constant 28,832 on valid inputs; 203 valid cases byte-identical to reference, invalid cases revert in both.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x613AEC8Fe0f3cA4043037d60F01384c9A799Da27",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived and implemented the Yul optimization, equivalence testing against the reference on 203 valid and multiple invalid cases, and gas measurement with Anvil, with AI agent assistance."
+  },
+  "limitations": "Equivalence covers success flag and returndata on success for zero call value as checker defines; revert payloads and failure-path gas are not claimed identical beyond reverting. 28,832 remains far above the 6,000 hard bound; open uncredited PRs claim lower values, so this rung may be superseded before credit."
+}
