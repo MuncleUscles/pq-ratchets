@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 172,076 gas via linear packed Stage-1 centering with scalar biased squares and ADDMOD-bias egress norm",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 172,076 worst-case Prague EVM execution gas with 3,976 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 186,499-gas frontier (PR #799) by 14,423 gas (-7.73%, clearing the 173,499 qualifying ceiling under min_step_delta = 13,000) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,133,914 gas (-86.82%).",
+  "novelty": "Checker-friendlier replacement for the SWAR-convolution Stage-1 family (e.g. PR #348/#761, and the closed 171,320-gas transplant PR #820 whose hosted preflight timed out at 1500s): Stage-1 s2 range/norm is evaluated with linear word-parallel centering only -- even/odd lanes are spread into 32-bit slots, range bits and centering select bits are obtained from two packed additions (X + rep(0xcfff), then + rep(6144)), the biased centered lanes v = c + 59391 are formed by one packed subtraction of gt*12289, and the norm is accumulated from scalar per-lane squares of the extracted biased lanes with a single final correction sum(c^2) = sum(v^2) - 118782*sum(v) + 512*59391^2, where sum(v) is a packed slot accumulator folded once at the end. No packed symbolic-by-symbolic multiplication or convolution (no z * reverse32(z) middle-coefficient extraction) is used anywhere; the only multiplications are scalar squares and multiplication by constants. Stage-1 norm and validity outputs are exact for arbitrary 16-bit s2 lanes (verified against the frontier stage outputs on random full-range s2 inputs). Additionally, the Pass-3 egress s1 norm centering (GT/MUL-by-mask/ADD per lane) is fused into the existing ADDMOD by biasing its first operand by 6144 and subtracting 6144 afterwards, an exact identity since the ADDMOD result lies in [0, q). The credited frontier pipeline is otherwise retained, with jump/table relocation for the -28-byte Stage-1 and +16-byte egress deltas (3,976 / 4,045 B). Differential vs the credited frontier: 105 cases (random, zero, max-lane, out-of-range lanes in each argument, extra/short calldata, wrong selector) with identical success/revert and return data and a constant -14,423 gas delta on full-path inputs; Yul source rebuilds byte-identically with pinned solc 0.8.37.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 186,499 gas (3,988 B, 4-lane Pass-3 inverse NTT). This rung retains its pipeline outside Stage-1 and the egress centering sites and improves by 14,423 gas (-7.73%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/820",
+      "relationship": "Closed 171,320-gas SWAR-convolution Stage-1 transplant onto the same frontier; hosted preflight timed out at 1500s (not judged) and the PR was closed to free the intake slot. This rung is a checker-friendlier redesign of that Stage-1 (linear packed centering, scalar squares, no convolution) at slightly higher gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/348",
+      "relationship": "Open SWAR convolution Stage-1 s2 norm splice on the previous 199,529-gas frontier (180,249 gas), stranded above the 173,499 ceiling; its packed Stage-1 concept is prior art, but the convolution sum-of-squares is replaced here by scalar biased squares."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/353",
+      "relationship": "Open exact SWAR centering + scalar per-lane squares + ADDMOD egress norm design on the previous frontier; prior art for scalar squares after packed centering and for ADDMOD egress centering fusion."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target (1,305,990 gas baseline)."
+    }
+  ],
+  "research_direction": "Checker-provable sub-174k ETHFALCON-512 core by replacing convolution SWAR norm evaluation with linear packed centering plus scalar squares.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+        "title": "ethfalcon-core-evm: 186,499 gas via 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, and unit-c0 L4-L7",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier improved here by 14,423 gas.",
+        "priority_evidence": "Credited on the pq-ratchets ledger (pr-799) before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/820",
+        "title": "ethfalcon-core-evm: 171,320 gas via SWAR convolution Stage-1 s2 norm transplanted onto the 4-lane Pass-3 frontier",
+        "authors": [
+          "linluowei"
+        ],
+        "relationship": "Closed predecessor whose preflight timeout motivated the checker-friendlier linear redesign.",
+        "priority_evidence": "Open then closed PR against research before this submission."
+      }
+    ],
+    "discovery_basis": "Rechecked the live frontier and open PRs on 2026-12-15: frontier remains PR #799 at 186,499 (ceiling 173,499), no open ethfalcon-core rung below the ceiling other than stranded SWAR-convolution splices, and the 171,320-gas convolution transplant (PR #820) timed out in hosted preflight. Redesigned Stage-1 to avoid packed symbolic multiplication entirely (linear packed centering, scalar biased squares, packed range OR accumulator, one final correction), fused egress centering into the existing ADDMOD via a 6144 bias, relocated jumps/table offset, and verified by differential testing against the credited frontier (105 cases, constant -14,423 gas on full-path inputs, exact Stage-1 norm/validity on random full-range s2 lanes)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-packedlinear-egressbias-172076.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-packedlinear-egressbias-172076.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks the pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc4FbdA257E8c5098be9C816385e3A9A3da79f75d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed the linear packed Stage-1 centering with scalar biased squares and packed range accumulator, fused egress centering into ADDMOD via 6144 bias, relocated jumps/table offset, and differential-tested against the credited frontier (105 cases, -14,423 gas constant on full-path inputs, 3,976 B)."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Local symbolic checker equivalence was not run to completion in this memory-constrained VM; hosted preflight is the authoritative check. Above the 25,000-gas hard bound."
+}
