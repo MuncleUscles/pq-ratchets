@@ -2,20 +2,20 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "ethfalcon-normalize512-evm: 42,407 gas via 32-bit-slot SWAR centering with memory-window squares",
-  "claim": "Full n = 512, q = 12289 ETHFALCON normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 42,407 worst-case Prague EVM execution gas on successful calls (constant: fixed 32-iteration loop, no data-dependent branches in the body), with 666 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague, optimizer off). That is 29,997 gas below the live credited frontier of 72,404 (min_step_delta 3,000) and 259,405 below the 301,812-gas ZKNox ETHFALCON baseline. Local differential testing (495 cases vs the reference bytecode and an independent Python semantics, including norm-boundary, s2 out-of-range, and malformed-calldata cases) matches success flag and returndata in every case at constant 42,407 gas; the hosted pinned evm-equivalence-v1 preflight is the authoritative equivalence proof.",
-  "novelty": "Compared with the credited 72,404-gas memory-window rung, which centers lanes scalar-fashion, this rung keeps eight lanes per word in 32-bit slots through the whole centering computation: even/odd 16-bit lanes are split into 32-bit-slot vectors, the mod-q difference and the centered representative are computed lane-parallel with branchless SWAR threshold indicators (bit15 of biased sums), range checks are a per-word SWAR bit15 test, and only the final square accumulation extracts lanes scalar-fashion from a memory window. The 6144/6145 centering plateau is handled exactly by the indicator arithmetic.",
+  "title": "ethfalcon-normalize512-evm: 69,364 gas via memory-window scalar lanes with signed centering",
+  "claim": "Full n = 512, q = 12289 ETHFALCON normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 69,364 worst-case Prague EVM execution gas on successful calls (constant: fixed 32-iteration loop, 16 lanes unrolled, no data-dependent branches in the body), with 888 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague, optimizer off). That is 3,040 gas below the live credited frontier of 72,404 (min_step_delta 3,000) and 232,448 below the 301,812-gas ZKNox ETHFALCON baseline. Local differential testing (495 cases vs the reference bytecode and an independent Python semantics, including norm-boundary, s2 out-of-range, and malformed-calldata cases) matches success flag and returndata in every case at constant 69,364 gas; the hosted pinned evm-equivalence-v1 preflight is the authoritative equivalence proof.",
+  "novelty": "A fused single 32-iteration loop over (s1, s2, hashed) word triplets: per-word SWAR bit15 range checks accumulated into separate revert/false flags, the three compact words stored to memory and lanes extracted scalar-fashion with unaligned memory-window loads (MLOAD(off) >> 240), diff lanes via ADDMOD(hashed, q - s1, q), signed centering c = x - gt(x, 6144) * q whose square equals the centered representative square, and square accumulation in a stack register in lane order. Compared with the credited 72,404-gas memory-window rung this schedule keeps the accumulator register-resident, fuses range validation into the same loop, and uses the one-multiplication signed centering throughout.",
   "prior_art": [
     {
       "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
-      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction, scalar centering). This rung cuts 29,997 gas below it via 32-bit-slot SWAR centering."
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction, scalar centering). This rung cuts 3,040 gas below it via a fused loop, register-resident accumulator and signed centering."
     },
     {
       "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
       "relationship": "Pinned upstream falcon_normalize reference (301,812-gas baseline, 989-byte runtime cap, MIT SPDX requirement)."
     }
   ],
-  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via lane-parallel SWAR centering in 32-bit slots.",
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via memory-window scalar lane extraction and signed centering.",
   "provenance": {
     "mode": "discovery",
     "sources": [
