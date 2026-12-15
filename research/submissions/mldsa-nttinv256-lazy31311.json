@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 31,311 gas via lazy lane-1 sum and twiddle-folded Montgomery",
+  "claim": "21,716-byte Yul runtime measures 31,311 Prague exec_gas for mldsa-nttinv256-packed-evm (-992 vs frontier 32,303; step 530, ceiling 31,773). Byte-identical solc 0.8.37 rebuild. Hosted check is authoritative.",
+  "novelty": "On the 32,303 bias-carry frontier: twiddle-folded Montgomery at the 160 packed sites still in reference form (3 gas each), plus lazy lane-1 first-pass sum replacing ADDMOD(x,y,q) with plain ADD at 64 sites where x,y < q so x+y < 2q fits the 64-bit lane, with lane-1 bias constants rescheduled (2q first pass, 8q/32q packed stage) so packed differences never borrow and final reduction canonicalizes. Interval check 0 problems. Differential-tested 353 anvil plus 1,148 interpreter cases, 0 mismatches.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Credited 32,303-gas frontier and direct base."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+      "relationship": "Twiddle-folded Montgomery technique on the forward NTT, adapted here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/376",
+      "relationship": "Open candidate combining fold with lazy lane-1 sum and div-256 scaling; disclosed, construction independently derived."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream inverse NTT semantics and twiddles (MIT)."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence tractable.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "ML-DSA packed inverse NTT at 32,303 gas",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Direct credited frontier base extended here.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Counted 160 unfolded packed Montgomery sites and 64 first-pass ADDMOD sites in the frontier runtime; lane-bound and interval arguments give exactness; differential-tested against frontier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazy31311.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazy31311.json",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x500C37De7d511B6B1A0AEfFBEeec44148dcB074d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Lazy lane-1 sum with bias rescheduling plus twiddle-folded Montgomery on the 32,303 frontier, interval and differential testing."
+  },
+  "limitations": "Local Prague measurement and differential evidence only; hosted certification is authoritative. Other open PRs claim lower gas for this target."
+}
