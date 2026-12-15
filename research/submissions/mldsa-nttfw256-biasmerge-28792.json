@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,792 gas via output bias-merge",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from credited frontier 29,374 to 28,792 (-582 gas, clearing the 490-gas minimum step) at 23,838 runtime bytes, to be verified by evm-equivalence-v1 hosted preflight.",
+  "novelty": "all 64 output words: three scalar bias adds per word merged into one constant add (PUSH27 for first 6 words, memory-resident constant at byte 2112 afterwards), packing ORs become ADDs.",
+  "prior_art": [
+    {
+      "reference": "research/artifacts/mldsa-nttfw256-dag-handoff-29374.json",
+      "relationship": "Credited frontier 29,374 gas; dataflow reused, output-stage bias adds merged."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA forward NTT gas with exact-value rewrites that keep the Z3 equivalence proof fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Local analysis of credited frontier artifact mldsa-nttfw256-dag-handoff-29374, 2026-12-15; simulator verified 48 inputs with 0 mismatch."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-biasmerge-28792.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-biasmerge-28792.json rebuilds the exact 23,838-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x860D4c13540f17A3Af9f65D65Ca001048152FfDd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Generated and simulator-tested by an AI coding agent for the wallet owner; output-stage bias-merge applied to credited frontier dataflow."
+  },
+  "limitations": "Equivalence covers success flag and return payload as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. Open PRs claim lower figures for this target."
+}
