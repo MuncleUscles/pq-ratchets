@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 63,700 gas via ADDMOD centering",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 63,700 worst-case Prague EVM execution gas with 803 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 8,704 gas below the live 72,404-gas frontier (min_step_delta 3,000, required <= 69,404) and 238,112 gas below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Diff-lane centering folded into the existing ADDMOD on the 72,404-gas memory-window frontier: c = 6144 - ADDMOD(ch, 18433 - s1, 12289) is the negated centered representative of (ch - s1) mod q with identical square, replacing GT + MUL(-q) + ADD centering (20 gas) with one SUB (6 gas), saving 14 x 512 = 7,168. s2 range check uses GT against 12288 instead of LT+ISZERO against q, saving 3 x 512 = 1,536, offset by extra stack constants. Net 63,700 worst-case gas in 803 bytes, no packed-lane norm arithmetic.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction, per-lane GT/MUL centering, per-lane s2 range check). This candidate keeps the memory-window extraction and replaces the centering and s2 guard as described."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON reference implementation (falcon_normalize), 989-byte runtime cap, MIT."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via ADDMOD centering and word-level range guards on the memory-window layout.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Live frontier artifact ethfalcon-normalize512-memwindow-72404",
+        "authors": [
+          "MuncleUscles pq-ratchets contributors"
+        ],
+        "relationship": "Defines the current 72,404-gas frontier and memory-window layout this candidate optimizes.",
+        "priority_evidence": "Live frontier on research branch."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON",
+        "title": "ZKNox ETHFALCON falcon_normalize",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned reference semantics: revert iff s1/ch lane >= q, return false iff s2 lane >= q or centered L2 norm squared > 34,034,726.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Own disassembly and gas breakdown of the live frontier artifact; centering identity and word-level s2 guard derived and fuzz-verified locally before checker submission."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-addmod-centering-63700.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-addmod-centering-63700.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 803-byte runtime (<= 989 B), symbolically prove equivalence to the reference, and verify concrete Prague execution at 63,700 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfd13Da1B33D339cA2f2C0B8CC86acaf742FfCf2E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the ADDMOD centering identity and GT s2 range check on the memory-window frontier layout, implemented and fuzz-tested with AI assistance (Muse Spark, Muse harness)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and NTT stages are out of scope."
+}
