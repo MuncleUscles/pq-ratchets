@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 50,992 gas via SWAR 32-bit-slot centering with scalar biased squares",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 50,992 worst-case Prague EVM execution gas with 903 bytes of MIT-licensed Yul runtime bytecode (989-byte max_codesize cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d). This cuts 21,412 gas (-29.6%, 7.14x the 3,000-gas min_step_delta) below the credited 72,404-gas frontier (PR #219) and 250,820 gas below the 301,812-gas ZKNox ETHFALCON baseline, staying above the 4,000-gas hard bound.",
+  "novelty": "Against the credited 72,404-gas memwindow frontier (PR #219: scalar ADDMOD diff, scalar one-multiplication centering, scalar s2 range tests): (1) centering for both the hashed-s1 diff and s2 is performed word-parallel in 32-bit slots over even/odd lane halves, emitting biased centered lanes c' = c + 6144 in [0,12288]; the diff uses a guarded slot subtraction t = hashed + 38912 - s1 with hi/lo correction bits carry16(t+20479) and not bit15(t), so no per-lane ADDMOD, GT or select multiplication remains; (2) squares stay scalar and checker-friendly (memory-window slot extraction MLOAD>>224, one MUL per lane, no packed convolution product), with the bias removed once at the end via norm = sum(c'^2) - 12288*sum(c') + 1024*6144^2 and sum(c') accumulated by a SWAR horizontal fold per 8-slot half; (3) the SWAR15 range test is extended to s2 with a separate return-false accumulator, preserving s2 never-revert semantics; (4) all three vectors stream in one fused 32-word loop with norm/sum accumulators stack-resident.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited 72,404-gas frontier: memory-window extraction, SWAR15 s1/hashed range, scalar diff/centering/s2 range. This rung replaces scalar centering with 32-bit-slot SWAR centering and extends SWAR15 to s2."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "Pinned ZKNox ETHFALCON falcon_normalize reference (301,812 gas, 989-byte cap) defining revert/return semantics."
+    }
+  ],
+  "research_direction": "Word-parallel slot centering with scalar biased squares for Falcon-512 norm verification on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct predecessor rung; this submission extends its SWAR15 range test and replaces its scalar centering.",
+        "priority_evidence": "Credited on the pq-ratchets ledger (pr-219) and merged on the research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize reference",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies exact behavioral specification, q = 12289, sigBound = 34,034,726 and the 989-byte cap.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      }
+    ],
+    "discovery_basis": "Live frontier read from the pinned pnp ledger list on 2026-12-15 (best credited 72,404 gas, PR #219; next rung <= 69,404). Open research PRs scanned the same day: 86 open normalize512 PRs, including SWAR-centering/scalar-square designs claiming 42,826-65,245 gas and SWAR-convolution designs claiming far lower gas that depend on an unmerged checker extension (pnp.fun #282). This candidate was independently hand-scheduled (guarded slot diff with hi/lo correction bits, biased-square identity, horizontal-fold sum) rather than copied from any open PR, and deliberately keeps scalar squares so the pinned checker does not need the convolution extension. Local verification: 359 cases (random, boundary lanes 6144/6145/12288/12289, out-of-range s1/hashed/s2, norm near bound, malformed calldata) against a Python transcription of Reference.sol, constant 50,992 gas on success; solc rebuild byte-for-byte."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-slotcenter-50992.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-slotcenter-50992.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact PR bytes.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x507Cb71FC9f2a5f2452FA34461587B8EAE10A408",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "dwiky22, with Muse (Muse Spark) assistance: live frontier/open-PR scout, SWAR slot-centering design, hand-scheduled assembly generator, local equivalence/gas verification. Credits: ZKNoxHQ/ETHFALCON (upstream falcon_normalize, MIT); PR #219 contributor (memory-window extraction and SWAR15 range test)."
+  },
+  "limitations": "Equivalence covers success flag and exact 32-byte boolean return data at zero call value on Prague semantics; revert payloads and failure-path gas are not compared. Worst-case successful gas is constant 50,992, above the 4,000 hard bound. Slot arithmetic on out-of-range lanes may carry between slots, but those paths revert (s1/hashed) or return false (s2) regardless of the accumulated norm. Local check is diagnostic until hosted preflight passes on the exact PR bytes."
+}
