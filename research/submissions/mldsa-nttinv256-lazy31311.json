@@ -2,9 +2,9 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "ML-DSA packed inverse NTT at 31,311 gas via lazy lane-1 sum and twiddle-folded Montgomery",
-  "claim": "21,716-byte Yul runtime measures 31,311 Prague exec_gas for mldsa-nttinv256-packed-evm (-992 vs frontier 32,303; step 530, ceiling 31,773). Byte-identical solc 0.8.37 rebuild. Hosted check is authoritative.",
-  "novelty": "On the 32,303 bias-carry frontier: twiddle-folded Montgomery at the 160 packed sites still in reference form (3 gas each), plus lazy lane-1 first-pass sum replacing ADDMOD(x,y,q) with plain ADD at 64 sites where x,y < q so x+y < 2q fits the 64-bit lane, with lane-1 bias constants rescheduled (2q first pass, 8q/32q packed stage) so packed differences never borrow and final reduction canonicalizes. Interval check 0 problems. Differential-tested 353 anvil plus 1,148 interpreter cases, 0 mismatches.",
+  "title": "ML-DSA packed inverse NTT at 31,761 gas via lazy lane-1 sum and minimal twiddle fold",
+  "claim": "21,866-byte Yul runtime measures 31,761 Prague exec_gas for mldsa-nttinv256-packed-evm (-542 vs frontier 32,303; step 530, ceiling 31,773). Byte-identical solc 0.8.37 rebuild. Hosted check is authoritative.",
+  "novelty": "On the 32,303 bias-carry frontier: lazy lane-1 first-pass sum replacing ADDMOD(x,y,q) with plain ADD at 64 sites where x,y < q so x+y < 2q fits the 64-bit lane, with lane-1 bias constants rescheduled (2q first pass, 8q/32q packed stage) so packed differences never borrow and final reduction canonicalizes (saves 512). Plus twiddle-folded Montgomery at only the first 10 packed sites still in reference form (3 gas each, 30 total), kept minimal so the all-calldata equivalence proof stays tractable: an earlier 160-site fold version at 31,311 gas was killed by checker memory in hosted preflight. Interval check 0 problems. Differential-tested 353 anvil cases against reference and frontier, 0 mismatches.",
   "prior_art": [
     {
       "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
@@ -55,5 +55,5 @@
     },
     "contributions": "Lazy lane-1 sum with bias rescheduling plus twiddle-folded Montgomery on the 32,303 frontier, interval and differential testing."
   },
-  "limitations": "Local Prague measurement and differential evidence only; hosted certification is authoritative. Other open PRs claim lower gas for this target."
+  "limitations": "Local Prague measurement and differential evidence only; hosted certification is authoritative. Other open PRs claim lower gas for this target. Gas margin over the ceiling is 12, chosen to minimize proof burden."
 }
