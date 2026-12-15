@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 168,852 gas via SWAR 32-bit-slot biased-centering and reversal-convolution s2 norm",
+  "claim": "The ethfalcon-core-evm kernel reaches 168,852 exec_gas in 3,956 bytes of runtime bytecode (max_codesize 4,045 B), improving on the 186,499 gas live frontier (PR #799) by 17,647 gas (exceeding the 13,000 min_step_delta) and on the 1,305,990 gas baseline by 1,137,138 gas.",
+  "novelty": "Replaces the scalar 16-lane-per-word s2 range-check and centered L2 norm loop in PR #799 with: (1) fused s2 canonical-range validation (< 12289) inside the existing 8-iteration ingress loop alongside ntth and ch (preserving ch-revert priority over ntth/s2 return-false), and (2) a 32-iteration SWAR 32-bit-slot biased-centering and bit/lane-reversal convolution s2 norm using (B * revB) >> 224 and 512*6144^2 - 12288*sumB adjustment.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 186,499 gas (3,988 B, 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, unit-c0 L4-L7). This rung improves by 17,647 gas (-9.46%) to 168,852 gas (3,956 B) by fusing the s2 range check into the ingress loop and replacing the scalar s2 norm with SWAR 32-bit-slot biased centering and reversal-convolution."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target (1,305,990 gas baseline)."
+    }
+  ],
+  "research_direction": "SWAR 32-bit-slot arithmetic and reversal-convolution L2 norm in Falcon-512 core verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+        "title": "ethfalcon-core-evm: 186,499 gas via 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, and unit-c0 L4-L7",
+        "authors": [
+          "pq-ratchets contributor"
+        ],
+        "relationship": "Live 186,499-gas frontier on ethfalcon-core-evm improved here by 17,647 gas (-9.46%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Inspected live frontier and open PRs on MuncleUscles/pq-ratchets; built directly on PR #799 (186,499 gas, quad-4lane inverse NTT), where s2 norm was still scalar per-coefficient."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swar-s2-norm.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swar-s2-norm.json validates schema and artifact; pnp preflight PR_NUMBER --wait runs the pinned isolated solc 0.8.37+commit.f401782d rebuild and evm-equivalence-v1 Z3+revm checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC67B58C1ac3aE99608FC385f1bF598d675F46a0c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Gemini 4 Neon",
+      "harness": "antigravity"
+    },
+    "contributions": "Designed and verified the fused ingress s2 range check and SWAR 32-bit-slot biased-centering + reversal-convolution s2 norm splice on top of PR #799."
+  },
+  "limitations": "Equivalence covers success flag and exact 32-byte return data on Prague zero-value calls (revert payloads and failure-path gas are excluded per evm-equivalence-v1). Result 168,852 remains above the 25,000 hard bound."
+}
