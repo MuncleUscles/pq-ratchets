@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: plane-extraction masks and MUL-broadcast byte expansion reach 22,820",
+  "claim": "The artifact reaches exec_gas 22,820 on leanpcs-privacy-piop-sumcheck-evm under the pinned evm-equivalence-v1 checker (Prague), 2,890 below the live frontier 25,710 (pr-152, leanpcs-piop-flipped-k2). The cut comes from replacing the frontier's SWAR-tree mask build and binary-tree byte expansion with arithmetic bit-plane extraction (mask_p = ((W>>p) & PLANE0) * C_p) and constant-offset MLOAD-gather byte expansion with a single MUL broadcast per byte, plus a K=4 pair-combine Horner, consume-on-last-use stack discipline, a packed (zptr<<16)|cdptr loop slot, and packed tower reduction with P^w lane extraction.",
+  "novelty": "Compared with the reference (276,027) and the credited mask-Horner rungs (191,019 -> 59,656 -> 32,689 -> 29,049 -> 25,710), this rung keeps the 3-lane 80-bit Karatsuba lane-Horner family but changes how its two operand expansions are built: challenge masks are extracted arithmetically per bit plane with one MUL broadcast each (odd planes pre-shifted via the MUL constant 0x1FE) instead of a three-level SWAR broadcast tree, and b bytes are expanded by a constant-offset memory gather (MLOAD(0x80-j) & MASK21) times 0x0101...01, replicating all three lanes in one MUL, instead of a per-tile binary expansion tree that is re-derived for every tile. The Horner digit grouping is K=4 pair-combine (measured gas-identical to K=2 and K=8 in this hybrid form; K=4 is shipped), B variants are consumed by SWAP on their last use instead of cleared with POPs, the round loop carries calldata and z pointers in one packed slot, and the tower reduction extracts result lanes from P^w without a second MASK24 pass. Measured locally: frontier 25,710 reproduced exactly; candidate 22,820 constant on the success path; 1,689-byte runtime.",
+  "prior_art": [],
+  "research_direction": "Cheaper operand expansion in mask-Horner tower multiplication: plane-extraction masks and MUL-broadcast byte gathers.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search on 2026-12-15: full scan of the 201-item pq-ratchets list (pnp list) showing five credited rungs for this target ending at 25,710 (pr-152, artifact leanpcs-piop-flipped-k2); the frontier artifact source was read in full (its SWAR mask tree, binary-tree byte broadcast, K=2 Horner, packed reduction, and MEM[0] Fiat-Shamir state) and its bytecode was profiled by PC range with anvil debug_traceCall (entry 371; round+mask-build 520/round; mulfield 1,791 each of which byte-expansion trees cost ~442). Open PRs were checked through the same list scan; no open PR on this target was found in that scan. Published implementations beyond the credited rungs (upstream leanPCS reference) were used only as the specification. Limits: the search covers the pnp.fun ledger and the frontier source, not unpublished work."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-privacy-piop-sumcheck-evm-33fbc4.json",
+    "reproduce": "pnp check research/submissions/leanpcs-privacy-piop-sumcheck-evm-33fbc4.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-privacy-piop-sumcheck-evm-33fbc4.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xDb41b888D8AE17933c1c00A304345fc5Aad4c73E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original hand-scheduled EVM bytecode written for this rung: entry guard, round loop, plane-extraction mask build, MUL-broadcast byte gather, K=4 pair-combine Horner, recombine and packed reduction, plus the independent Python tower model and differential test harness used to verify it against the reference model and the frontier bytecode. AI assistance (Muse) was used to write and iterate the assembler and tests under the contributor's direction; all gas figures were measured with anvil debug_traceCall on the shipped bytecode."
+  },
+  "limitations": "The evm-equivalence-v1 theorem covers the success flag and exact success return data for all calldata at value 0; revert payloads (empty here) and failure-path gas are not compared. exec_gas 22,820 is the constant success-path frame gas (verified input-independent across 64 differential cases); it remains far above the 3,500 hard bound, so further rungs in this family are possible. The artifact is a verbatim Yul object wrapping hand-assembled runtime code, rebuilt byte-exact with solc 0.8.37 (Yul, optimizer disabled, since the Yul optimizer appends a STOP byte to verbatim objects)."
+}
