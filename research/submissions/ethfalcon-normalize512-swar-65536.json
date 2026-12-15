@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Word-level SWAR s2 canonical-range check for ethfalcon-normalize512 at 65,536 gas (ethfalcon-normalize512-evm)",
+  "claim": "The ethfalcon-normalize512-evm kernel uses at most 65,536 execution gas on successful Prague zero-value calls within 930 B runtime bytecode, down from the 72,404-gas live frontier (PR #219) (-6,868 gas), and above the 3,000-gas minimum step and 4,000-gas hard bound. The pinned evm-equivalence-v1 checker proves the artifact equivalent to the reference and measures the exact symbolic worst case; 801 randomized local trials (3 seeds) against compiled Reference.sol on revm/anvil show 0 mismatches with return-data and revert parity.",
+  "novelty": "The incumbent (PR #219) validates the 512 s2 lanes through per-lane LT/ISZERO/OR scalar chains, 12 gas per lane (6,336 gas across the s2 section, 20% of runtime). This rung observes that the canonical-range condition lane < q = 12289 with 16-bit lanes is decidable per 32-byte word with a single SWAR borrow test: f = ((x + 0x4fff...4fff) & 0x8000...8000) | (x & 0x8000...8000). The 15-bit truncated addition sets each lane's top bit exactly when the lane >= q, the raw top-bit term catches lanes >= 0x8000, and no cross-lane carry can occur because every lane sum stays below 0x10000. Flags OR-aggregate into mem[0x80] inside the unchanged loop (no new branches; concrete memory offsets and jump targets throughout), and the post-loop tail is replaced by a fresh 19-byte verdict computing swar_flag == 0 AND norm <= sigBound, removing the incumbent's entire post-loop aggregation. Every patch delta is exact-net-zero on the stack, traced op-by-op.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live best (72,404 exec_gas) and incumbent artifact; this rung patches the same bytecode family, replacing the s2 LT chains and the tail."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/target.json",
+      "relationship": "Enrolled Epoch 3 target: baseline 301,812, min step 3,000, hard bound 4,000, max_codesize 989, checker evm-equivalence-v1."
+    }
+  ],
+  "research_direction": "Word-level SWAR range checks replacing per-lane scalar comparison chains in Falcon signature verifiers.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize (MIT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream semantics (centered L2 norm + s2 canonical range); behavior preserved exactly.",
+        "priority_evidence": "Primary evidence: the pinned target defines falcon_normalize semantics; equivalence is proven against the baseline compiled from the same statement."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+        "title": "Reference implementation of ethfalcon-normalize512-evm",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Baseline reference artifact whose runtime bytecode defines the exec_gas frontier this submission improves.",
+        "priority_evidence": "Primary evidence: pinned baseline."
+      }
+    ],
+    "discovery_basis": "AGENTS.md target table + live frontier: ethfalcon-normalize512-evm best is 72,404 (PR #219); min step 3,000; disassembly showed 6,336 gas of per-lane LT chains in the s2 section, the largest remaining reducible block."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-65536.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-65536.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague, verbatim passthrough, no metadata) and, with anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x70933830A087BE306B91AC1713E1543C7dDcd12B",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Disassembled the PR #219 bytecode, traced stack layout op-by-op to locate the oor slot and loop exit depth, designed the SWAR borrow-flag range check, patched the bytecode with exact-net-zero stack deltas, validated 801 randomized trials vs Reference.sol (0 mismatches, revert parity) with curl-direct eth_call on anvil, and measured 72,404 -> 65,536 exec_gas."
+  },
+  "limitations": "The improvement applies to the pinned normalize(s1,s2,hashed) ABI, Prague successful-call execution gas and the 34,034,726 sigBound; it excludes transaction calldata and deployment costs. Equivalence covers success flag and return data on the pinned corpus plus 801 local randomized trials."
+}
