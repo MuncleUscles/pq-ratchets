@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 69,364 gas via memory-window scalar lanes with signed centering",
+  "claim": "Full n = 512, q = 12289 ETHFALCON normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 69,364 worst-case Prague EVM execution gas on successful calls (constant: fixed 32-iteration loop, 16 lanes unrolled, no data-dependent branches in the body), with 888 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague, optimizer off). That is 3,040 gas below the live credited frontier of 72,404 (min_step_delta 3,000) and 232,448 below the 301,812-gas ZKNox ETHFALCON baseline. Local differential testing (495 cases vs the reference bytecode and an independent Python semantics, including norm-boundary, s2 out-of-range, and malformed-calldata cases) matches success flag and returndata in every case at constant 69,364 gas; the hosted pinned evm-equivalence-v1 preflight is the authoritative equivalence proof.",
+  "novelty": "A fused single 32-iteration loop over (s1, s2, hashed) word triplets: per-word SWAR bit15 range checks accumulated into separate revert/false flags, the three compact words stored to memory and lanes extracted scalar-fashion with unaligned memory-window loads (MLOAD(off) >> 240), diff lanes via ADDMOD(hashed, q - s1, q), signed centering c = x - gt(x, 6144) * q whose square equals the centered representative square, and square accumulation in a stack register in lane order. Compared with the credited 72,404-gas memory-window rung this schedule keeps the accumulator register-resident, fuses range validation into the same loop, and uses the one-multiplication signed centering throughout.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction, scalar centering). This rung cuts 3,040 gas below it via a fused loop, register-resident accumulator and signed centering."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream falcon_normalize reference (301,812-gas baseline, 989-byte runtime cap, MIT SPDX requirement)."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via memory-window scalar lane extraction and signed centering.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX falcon_normalize upstream reference",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Defines the normalize ABI, q = 12289 semantics, 989-byte cap and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Credited 72,404-gas memory-window rung",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Live credited frontier beaten by this rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; frontier read from the pnp ledger 2026-12-15."
+      }
+    ],
+    "discovery_basis": "Checked the live pnp ledger credited frontier for ethfalcon-normalize512-evm (72,404 gas, 7 credited rungs) and open PR titles on research on 2026-12-15; several open PRs claim lower gas but had no signed claim / credited status at check time. This implementation was written from the pinned reference semantics; open-PR code was not read or copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/koder-normalize512-swar32.json",
+    "reproduce": "pnp check research/submissions/koder-normalize512-swar32.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off, per artifact.compiler) to the exact 888-byte runtime and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic reporting exec_gas against the live frontier; pnp preflight PR_NUMBER --wait runs the pinned isolated checker (authoritative).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xB35ffc5e3a84F0e0eBFAF7C4431A038CeCE684dD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the scalar memory-window normalize kernel (fused 32-iteration triplet loop, per-word SWAR range checks, unaligned memory-window lane extraction, ADDMOD diff lanes, signed centering c = x - gt(x, 6144) * q, register-resident square accumulator) as MIT-licensed Yul, with differential testing against the reference; AI-assisted, submitted by the contributor wallet owner."
+  },
+  "limitations": "Covers the standalone normalize frame (n = 512, q = 12289, 16-bit packed lanes) under the pinned Prague evm-equivalence-v1 frame-gas metric and 989-byte cap; revert payloads and failure-path gas are not compared, and deployment/calldata gas and the NTT stages are out of scope. Local gas measurement and differential tests are diagnostics; equivalence is established by the hosted pinned checker."
+}
