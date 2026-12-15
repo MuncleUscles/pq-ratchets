@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 63,261 gas via mask-free SWAR range guards and immediate s2 lane centering",
+  "claim": "Reduces ethfalcon-normalize512-evm worst-case Prague execution gas from 72,404 (credited frontier) to 63,261 (-9,143 gas, clearing the 3,000-gas minimum step) at 786 runtime bytes (<= 989-byte cap), for verification by evm-equivalence-v1. normalize(uint256[32],uint256[32],uint256[32]) selector 0x254db0af.",
+  "novelty": "Three changes over the credited 72,404-gas memory-window rung: (1) the s2 canonical-range check, previously 16 scalar LT/ISZERO/OR tests per word, is replaced by a mask-free SWAR guard oor |= w | (w + 0x4fff..): bit 15 of a lane of w | (w + 0x4fff..) is set whenever the lane is >= q = 12289 (lanes >= 32768 set bit 15 of w itself; lanes in [12289, 45056] carry into bit 15 of the addition; lanes >= 45057 set bit 15 of w), and a bit-15 false positive in an in-range lane requires a carry from the previous lane, which itself implies that previous lane was out of range; the final s2 test is oor & 0x8000.. == 0. The same mask-free guard replaces the masked SWAR15 guard for s1/hashed, saving the AND per polynomial. (2) s2 lanes are centered and squared immediately after extraction instead of in two 8-lane batches, removing per-lane SWAP1 stack shuffling. (3) the loop pointer is incremented in place via SWAP instead of DUP/SWAP/POP.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research branch: ethfalcon-normalize512-memwindow-72404 (credited frontier, 72,404 gas)",
+      "relationship": "Direct predecessor: zero-padded 128-byte memory-window lane extraction and SWAR15 guards for s1/hashed, with scalar s2 range tests and batched s2 centering. This rung keeps that layout and extends SWAR15 to s2."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@5d60fa17 src/ZKNOX_falcon_core.sol falcon_normalize (MIT)",
+      "relationship": "Upstream pinned reference semantics: q = 12289, centered L2 norm bound 34,034,726, s2 range requirement."
+    }
+  ],
+  "research_direction": "SWAR range guards and scalar lane scheduling for ETHFALCON-512 normalization on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built from the credited frontier artifact on the research branch (72,404 gas) and the pinned Reference.sol semantics. No artifact from any open (uncredited) PR was copied; the mask-free SWAR guard is a simplification of the credited rung SWAR15 guard, extended to s2, plus immediate (unbatched) s2 centering."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-swar-s2range.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar-s2range.json rebuilds the exact 786-byte runtime from the Yul source with solc 0.8.37+commit.f401782d (prague) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x93c5CF8C47c71f4d5Ad2b5EdD847C74b303cd3Ca",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Implemented mask-free SWAR range guards and immediate s2 lane centering on top of the credited memory-window layout, generated the verbatim Yul artifact, and verified semantics/gas with a local EVM interpreter against Reference.sol semantics; equivalence to be proven by the pinned evm-equivalence-v1 checker via hosted preflight. AI-assisted."
+  },
+  "limitations": "Equivalence covers success flag and return payload for all calldata at zero call value as checked by evm-equivalence-v1; revert payload bytes and revert-path gas are not compared. 63,261 gas remains above the 4,000-gas hard bound."
+}
