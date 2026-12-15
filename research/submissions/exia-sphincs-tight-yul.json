@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Tight unrolled Yul sphincs-fors-wots-evm with conditional WOTS steps",
+  "claim": "Candidate reaches ~15394 exec_gas average over 30 locally constructed valid cases (ethereumjs Prague VM; reference 138223, live best 17037, required <=15657) via fully unrolled Yul, fixed calldata offsets, single hash buffer with mstore8 adrs updates, offset-ordered Merkle climbs, and WOTS steps evaluated only when t >= digit.",
+  "novelty": "Reference evaluates all 3 WOTS steps per chain branch-free and discards via mask; candidate skips keccak for discarded steps (digit-dependent), unrolls all 10 FORS trees/16 chains/8 Merkle levels, and reuses one memory hash buffer with constant adrs words.",
+  "prior_art": [],
+  "research_direction": "EVM gas optimization: unrolled Yul, conditional hash evaluation",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Live frontier read via pnp inspect/list 15 Dec 2026 (best 17037, need <=15657); reference source in pnp.fun ratchet target; no credited rung source copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/exia-sphincs-tight-yul.json",
+    "reproduce": "pnp check research/submissions/exia-sphincs-tight-yul.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa01447D60D7c91c33D1ae9304bb97C139e156AEa",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Exia (muse-spark agent) wrote generator + Yul candidate, compiled with solc 0.8.37, ran local pnp check."
+  },
+  "limitations": "Equivalence is behavioral on checker corpus; revert payload for leafIdx>=256 mimics reference Error(string). Gas is digit-dependent due to conditional WOTS steps; checker metric decides."
+}
