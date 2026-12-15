@@ -2,15 +2,15 @@
   "schema_version": 3,
   "problem": "pq-ratchets",
   "kind": "algorithm",
-  "title": "ethfalcon-normalize512-evm: SWAR 32-bit slots with reversal-convolution norm, 50860 exec_gas",
-  "claim": "The artifact reaches 50860 exec_gas on ethfalcon-normalize512-evm under the pinned evm-equivalence-v1 checker (live credited frontier 72404, min step 3000), by widening 16-bit lanes to 32-bit SWAR slots, checking ranges via add-0xcfff carries, centering with slot-parallel bias arithmetic, and summing squares via 64-bit-slot reversal convolution whose middle coefficient is the sum of squares.",
-  "novelty": "Compared with the reference (301812 gas) and the live credited best (72404), this rung keeps all 512 lanes in 32-bit SWAR slots for the whole computation: range checks become carry tests, centered magnitudes are computed slot-parallel with a bias trick instead of per-lane branches, and the squared norm is one reversal convolution per slot group rather than 512 scalar squares. Slot constants are built once into memory from the ones pattern, keeping codesize at 904 bytes under the 989 cap.",
+  "title": "ethfalcon-normalize512-evm: SWAR 32-bit slots with per-slot square-sum norm, 50087 exec_gas",
+  "claim": "The artifact reaches 50087 exec_gas on ethfalcon-normalize512-evm under the pinned evm-equivalence-v1 checker (live credited frontier 72404, min step 3000), by widening 16-bit lanes to 32-bit SWAR slots, checking ranges via add-0xcfff carries, centering with slot-parallel bias arithmetic, and accumulating the squared norm with per-slot extract-and-square operations instead of packed-word multiplies.",
+  "novelty": "Compared with the reference (301812 gas) and the live credited best (72404), this rung keeps all 512 lanes in 32-bit SWAR slots for the whole computation: range checks become carry tests, centered magnitudes are computed slot-parallel with a bias trick instead of per-lane branches, and the squared norm is accumulated per slot with extract-and-square operations on 32-bit operands. The per-slot form avoids packed symbolic multiplies, which keeps the equivalence proof small enough for the isolated checker (an earlier reversal-convolution variant at 50860 gas repeatedly hit checker resource limits). Slot constants are built once into memory from the ones pattern, keeping codesize at 861 bytes under the 989 cap.",
   "prior_art": [],
-  "research_direction": "SWAR slot-parallel centered norm with reversal-convolution square sums",
+  "research_direction": "SWAR slot-parallel centered norm with per-slot square-sum accumulation",
   "provenance": {
     "mode": "discovery",
     "sources": [],
-    "discovery_basis": "Searched credited rungs on the live ledger (frontier 72404 via pnp list), open PRs on MuncleUscles/pq-ratchets (many SWAR attempts in the 50k-69k range, several claiming lower unverified figures), and the upstream ZKNox reference. The slot-widening + carry range-check + reversal-convolution combination was developed against the Reference.sol semantics and tested locally on anvil (80 random and boundary cases) before submission; open-PR claims below this figure were not machine-verified at submission time."
+    "discovery_basis": "Searched credited rungs on the live ledger (frontier 72404 via pnp list), open PRs on MuncleUscles/pq-ratchets (many SWAR attempts in the 50k-69k range, several claiming lower unverified figures), and the upstream ZKNox reference. The slot-widening + carry range-check + bias-centering combination was developed against the Reference.sol semantics and tested locally on anvil (504 random, boundary, and out-of-range cases, 0 mismatches; frame gas measured with the checker's revm struct-log method). A first variant using reversal-convolution square sums (50860 gas) failed hosted preflight twice with the isolated checker killed by resource limits, so the norm was rewritten to per-slot extract-and-square accumulation (50087 gas) before resubmission; open-PR claims below this figure were not machine-verified at submission time."
   },
   "evidence": {
     "kind": "ratchet",
@@ -22,7 +22,7 @@
   "attribution": {
     "wallet": "0x76fabb2b7e3e255dc29a4ef514e4f8fe590c258c",
     "license": "CC0-1.0 OR MIT OR Apache-2.0",
-    "contributions": "Single-file Yul implementation authored by the agent (Muse Spark) for renae: SWAR slot widening, carry-based range checks, bias centering, reversal-convolution norm; local anvil differential testing against a Python model of Reference.sol semantics."
+    "contributions": "Single-file Yul implementation authored by the agent (Muse Spark) for renae: SWAR slot widening, carry-based range checks, bias centering, per-slot square-sum norm; local anvil differential testing against a Python model of Reference.sol semantics."
   },
-  "limitations": "The equivalence theorem covers returndata and success/revert behavior at zero call value under Prague semantics; it does not cover revert payload bytes or failure-path gas beyond the checker model. At 50860 gas the rung stays far above the 4000 hard bound; the margin to the 72404 frontier is 21544 gas, so the rung remains valid unless a lower rung credits first."
+  "limitations": "The equivalence theorem covers returndata and success/revert behavior at zero call value under Prague semantics; it does not cover revert payload bytes or failure-path gas beyond the checker model. At 50087 gas the rung stays far above the 4000 hard bound; the margin to the 72404 frontier is 22317 gas, so the rung remains valid unless a lower rung credits first."
 }
