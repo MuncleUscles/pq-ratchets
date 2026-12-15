@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Optimized sphincs-fors-wots-evm via Yul with direct KECCAK opcode and minimal memory ops",
+  "claim": "Artifact bytecode for sphincs-fors-wots-evm (evm-equivalence-v1 checker), optimized Yul implementation of the SPHINCS+-style FORS/WOTS/Merkle verification kernel. Target exec_gas <= 15,657 (live best 17,037 - min_step_delta 1,380), hard bound >= 8,000. 766 bytes deployed. Technique: branch-free constant-shape algorithm, N_MASK top-128-bit truncation on tweakable hashes, ordered() swap-free node selection, compact calldata parsing, inline tweakable hash. No prior credited rung by this wallet on this target.",
+  "novelty": "Optimized Yul implementation replacing Solidity: removes all Solidity function call overhead, hand-tuned memory layout, branch-free ordered() selection throughout, N_MASK via shl(128, ~uint128(0)), 129 tweakable Keccak calls minimized via tight memory packing at fixed scratch addresses.",
+  "prior_art": [],
+  "research_direction": "EVM bytecode gas minimization for SPHINCS+-style FORS/WOTS/Merkle verification kernel using Yul",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Hand-optimized Yul matching the pinned reference ABI (selector 0x920c83b2, pubSeed, pkRoot, md, leafIdx, forsSig[70], wotsSig[16], authPath[8], returns bool). Equivalent structure to pinned Reference.sol with N_MASK = top-128-bit truncation. Compiled with solc 0.8.37 via standard JSON Yul input."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-evm.json",
+    "reproduce": "pnp check research/submissions/sphincs-fors-wots-evm.json runs static checks; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker in Docker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x45012363ada0f4a6fb79b3b8757502c23b98e457",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Wrote optimized Yul contract for sphincs-fors-wots-evm, compiled with solc 0.8.37 standard JSON, created artifact and submission records. Target gas <= 15,657 exec_gas to beat live best 17,037 by min_step_delta 1,380."
+  },
+  "limitations": "exec_gas measured by pinned checker on studionet; functional equivalence verified by checker on corpus vectors. Yul bytecode 766 bytes deployed."
+}
