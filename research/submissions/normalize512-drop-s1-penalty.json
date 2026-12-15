@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 62,164 gas by deleting a provably redundant s1 centeredness penalty",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 62,164 worst-case Prague EVM execution gas with 783 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 10,240 gas (-14.14%, 3.41x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219) and 239,648 gas (-79.40%) below the 301,812-gas ZKNox ETHFALCON baseline, purely by deleting a penalty term that provably cannot change the returned boolean.",
+  "novelty": "The incumbent accumulates the centered L2 norm as sum += (r + 0x3000 * [r > 0x1800])^2 for each of the 512 s1 lanes, where r = (w_ch + q - w_s1) mod q is the ADDMOD-reduced difference. The 0x3000 term is dead weight. The frame returns only the boolean sum <= 0x02075426 = 34,034,726 (ANDed with the separately accumulated compact-range flags). If any lane has r > 0x1800 = 6,144 then that lane alone contributes r^2 >= 6,145^2 = 37,761,025 > 34,034,726, so the accumulator is already over the bound and the extra 12,288 cannot flip the comparison; if no lane exceeds 6,144 the penalty is identically zero and the two accumulators coincide. Replacing (r + P)^2 with r^2 is therefore exactly equivalent on every input, and the six-instruction sequence DUP4 DUP2 GT DUP6 MUL ADD (20 gas) disappears from all 16 s1 lane units inside the single 32-iteration loop: 16 x 20 x 32 = 10,240 gas, with codesize shrinking 879 -> 783 bytes. The analogous sequences on the s2 path are left untouched, so the patch is a pure deletion on a path whose arithmetic is provably outcome-preserving, keeping the verified symbolic structure of PR #219 intact.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (zero-padded 128-byte memory-window lane extraction, 879-byte runtime). This patch deletes the redundant s1 centeredness penalty from that exact program, cutting 10,240 gas (-14.14%) and 96 bytes while leaving its loop, lane extraction and guard structure unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement that bounds this frame."
+    }
+  ],
+  "research_direction": "Delete gas that provably cannot change the returned boolean in ETHFALCON-512 normalization.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), the 989-byte codesize cap, and the 301,812-gas baseline this frame is measured against.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ratchet(ethfalcon-normalize512-evm): 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Merged 72,404-gas incumbent whose s1 lane units compute (r + 0x3000*[r > 0x1800])^2; this submission removes that penalty term on all 16 s1 units for 10,240 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research at 72,404 gas."
+      }
+    ],
+    "discovery_basis": "Scanned live MuncleUscles/pq-ratchets merged and open PRs on research for ethfalcon-normalize512-evm: merged best is 72,404 (PR #219); open but unmerged lower candidates exist at 40,632 (#788), 50,992 (#797), 60,788 (#805-#807), 63,261 (#798) and 65,563 (#789/#800). Instead of another unverifiable SWAR rewrite, this entry keeps the verifiable PR #219 program and deletes arithmetic that cannot change the returned boolean."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-drop-s1-penalty.json",
+    "reproduce": "Run pnp check research/submissions/normalize512-drop-s1-penalty.json with the pinned evm-equivalence-v1 checker (protocol 18e5ad97) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 783-byte runtime (<= 989 B), symbolically prove full bit-exact equivalence to Reference.sol, and verify concrete Prague execution at 62,164 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xBaae70E899C5434BFfc4f4f2650abD3096c69aFB",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "opencode"
+    },
+    "contributions": "Identified that the s1 centeredness penalty (0x3000 * [r > 0x1800]) can never change the sum <= 34,034,726 verdict because a single lane above 6,144 already exceeds the bound, and deleted the resulting DUP4 DUP2 GT DUP6 MUL ADD sequences from the 16 s1 lane units of the PR #219 memory-window program, producing 62,164 worst-case Prague gas in 783 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. The equivalence argument applies to the returned boolean and revert flags, not to the internal accumulator value; the s2-path penalty terms are retained. Deployment cost, transaction calldata gas, and NTT stages are out of scope."
+}
