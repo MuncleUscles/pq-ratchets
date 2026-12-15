@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 67,765 gas via packed (5q - s1) word precompute on memory-window scalar norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 67,765 worst-case Prague EVM execution gas with 895 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap), clearing the 3,000-gas step below the 72,404-gas frontier (rung <= 69,404) by 1,639 gas. AI-assisted research (agent-authored, human-approved submission); equivalence and gas verified locally against the pinned reference before hosted preflight. Retest disclosure: this exact artifact was previously opened as PR #734 and its hosted preflight was SIGKILLed (~118s) under the old 6g checker container limit; that PR was closed unmerged unsigned. It is resubmitted unchanged after the pin rotation to e379210 raised the ratchet container limit to 12g (pnp.fun#362, pq-ratchets#812), which explicitly targeted SIGKILL OOMs at ~2m10s.",
+  "novelty": "Per 16-lane word, qw = (0xf005 repeated) - w_s1 is computed once (one SUB) and stored in a third memory window; each extracted qw lane equals 61445 - s1 = -s1 (mod 12289) since 61445 = 5q, so ADDMOD(ch, qw_lane, q) directly yields (ch - s1) mod q. This deletes the per-lane s1 extraction plus (q - s1) subtraction (18 gas/lane) for a 12-gas qw-lane extraction: -6 gas/lane, -81 gas/word net of the 15-gas packed precompute. All other terms stay in the checker-surviving frontier form (memory-window extraction, cen = d + cond*(-q), per-lane oor atoms gt(x, q-1) OR-accumulated, SWAR s1/ch range guard), unlike SWAR-oor / biased-ADDMOD / packed-convolution claims at this target that repeatedly SIGKILL in hosted preflight. Borrow safety: qw lanes are exact for s1 <= 61445; larger s1 lanes trip the s1 range guard and revert, matching reference semantics.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier at 72,404 gas (zero-padded memory-window lane extraction). This submission keeps its checker-surviving term form and cuts 4,639 gas (-6.4%) via packed (5q - s1) precompute plus oor gt-OR form and unmasked guard."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas reference implementation, 989-byte runtime cap, MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize ETHFALCON-512 normalize EVM gas in checker-surviving term form.",
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-packed-qms1-67765.json",
+    "reproduce": "Run pnp check on this submission with the pinned evm-equivalence-v1 checker to compile the MIT Yul source to the exact 895-byte runtime (<= 989 B), symbolically prove bit-exact equivalence to Reference.sol, and verify concrete Prague execution at 67,765 gas. Local pre-verification: calibrated EVM interpreter (reference 301,812, frontier 72,404 exact), 168+ equivalence cases vs reference bytecode 0 mismatch, gas constant 67,765 on valid inputs. Re-verified 2026-12-15: reference 301,812 gas, candidate 67,765 gas / 895 B, 216 equivalence cases (168 mixed + edge/interface) vs reference bytecode, 0 mismatch.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1f54edd388ABB22091c38a88FD4c89f9291dA5d0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the packed (5q - s1_word) precompute (61445 = 5*12289 fits a 16-bit lane, qw lane = -s1 mod q), oor gt(x,q-1) OR-form, and unmasked SWAR guard on top of the PR #219 memory-window frontier form; verified gas/equivalence locally and screened term forms with a full-scale Z3 proxy against checker-SIGKILL forms. AI-assisted (agent research), human-approved."
+  },
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier beaten by 4,639 gas via packed (5q - s1) precompute on its memory-window term form.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; artifact ethfalcon-normalize512-memwindow-72404.json."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/734",
+        "title": "ethfalcon-normalize512-evm: 67,765 gas via packed (5q - s1) word precompute (closed unmerged)",
+        "authors": [
+          "VannnX"
+        ],
+        "relationship": "Same artifact previously submitted by this contributor; hosted preflight SIGKILLed under the old 6g checker container limit, PR closed unmerged unsigned, resubmitted unchanged after the 12g limit raise (pnp.fun#362).",
+        "priority_evidence": "PR #734 closed unmerged; pin rotation pq-ratchets#812 to e379210."
+      }
+    ],
+    "discovery_basis": "Checked live pq-ratchets research frontier on 2026-12-15: merged best remains 72,404 gas (#219), rung <= 69,404; no merged normalize512 claim below frontier. AI-assisted research by Quincy (agent) for vannnx, human-approved submission."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope. Checker-survival under the 12g container limit is exactly what hosted preflight must establish; no claim is signed before preflight passes."
+}
