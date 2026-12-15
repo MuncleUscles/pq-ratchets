@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Packed ML-DSA inverse NTT in 31,760 gas via lazy sums/products and asymmetric bias folding",
+  "claim": "Artifact reaches 31,760 exec_gas on mldsa-nttinv256-packed-evm (pinned evm-equivalence-v1 checker, Prague), 543 gas below the credited 32,303 frontier (min step 530, required <=31,773), at 23,387 bytes. Techniques, all congruence-preserving inside an outer mod-q op or lane-wise identities, with no new wrap terms: (1) lazy pair sums and unreduced in-word da/inner products with compensating q-multiple biases (diff-sum stays ADDMOD so every lane enters the row pass <q); (2) asymmetric in-word bias fold: lane a of each input word biased once by B=q*2^k so da/ds/dd differences are all strictly positive for validated lanes, deleting two of three per-word bias sequences (-576 gas); (3) radix bias cascade: column-0 packed words biased 5q/lane making three row diffs per row positive without bias sequences, column diff biases widened 8q->16q->32q->64q to dominate new bounds (-27 gas). All 224 Montgomery reductions keep the frontier form, and all 32 final scaling reductions and canonicalisation are kept.",
+  "novelty": "Extension of the credited 34,155 frontier (schedule/windows/validation/Montgomery dataflow inherited). Two earlier attempts on this PR were killed in hosted preflight (isolated checker SIGKILL): 31,745 with scale-factor inheritance + direct-diff Montgomery, and 31,697 with direct-diff Montgomery alone. This rung removes both transforms and reaches the threshold instead by asymmetric bias folding, which introduces no new wrap terms and keeps every Montgomery reduction in frontier form; local checker lift profile matches the no-direct/no-scale base (9,297 formulas).",
+  "prior_art": [
+    {
+      "reference": "research/submissions/mldsa-nttinv256-biascarry-32303.json",
+      "relationship": "Credited live frontier at submission time (32,303 gas). Not read during development; declared as the rung this submission must beat by the 530 min step (31,745 <= 31,773)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+      "relationship": "Earlier credited frontier (34,155 gas, onstack-handoff) whose artifact this rung directly extends: backwards DAG stack scheduling, on-stack last-row hand-off, MSIZE address synthesis, overlapping calldata windows inherited unchanged."
+    },
+    {
+      "reference": "research/submissions/mldsa-nttinv256-duallazy-msize-32951.json",
+      "relationship": "Merged research artifact at 32,951 gas (PR #325) exploring lazy reduction; not read during development, declared for jury novelty comparison."
+    },
+    {
+      "reference": "research/submissions/mldsa-nttinv256-oneinner-msize-33524.json",
+      "relationship": "Merged research artifact at 33,524 gas (PR #319); not read during development, declared for completeness."
+    }
+  ],
+  "research_direction": "Minimize packed ML-DSA inverse NTT gas via lazy sums/products and asymmetric bias folding, keeping frontier Montgomery form.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+        "title": "mldsa-nttinv256-packed-evm: 34,155 gas via backwards DAG stack scheduling, on-stack last-row hand-off, and MSIZE address synthesis",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Credited frontier artifact extended here; schedule, extraction windows, validation and Montgomery dataflow inherited.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research and credited as live frontier (34,155) before this submission."
+      }
+    ],
+    "discovery_basis": "Derived from the credited 34,155 frontier artifact and reference bounds only; the 32,303/32,951/33,524 artifacts and open PRs were not read (only gas figures from the live frontier table), all declared in prior_art. Local verification: 743-case fuzz vs reference and frontier (663 success / 80 revert, 0 mismatches), constant exec gas 31,760, codesize 23,387 B, operand-order verification 0 errors. Local symbolic decide could not finish in the contributor VM; hosted preflight is the pinned evidence."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazypair-inword-biasfold-31760.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazypair-inword-biasfold-31760.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3ccbaa206b57e6f2fe885819b2c7fa86a4ab8fd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Pweet (agent-assisted) derived and implemented the lazy pair sums, unreduced in-word products, asymmetric in-word bias fold and radix bias cascade, verified by fuzzing against reference/frontier. Credits Lord-Bogdanoff (PR #247) for the credited frontier schedule/dataflow extended here and ZKNoxHQ (MIT) for the original ETHDILITHIUM inverse NTT constants/dataflow."
+  },
+  "limitations": "Equivalence covers success flag and exact success return data; revert payloads and failure-path gas are not compared (inherited frontier behavior: extra calldata accepted, callvalue unchecked). Margin over required 31,773 is 13 gas; a parallel rung crediting below 32,290 before finalize could void the min step. Codesize 23,387 B."
+}
