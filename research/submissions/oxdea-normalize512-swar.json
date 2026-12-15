@@ -1,0 +1,32 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark-1.3"
+    },
+    "contributions": "SWAR design, Yul implementation and differential testing by Muse agent for oxdea.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x479BeefcE1114C2A95A73bC1945315E9c3FE1528"
+  },
+  "claim": "The ethfalcon-normalize512-evm kernel uses at most 60,788 execution gas on successful Prague EVM calls, below the credited best 72,404 by more than the 3,000 minimum step (target at most 69,404).",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/oxdea-normalize512-swar.json",
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "pnp check research/submissions/oxdea-normalize512-swar.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker."
+  },
+  "kind": "algorithm",
+  "limitations": "Revert payloads empty; gas claim is worst-case successful-call exec gas; runtime 957 bytes (cap 989); source is single-file Yul rebuilt byte-for-byte by solc 0.8.37 with optimizer enabled.",
+  "novelty": "Even/odd 16-bit lanes are placed in 32-bit SWAR slots. The h-s1 difference modulo q, the q range check, and centering to magnitude are all branchless SWAR carry/mask operations over 8 lanes at once; only the final squares are scalar per slot. One fused loop over the 32 s1/hashed word pairs and one over the 32 s2 words; no memory expansion beyond the return word.",
+  "prior_art": [],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Credited best 72,404, min step 3,000, target at most 69,404, max codesize 989. Candidate differential-tested vs reference bytecode on anvil Prague (43/43 cases match including out-of-range lanes, constant 60,788 gas on successful calls).",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "SWAR EVM assembly for packed post-quantum kernels",
+  "schema_version": 3,
+  "title": "SWAR Falcon normalize512 at 60788 exec gas"
+}
