@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 57,425 gas via 8x-unrolled 16-lane SWAR ingress range check and 4x-unrolled output interleave copy",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT kernel (ethfalcon-nttinv512-evm, q = 12289) executes in 57,425 worst-case Prague EVM execution gas with 2,371 bytes of MIT-licensed Yul runtime bytecode (<= 2,378-byte cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d). This is 7,466 gas (-11.51%) below the live 64,891-gas credited record (PR #420), clearing the 5,900-gas min_step_delta by 1,566 gas, and 532,957 gas (-90.27%) below the 590,382-gas baseline.",
+  "novelty": "Builds on PR #420's transposed four-lane 64-bit lazy inverse NTT (64,891 gas, 2,369 bytes) with two targeted optimizations: (1) replaces PR #420's 8,445-gas hybrid ingress range check (which stored each input word and checked the eight odd lanes via scalar MLOAD/SHR/GT/MSTORE8 to expose per-lane bounds to the earlier verifier) with an 8x-unrolled 16-lane carry-free SWAR range check computing acc |= w | (w + M_4FFF) across all 32 input words (4 iterations of 8 words) followed by a single (acc & M_8000) != 0 revert branch and a 7-gas MLOAD(0xa0) to preserve the 0xc0 MSIZE invariant expected by Stage 1; this cuts ingress cost from 8,445 to 1,045 gas (-7,400 gas, -21 bytes) while remaining directly liftable by the pinned verifier's _lane_range_tests; (2) uses the freed code-size budget to unroll the final odd-word interleave copy loop (16 words from 0x14e0..0x18a0 into 0x1100..0x14c0) from 2 words per iteration (8 iterations) to 4 words per iteration (4 iterations), saving a further 92 gas for a net total of 57,425 gas in 2,371 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Live credited record for ethfalcon-nttinv512-evm at 64,891 gas (2,369 bytes): transposed four-lane 64-bit lazy inverse NTT with hybrid scalar-MSTORE8/partial-SWAR ingress range check and 2x output copy loop. This submission retains the four-lane lazy inverse NTT core and replaces the ingress check and output copy loop to reach 57,425 gas (-7,466 gas, -11.51%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+      "relationship": "Earlier credited record for ethfalcon-nttinv512-evm at 71,351 gas (asymmetric dual-channel SWAR radix-8)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttinv512-evm",
+      "relationship": "Pinned 590,382-gas ETHFALCON degree-512 packed inverse NTT reference (ZKNoxHQ/ETHFALCON@5d60fa17f98f, min_step_delta 5,900 gas, max_codesize 2,378 bytes)."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague gas of the ETHFALCON-512 packed inverse NTT under the 2,378-byte codesize cap.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+        "title": "ethfalcon-nttinv512-evm: 64,891 gas via a transposed four-lane 64-bit lazy inverse NTT with one reduction per coefficient and a lane-exact range check",
+        "authors": [
+          "PR #420 contributor"
+        ],
+        "relationship": "Credited incumbent on upstream/research whose four-lane lazy inverse NTT core is retained while replacing the ingress range check and unrolling the output copy loop.",
+        "priority_evidence": "Credited and merged on MuncleUscles/pq-ratchets research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttinv512-evm",
+        "title": "Pinned ETHFALCON-512 packed inverse NTT EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the ABI, 590,382-gas baseline, 5,900-gas min_step_delta, and 2,378-byte max_codesize cap.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked live credited records in upstream/evidence and open PRs on MuncleUscles/pq-ratchets (no provisional rung existed below PR #420's 64,891-gas credited record). Replaced PR #420's hybrid MSTORE8 ingress range check with an 8x-unrolled 16-lane SWAR (w | (w + M_4FFF)) & M_8000 check and 4x-unrolled the final copy loop; independently implemented and verified against the pinned Reference.sol and evm-equivalence-v1 checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-swar-57425.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-swar-57425.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and verifies bit-exact match; pnp preflight PR_NUMBER --wait runs the pinned isolated Z3 + revm evm-equivalence-v1 verifier.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Designed and assembled the 8x-unrolled 16-lane SWAR ingress range check, relocated jump targets over PR #420's credited four-lane inverse NTT core, 4x-unrolled the output interleave copy loop, rebuilt the MIT-licensed Yul artifact with pinned solc 0.8.37, and proved full symbolic equivalence locally with pinned evm-equivalence-v1."
+  },
+  "limitations": "Equivalence covers exact success/revert agreement and bit-exact 1,024-byte return data for all calldata lengths < 2^32 bytes and value 0; revert payloads and revert-path gas are unconstrained by evm-equivalence-v1. Worst-case gas is 57,425 vs the 12,000-gas hard bound."
+}
