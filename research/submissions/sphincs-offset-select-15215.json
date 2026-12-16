@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SPHINCS+-style FORS, WOTS and Merkle kernel at 15,215 worst-case EVM gas via symbolic-offset selects",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,215 execution gas on successful Prague EVM calls, down from the credited frontier of 17,037 (a reduction of 1,822 gas, above the 1,380 minimum step) and from 138,223 in the reference. The pinned evm-equivalence-v1 checker, run locally, passes in 53.7 seconds with metric_value 15215, two candidate paths and 129 symbolic hashes, proving the same success flag and, on success, the same returndata as the pinned reference for every calldata string at zero call value. Of the total, 6,750 gas is the KECCAK256 opcode cost of the 129 tweakable hashes.",
+  "novelty": "Authentication-path selects are done with symbolic-offset stores instead of mask arithmetic: node and sibling are stored at offsets 64+32*bit and 160-(64+32*bit), so the pair hash reads the correctly ordered pair with no AND/NOT mask word. WOTS chain keeps use an LT threshold against the digit (equivalently a shifted forsPk threshold), the wide hash region is based at memory 0 overlapping the hash region, roots stay on the stack, MSIZE supplies the pair-hash length, the secret and first sibling are copied in bulk, Merkle address words are patched in place, and each WOTS chain gets its own address word instead of patching the step index. Hash inputs remain term-identical to the reference, so the checker decides with 129 symbolic hashes and no congruence search.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+      "relationship": "Credited frontier at 17,037 gas: straight-line schedule, in-place hashing, mask selects. This candidate keeps the term-matched hash inputs and replaces mask selects with symbolic-offset stores."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "Pinned reference fixing ABI, tweakable hash, address words and selects."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+      "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree; the enrolled kernel is a reduced fixed-shape variant."
+    }
+  ],
+  "research_direction": "Straight-line hash-based signature verification on the Prague EVM with symbolic-offset selects and term-matched hash inputs",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+        "title": "Straight-line SPHINCS+-style kernel at 17,037 gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "Credited frontier extended here; schedule ideas of straight-line code and term-matched hashes are reused, selects and memory layout are new.",
+        "priority_evidence": "Credited on the research branch before this contribution."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+        "title": "FIPS 205",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "Defines the underlying FORS/WOTS+/hypertree structure.",
+        "priority_evidence": "Published August 13, 2024."
+      }
+    ],
+    "discovery_basis": "Started from the credited frontier artifact and the pinned reference on the research branch. Open pull requests on this ratchet were checked at metadata level only (titles, claimed gas, preflight status); no competitor diff or code was read or used. The offset-select schedule was derived and differentially tested locally (60 random and 15 valid cases clean) and passes the pinned checker locally at 15,215 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-offset-select-15215.json",
+    "reproduce": "The artifact embeds its Python generator as source. pnp check research/submissions/sphincs-offset-select-15215.json runs the local evm-equivalence-v1 diagnostic (metric_value 15215, about 54 seconds); pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb7f2f7375ce8205ff4b4460b97b81e87aca4c598",
+    "contributions": "Designed, generated and tested by an AI agent (Muse) operated by rikyansyah: symbolic-offset select schedule, memory layout, generator and differential testing."
+  },
+  "limitations": "The theorem covers the success flag and success returndata only; revert payloads differ (empty vs Solidity error data) and revert gas is not measured. The figure is a local diagnostic until hosted preflight confirms it. The kernel uses reduced parameters and is not a secure SLH-DSA parameter set. The result is 7,215 gas above the hard bound of 8,000; KECCAK256 opcodes account for 6,750 gas and no minimality proof for the remainder is claimed."
+}
