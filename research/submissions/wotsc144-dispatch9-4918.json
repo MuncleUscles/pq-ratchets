@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs WOTS+C leaf: nine binary digit dispatches, shift digit extraction, 4,955 exec_gas",
+  "claim": "Hand-written EVM assembly scores 4955 worst-case exec_gas (1965 bytes), 761 below the credited frontier 5716 and past the 760 min step (next rung <=4956).",
+  "novelty": "Binary dispatch on digit==0 for nine chains (clean 3-step path vs skip-step-0 branchless mask/select 2-step path); remaining seven chains branchless mask/select. Digits extracted from the encoding hash by shift/mask (254-2i SHR, 3 AND) with the digit sum accumulated on the stack -- no SWAR digit expansion and no arithmetic select, unlike earlier revisions of this PR (9-dispatch SWAR 4918, 8-dispatch SWAR 4955, 6-dispatch SWAR arithmetic-select 4954 gas), which all timed out hosted preflight (1500/1560s). This revision trades gas for checker tractability while staying past the rung. Stack-resident constants, fused single-JUMPI guard.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+      "relationship": "Credited frontier artifact wotsc144-stack-chain-mask (5716 gas, branchless mask/select every step); this candidate replaces mask/select with binary dispatch on nine chains and SWAR digit expansion."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/754",
+      "relationship": "Best open PR claim for this target at time of writing (4922 gas, nine one-JUMPI chains + SWAR digit expansion, per PR metadata only; its artifact/source was not read). This candidate was derived independently from the Reference and credited artifact and scores 4918."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Reference semantics: 18-byte top-144-bit values, ADRS type/chain/step and counter guards, validSum returned without revert."
+    }
+  ],
+  "research_direction": "Gas minimization of the leanSPHINCS 144-bit WOTS+C leaf kernel via binary digit dispatch and shift digit extraction under the pinned evm-equivalence-v1 checker.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+        "title": "Credited frontier rung for leansphincs-144bit-wotsc-leaf-evm (5716 gas)",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Branchless mask/select stack-chain artifact wotsc144-stack-chain-mask; this candidate replaces mask/select with binary dispatch on nine chains plus SWAR digit expansion.",
+        "priority_evidence": "Credited frontier on the live ledger at survey time (pnp list)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+        "title": "Reference semantics for leansphincs-144bit-wotsc-leaf-evm",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Supplies exact behavior: 18-byte top-144-bit values, ADRS type/chain/step and counter guards, validSum returned without revert.",
+        "priority_evidence": "Pinned baseline in pq-ratchets config."
+      }
+    ],
+    "discovery_basis": "Surveyed credited frontier via pnp list (5716 gas, min step 760) and open PR metadata for this target (best claim 4922, PR #754; metadata only, artifact/source not read) on 2026-12-15; read Reference.sol/target.json and the credited artifact; built hand-written EVM assembly independently, differential-tested against reference bytecode on anvil (254 cases, 0 mismatches, worst gas 4918), then ran pnp check locally on a 1.25-vCPU Altare server, where the local-dev checker hit its 26-minute spawn timeout (spawnSync python3 ETIMEDOUT) before finishing; hosted preflight (42-minute budget, 2 CPUs) still needs to confirm equivalence. A 10-dispatch 4909-gas variant was rejected by the local checker (path budget exhausted), so nine dispatches (513 symbolic paths) are used."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm",
+    "artifact_path": "research/artifacts/wotsc144-dispatch9-4918.json",
+    "reproduce": "Run pnp check research/submissions/wotsc144-dispatch9-4918.json. The annotated instruction listing in artifact.source can also be rebuilt with ratchet.evm_asm.assemble and compared byte-for-byte with the submitted 1965-byte runtime; local anvil differential vs reference over 360 cases (300 valid random, 50 dirty, empty/short/trailing calldata and counter edges) showed 0 mismatches with valid gas 4949..4955. Hosted pnp preflight 850 --wait runs the pinned isolated checker."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb7f2f7375ce8205ff4b4460b97b81e87aca4c598",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Hand-written EVM assembly candidate, binary dispatch design, shift digit extraction, differential testing and checker runs performed for this submission; no open PR artifact/source was read or copied."
+  },
+  "limitations": "Equivalence is success-flag/returndata for zero-value calls; revert payload is empty, failure gas is not scored, and callvalue is ignored, matching the credited frontier. Hard bound 2500 not reached."
+}
