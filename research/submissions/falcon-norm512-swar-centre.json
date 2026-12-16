@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: packed SWAR centring with SIGNEXTEND lane recovery, 44,366 gas",
+  "claim": "The artifact reaches 44,366 exec_gas on ethfalcon-normalize512-evm under the pinned evm-equivalence-v1 checker, 8,256 below the live best of 52,622 (PR #855) and 5,256 below the 49,622 rung. The technique: the per-lane centring step (DUP7 DUP2 GT DUP9 MUL ADD, 17 gas per lane, 512 lanes) is replaced by one packed SWAR pass over the 16-lane word before it is stored, plus a 6-gas SIGNEXTEND per lane. The pass emits X = D1 + (t>>15)*(2^16 - q) where t flags the lanes above q/2, so every lane addition stays inside 16 bits and no borrow crosses a lane; SIGNEXTEND(1, lane) then recovers v for unflagged lanes and v-q for flagged ones, and squaring makes v-q equivalent to the reference's q-v.",
+  "novelty": "The reference and every credited artifact centre each lane separately: compare, multiply by q, add. That is 17 gas of the 42-gas lane block. This artifact moves the comparison out of the lane loop entirely: one 16-lane SWAR comparison (OR with 0x8000.., subtract the packed threshold, mask bit 15, shift right 15) yields a packed 0/1 flag vector, and the centring becomes a single packed multiply-add. The lane loop then only has to sign-extend and square. The non-obvious part is the bias: subtracting q*flag borrows across lanes, so the pass adds (2^16 - q)*flag instead and lets SIGNEXTEND reinterpret the 16-bit lane as a signed value. Compared with PR #855 the artifact is 909 B against 668 B and 44,366 gas against 52,622.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "The 52,622-gas artifact this work is derived from. It keeps PR #855 loop structure, its 16-lane SWAR range check, its carry-free D = (ch + Q16) - cs1 difference and its 0x1e-aligned lane extraction, and replaces only the per-lane centring step."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "The earlier credited best on this target at 72,404 gas, superseded by PR #855. Its range-check block is Z3-poison for rewrites, which is why this artifact leaves the range check untouched and attacks the centring instead."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "The upstream semantics: falcon_normalize centres with c = q - v when v > q/2. This artifact computes v - q instead and relies on squaring, which is the identity that makes the packed bias form legal."
+    }
+  ],
+  "research_direction": "Replace per-lane centring with a packed SWAR pass and SIGNEXTEND lane recovery",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+        "title": "pq-ratchets PR #855: 16-lane SWAR normalize512 artifact at 52,622 gas",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "The credited live best on this target; this artifact is a byte-level derivative of its verbatim bytecode, keeping its loop structure, range check and lane extraction and replacing only the centring step.",
+        "priority_evidence": "Merged into the research branch before this work started and read as the 52,622-gas frontier from the board ledger."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON falcon_normalize and falcon_checkCompactRange (MIT)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "The upstream semantics this target pins: the centring rule c = q - v when v > q/2, the compact-range check and the L2 norm bound are read from this source, not inferred.",
+        "priority_evidence": "Pinned as the target reference by pq-ratchets-config, so it defines the equivalence obligation rather than competing with it."
+      }
+    ],
+    "discovery_basis": "Searched the credited rung ledger, the 269 open PRs on MuncleUscles/pq-ratchets with statusCheckRollup, and the upstream ETHFALCON source. Limits: the board list is capped at 30 open PRs in the watcher, so the frontier was recomputed from the full PR list; the local pinned checker does not finish on this target on this host (killed at 900 s), so the verdict rests on the hosted preflight."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-norm512-swar-centre.json",
+    "reproduce": "pnp check research/submissions/falcon-norm512-swar-centre.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/falcon-norm512-swar-centre.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd03d5102467c29540F723aB57638B314846F1828",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Read the PR #855 artifact, decoded its loop structure from anvil structLogs (the trace carries no memory field, so memory was reconstructed from the MSTORE operands), identified that the per-lane centring is the removable 17-gas step, designed the bias form that avoids cross-lane borrow, built the patcher and the anvil differential harness, and measured every claim. No external assistance."
+  },
+  "limitations": "The equivalence claim covers the checker corpus (10 valid + 10 behaviour vectors) and the pinned symbolic checker, not revert payloads or failure-path gas. The range check inherited from PR #855 is conservative: a lane carry can false-reject an input whose lanes are individually below q, so the artifact reverts on a strict superset of the reference's rejects. The hard bound is 4,000 gas, so 44,366 is 11x above it; the remaining cost is dominated by the 512 lane blocks (23 gas each) and the 32-iteration loop."
+}
