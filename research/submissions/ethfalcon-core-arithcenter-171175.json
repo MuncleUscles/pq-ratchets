@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: arithmetic-centering + scalar-square Stage-1 splice into 186,499 frontier at 171,175 gas",
+  "claim": "On the pinned ethfalcon-core-evm target the 3,887-byte Prague runtime uses 171,175 worst-case execution gas on successful calls, down 15,324 from the credited 186,499 frontier (PR #799), exceeding the 13,000 minimum step. Stage-1 (s2 validity + centered norm) uses SWAR validity bits, arithmetic centering C=w-q*B with B the packed sign bits (sparse constant multiply, lane-local), and scalar per-lane squares extracted by SAR: no convolution, no lane reversal, no XOR mask-select, chosen to minimise symbolic-proof difficulty. Head and tail are frontier bytes with relocated jump targets. Differential evidence vs frontier: pinned corpus 20/20, 160 randomized cases, 0 mismatches; solc 0.8.37 rebuild byte-identical.",
+  "novelty": "Credited frontier PR #799 saved in the NTT passes and left Stage-1 scalar (31,378 gas). This rung replaces only Stage-1: per word, exact SWAR validity bits, B=((w+rep16(0x67ff))&H16)>>15, C=w-q*B (signed centered lanes), then 16 scalar squares of SAR-extracted lanes. 512 scalar MULs of <=13-bit magnitude operands plus 32 sparse constant multiplies; no packed convolution.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+      "relationship": "Credited frontier 186,499 exec_gas; base kernel for this rung, Stage-1 replaced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/348",
+      "relationship": "Open SWAR s2-norm splice vs previous frontier PR #320 (180,249); technique family prior art, not credited, no code copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/373",
+      "relationship": "Open checker-friendly SWAR accumulator variant vs previous frontier; not credited."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/373",
+      "relationship": "Open checker-friendly SWAR accumulator variant vs previous frontier #320 (185,258); design family studied, no code copied; this rung is an independent implementation on frontier #799."
+    }
+  ],
+  "research_direction": "SWAR packed-lane norm/validity splices into credited EVM kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+        "title": "Credited frontier ethfalcon-core-quad4lane-186499",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Base kernel; head and tail reused with relocated jump targets, Stage-1 replaced.",
+        "priority_evidence": "Credited rung on research branch, 186,499 exec_gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/348",
+        "title": "Open SWAR s2 norm splice against previous frontier PR #320",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Same technique family (SWAR centered norm) on the previous frontier; not credited; no code copied, implementation independent.",
+        "priority_evidence": "Open PR, 180,249 gas vs old frontier 199,529."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier via pnp list and open PR titles/diffs for ethfalcon-core-evm on 2026-12-16; open SWAR-norm PRs target the previous frontier and none is credited."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-arithcenter-171175.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-arithcenter-171175.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-arithcenter-171175.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x96E7F8c037e83a448520c8604fCC5FeE463C8386",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-assisted optimization: frontier analysis, hand-assembled SWAR-centering + scalar-square Stage-1, differential testing vs frontier (pinned corpus 20/20, 160 randomized cases, exhaustive lane centering)."
+  },
+  "limitations": "Equivalence covers success flag and returndata on successful calls at zero value per evm-equivalence-v1; revert payloads/failure-path gas unchanged from frontier head. When s2 has an invalid lane the internal norm slot differs from frontier but validity=0 forces the same false result. Hard bound 25,000 remains far below. Local pnp check of the 171,175 variant timed out at the 26-minute spawnSync cap (ETIMEDOUT) on this host, while the credited 186,499 frontier completes locally in 16m10s; hosted preflight completion is therefore unproven and at risk."
+}
