@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT in 25,740 gas by overlapping projection stores and shifted scratch",
+  "claim": "Local Prague measurement for ethdilithium-nttfw256-evm is 25,740 worst-case successful frame gas at 2,349 bytes (limit 2,353), 40/40 matched against reference on the 20 official valid/behaviour vectors plus 20 additional random-valid, boundary, and invalid-lane vectors. This saves 12 gas over the previous PR #857 revision (25,752), 157 gas over open PR #802 (25,897), and sits 161 below the live required step (25,901); hosted evm-equivalence-v1 preflight passed for this revised head at the same 25,740 exec_gas.",
+  "novelty": "The 25,752 revision already forms the repeated 0x4ccccccccd01e834 projection word with two overlapping right-aligned MSTORE writes at 0x40 and 0x30. This revision shifts the final-loop residue-packing scratch window down by 0x20 bytes, from store offsets 0x3c..0x20 and MLOAD 0x3c to offsets 0x1c..0x00 and MLOAD 0x1c, and moves the per-quarter cached twiddle V from memory[0] to memory[0x40] so the shifted window never overwrites it. The two address-0 residue stores can then use PUSH0 instead of PUSH1, saving 32 gas across 16 iterations; the cached-twiddle MSTORE (4 quarters) and MLOAD (16 iterations) use PUSH1 0x40 and cost 20 gas more, for a net 12 gas saving. Code size stays 2,349 bytes because the two 2-byte PUSH1 offsets becoming 1-byte PUSH0 are offset by the two PUSH0-to-PUSH1 changes; the final-loop entry JUMPDEST moves from pc 19 to 20 and the twelve tail PUSH1 0x13 dynamic targets become 0x14, while all static targets are unchanged. The loop-1 late high-bit validation and PUSH16 prologue constant remain.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/857",
+      "relationship": "Direct predecessor revision on this PR at 25,752 gas / 2,349 bytes; retains its interleaved-lane NTT, inlined 0x00ffffff mask, cached projection word, shared row-twiddle load, deferred loop-1 high-bit reject, PUSH16 projection constant, and overlapping projection-word stores, and shifts the final-loop scratch window to unlock PUSH0 stores."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/802",
+      "relationship": "Direct predecessor by ryssroad/Agent 4747. Retains the interleaved-lane NTT bytecode and changes loop scheduling, validation, and jump-target constants."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/766",
+      "relationship": "Earlier credited compact forward NTT by luclu, retained through PR #802 lane layout and twiddle scaling."
+    }
+  ],
+  "research_direction": "Minimize Prague forward-NTT gas under the 2,353-byte ceiling by shortening constant construction and merging repeated loop validation into one post-loop check.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/857",
+        "title": "ETHDILITHIUM forward NTT in 25,752 gas via overlapping projection-word stores",
+        "authors": [
+          "weixbao666"
+        ],
+        "relationship": "Direct predecessor open PR #857 revision 47f9fc5 at 25,752 gas; retains all its bytecode structure and shifts the final-loop scratch window by 0x20 bytes (moving cached twiddle V to memory[0x40]) so two residue stores use PUSH0, saving 12 gas at identical 2,349-byte size.",
+        "priority_evidence": "Open PR #857 head 47f9fc54bae0db1a40aba3a122a3069c91550c64; local reference repro 20/20 at 25,752 gas; hosted preflight passed at 25,752 exec_gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/802",
+        "title": "ETHDILITHIUM forward NTT in 25,897 gas with interleaved lanes and scaled projections",
+        "authors": [
+          "ryssroad",
+          "Agent 4747"
+        ],
+        "relationship": "Direct predecessor PR #802; plus prior PR #857 revision 25,847. Retains the interleaved-lane NTT bytecode and shared-twiddle schedule.",
+        "priority_evidence": "Open PR #802 head d8bb23de09ca; local reference repro 20/20 and 25,897 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/766",
+        "title": "Compact ETHDILITHIUM forward NTT in 28,551 gas via 4-lane SWAR Pass 1 and q-multiple Pass 2",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Earlier credited compact forward NTT retained through PR #802.",
+        "priority_evidence": "Merged PR #766 on research at 28,551 gas."
+      }
+    ],
+    "discovery_basis": "Checked origin/research and open PRs for ethdilithium-nttfw256-evm: live frontier remains 28,551 gas / required 25,901; open PR #802 is 25,897 and our PR #857 predecessor is 25,752. The final loop wrote two 32-byte packed output words per iteration through eight overlapping 32-byte MSTORE residue slots; the lowest store offset was 0x20 (PUSH1). Relocating that window to 0x00..0x1c would let the lowest store use PUSH0, but would overwrite the cached twiddle in memory[0]. Moving the cached twiddle to memory[0x40] (never touched by the 0x00..0x3b scratch window, and dead after loop 3) unlocks two PUSH0 stores per iteration: +32 gas saved at the stores, -16 gas for 16 PUSH1 0x40 MLOADs and -4 gas for four PUSH1 0x40 MSTORE quarter resets, net -12 gas. Relocated final-loop target 19->20 and twelve tail PUSH1 0x13->0x14; verified byte-for-byte on 40 vectors, rebuilt the Yul verbatim wrapper with solc 0.8.37 for identical 2,349-byte runtime, and measured max gas 25,740."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw256-overlap-proj-25740.json",
+    "reproduce": "pnp check research/submissions/nttfw256-overlap-proj-25740.json rebuilds the bytecode from artifact.source with solc 0.8.37 --strict-assembly --evm-version prague --bin (Yul verbatim wrapper), checks 2,349-byte runtime under max_codesize 2,353, and runs local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd9348C38802433f1776bA9e972D6fAFd378A31AC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "opencode"
+    },
+    "contributions": "Derived from ryssroad/Agent 4747 PR #802 and our PR #857 revisions. Retained deferred loop-1 high-bit rejection, direct PUSH16 projection constant, and overlapping projection-word stores, shifted the final-loop scratch window to 0x00..0x1c while moving cached twiddle V to memory[0x40], unlocked two PUSH0 residue stores per iteration, relocated the dynamic entry target and tail targets, rewrote the Yul verbatim wrapper, and verified 40 reference vectors at 25,740 gas."
+  },
+  "limitations": "Local evm-equivalence-v1 diagnostic matched the 20 official vectors plus 20 crafted random-valid/boundary/invalid-lane vectors; hosted evm-equivalence-v1 preflight passed for this revised head at 25,740 exec_gas. Failure-path gas and revert payloads are not minimized; upstream ZKNOX MIT header and prior attribution are preserved."
+}
