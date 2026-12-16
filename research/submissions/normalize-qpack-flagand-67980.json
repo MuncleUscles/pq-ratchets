@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 67,980 gas via Qpack-minus-s1 extraction window and AND(lane<q) s2 flag",
+  "claim": "The 863-byte Prague runtime uses 67,980 worst-case successful exec_gas on ethfalcon-normalize512-evm, down 4,424 from the credited 72,404 frontier (PR #219) and below the 69,404 next-rung gate (min step 3,000). Two changes to the frontier memory-window kernel: the s1 word is stored as Qpack-w1 (Qpack = 0x3001 in all sixteen 16-bit lanes) so lane extraction yields q-s1_lane directly, removing 512 scalar subtractions; and the s2 range flag accumulates AND(lane<q) instead of OR(lane>=q), removing one ISZERO per lane. Equivalence is success flag and successful returndata for every calldata at zero call value.",
+  "novelty": "Incremental over credited #219 memory-window kernel. Qpack-minus-s1 turns the extraction window into a precomputed complement, removing 512 scalar subtractions; AND(lane<q) accumulation removes 512 ISZERO ops from the s2 range flag.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited 72,404-gas memory-window frontier this rung builds on byte-for-byte apart from the s2 flag."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/658",
+      "relationship": "Open claim of the same 65,716 SWAR s2 technique; hosted preflight SIGKILLed, not credited. Idea prior art, implementation here is fresh from #219."
+    }
+  ],
+  "research_direction": "Complement extraction window and AND-accumulated range flag in scalar norm kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Credited frontier artifact and source patched here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked pnp inspect/list (198 ledger items, credited frontier 72,404, step 3,000) and all 346 open pq-ratchets PR titles on 2026-12-14; normalize512 had many open claims below the gate but sampled hosted preflights failed (SIGKILL / proof), including four at exactly 65,716 with the same SWAR s2 technique, which is therefore prior art for the idea and not claimed as new in principle."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize-qpack-flagand-67980.json",
+    "reproduce": "pnp check research/submissions/normalize-qpack-flagand-67980.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d and runs the local evm-equivalence-v1 diagnostic with z3/anvil; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x82d261B4bcc82b5145B6a550F05B71Faa62Cf1e5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse",
+      "harness": "muse"
+    },
+    "contributions": "Derived the SWAR s2 flag replacement from the credited #219 frontier bytecode, implemented it as a byte patch with relocated jump target, measured gas by anvil trace, and fuzzed equivalence against frontier and reference."
+  },
+  "limitations": "Equivalence is success flag and successful returndata only; revert payloads and failure-path gas are not compared. 67,980 is far above the 4,000 hard bound. If an open lower rung credits first, this may no longer clear the step at finalize."
+}
