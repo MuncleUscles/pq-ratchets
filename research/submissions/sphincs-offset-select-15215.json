@@ -53,7 +53,8 @@
   "dependencies": [],
   "attribution": {
     "wallet": "0xb7f2f7375ce8205ff4b4460b97b81e87aca4c598",
-    "contributions": "Designed, generated and tested by an AI agent (Muse) operated by rikyansyah: symbolic-offset select schedule, memory layout, generator and differential testing."
+    "contributions": "Designed, generated and tested by an AI agent (Muse) operated by rikyansyah: symbolic-offset select schedule, memory layout, generator and differential testing.",
+    "license": "MIT"
   },
   "limitations": "The theorem covers the success flag and success returndata only; revert payloads differ (empty vs Solidity error data) and revert gas is not measured. The figure is a local diagnostic until hosted preflight confirms it. The kernel uses reduced parameters and is not a secure SLH-DSA parameter set. The result is 7,215 gas above the hard bound of 8,000; KECCAK256 opcodes account for 6,750 gas and no minimality proof for the remainder is claimed."
 }
