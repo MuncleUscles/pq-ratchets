@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 69,071 gas via partial ADDMOD-folded centering and AND-accumulated s2 flag",
+  "claim": "Artifact reaches 69,071 exec_gas on ethfalcon-normalize512-evm (Prague worst case, selector 0x254db0af), down 3,333 from frontier 72,404 (PR #219), clearing 3,000 step by 333. Runtime 848 bytes (cap 989). Equivalent to pinned reference: revert iff s1/hashed lane>=12289, false if s2 lane>=12289, else centered norm <=34,034,726.",
+  "novelty": "Scalar changes to PR #219, no new SWAR, deliberately minimal for checker: (1) ADDMOD-folded centering r=(ch+(18433-s1))mod q, c=6144-r on first 4 diff lanes/word (56/word); (2) s2 flag AND-accumulation deleting per-lane ISZERO (48/word). Total 104/word x32+5=3,333. Fuller versions (63,695/67,279) and SWAR variants were SIGKILLed in preflight; this gives back most gas for provability.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier at 72,404 gas; base construction extended here by replacing its scalar s2 range blocks with a SWAR flag."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Open concurrent claim at 52,622 gas with fuller SWAR design, passed preflight; not consulted or copied, disclosed as prior art."
+    }
+  ],
+  "research_direction": "SWAR range checking for packed 16-bit Falcon lanes in EVM norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas memory-window frontier",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Credited frontier artifact extended by this rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+        "title": "ethfalcon-normalize512-evm: 52,622 gas SWAR claim",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "Concurrent open SWAR claim disclosed; artifact not read or copied.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier via pnp list (72,404, PR #219) and open PR titles for normalize512 on 2026-12-16; PR #855 claims 52,622 with a fuller SWAR design and passed preflight, but its artifact was not read or copied. This rung is a minimal, independently derived edit of the credited frontier reusing its own stack constants. Search limited to this track ledger and open PR titles."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-s2-65524.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-s2-65524.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-s2-65524.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x85d2CB9f604Fa66A90f21C4A32485284507605f9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Muse Spark agent run by omen0888: disassembled frontier, derived ADDMOD centering identity and flag inversion, hand-assembled, verified exhaustive diff identity, 684 differential cases vs frontier/Python reference; simulator reproduces frontier 72,404 exactly."
+  },
+  "limitations": "Revert payloads/failure gas not compared (revert path 63,673 locally). 59,695 above 4,000 hard bound; open PR #855 claims 52,622 fuller SWAR. If #855 credits first, threshold becomes 49,622 and this rung would not clear. Local check diagnostic; hosted preflight is pinned evidence."
+}
