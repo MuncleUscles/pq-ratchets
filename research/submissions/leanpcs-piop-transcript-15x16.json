@@ -1,0 +1,94 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Six-round PIOP with descending transcript stores and paired digit products",
+  "claim": "On leanpcs-privacy-piop-sumcheck-evm this 1,578-byte runtime measured 13,393 execution gas locally under Prague. Relative to the 25,710-gas recorded result this is a reduction of 12,317 gas. Two runs of the public inputs and 2,430 additional deterministic differential tests matched the reference. The hosted verdict is pending.",
+  "novelty": "Build the initial Keccak frame and absorb each coefficient triple in order. Retain all six full digests and store them in reverse order at 16-byte intervals. The surviving low halves give the contiguous 96 challenge bytes inside the 160-byte final commitment preimage. Reload the exact same bytes as round challenges. In each round one two-lane preparation serves both Horner products. The rectangular multiplier uses four stride-four planes, 15 challenge digits by 16 coefficient digits, and handles the omitted low nibble separately. The six round consistency checks and final evaluation contribute to one flag. The commitment is still computed for a false claim.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "The transcript framing, coefficient order and six-round check use the interface pinned in the benchmark. The draft is MIT licensed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+      "relationship": "The 25,710-gas rung reuses challenge masks over two Horner multiplications. This runtime uses a paired rectangular product and reuses the packed hash outputs for all six challenges."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/868",
+      "relationship": "An earlier public transfer of arithmetic from the fold to the sumcheck. Our measured result combines a different carry bound with a descending-store transcript schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/804",
+      "relationship": "This public proposal overlaps in its spacing-four multiplication and parity extraction. The incremental design here is the 15 by 16 digit split with a separate nibble tail on the shared, two-lane challenge."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/544",
+      "relationship": "Background on the distinction between the upstream draft and the benchmark statement."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/75f230249334e5ab593ccf0b05e11c678c7e1691/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Prior transfer of fold techniques motivates reusing challenge preparation. This artifact stands alone."
+    }
+  ],
+  "research_direction": "Transcript layout and shared tower products for the leanPCS six-round sumcheck",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy sumcheck draft",
+        "authors": [
+          "leanEthereum/leanPCS contributors"
+        ],
+        "relationship": "The transcript framing, coefficient order and six-round check use the interface pinned in the benchmark. The draft is MIT licensed.",
+        "priority_evidence": "The pq-ratchets target fixes this upstream draft at 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+        "title": "Challenge masks and binary-tree byte broadcast for the privacy PIOP",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "The 25,710-gas rung reuses challenge masks over two Horner multiplications. This runtime uses a paired rectangular product and reuses the packed hash outputs for all six challenges.",
+        "priority_evidence": "PR 152 and its credited leanpcs-piop-flipped-k2 artifact predate this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/868",
+        "title": "Scatter/Horner port for the six-round privacy PIOP",
+        "authors": [
+          "gaengji7512"
+        ],
+        "relationship": "An earlier public transfer of arithmetic from the fold to the sumcheck. Our measured result combines a different carry bound with a descending-store transcript schedule.",
+        "priority_evidence": "Public PR 868 was reviewed as concurrent work before opening this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/804",
+        "title": "Spacing-four digit planes with a packed pair",
+        "authors": [
+          "tin9999"
+        ],
+        "relationship": "This public proposal overlaps in its spacing-four multiplication and parity extraction. The incremental design here is the 15 by 16 digit split with a separate nibble tail on the shared, two-lane challenge.",
+        "priority_evidence": "Public PR 804 was open before this implementation was submitted. No priority is claimed for spacing four or parity projection."
+      }
+    ],
+    "discovery_basis": "Read the pinned draft, the credited sumcheck and fold rungs and public PIOP proposals, including the concurrent scatter/Horner port. This entry shares the paired multiplier with our separate WHIR work. Its incremental application is the six-frame transcript and two products per challenge in a different target. No global priority is claimed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-transcript-15x16.json",
+    "reproduce": "Run pnp check research/submissions/leanpcs-piop-transcript-15x16.json with solc 0.8.37+commit.f401782d (Yul strict assembly, Prague, no optimization), Anvil 1.7.1 and the pinned Python dependencies. Use pnp export-source research/artifacts/leanpcs-piop-transcript-15x16.json for the assembly listing and verbatim runtime. Request pnp preflight PR_NUMBER --wait for the independent isolated evm-equivalence-v1 verdict. Runtime SHA-256 78424143f2c8f2ce8596962ed00f69edeb71d0c911f6329b86ad38a83315774c.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAc10Cc738ce884c293CdEbCb16c2FBFC8bd64391",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "cloudtrain16 submits AI-assisted work. OpenAI Codex (GPT-6) generated the paired arithmetic and the six-round transcript schedule, built this Yul artifact, ran the compile and measurements, differential tests and symbolic comparisons, and prepared the record. The field kernel is shared with our independently submitted WHIR coset-8 work. The upstream MIT draft and earlier contributions are acknowledged."
+  },
+  "limitations": "The unmodified local miter exceeded a local 2 GiB process limit. A separate local comparison matched eight hash expressions, the commitment and the conjunction of seven field equalities. This does not substitute for the hosted checker. The metric is 9,893 gas above the hard bound of 3,500. Only this fixed synthetic target is measured. Revert payloads, failure gas and an end-to-end privacy protocol are outside the claim."
+}
