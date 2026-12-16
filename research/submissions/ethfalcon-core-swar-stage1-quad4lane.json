@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: SWAR Stage-1 s2 norm spliced into the 4-lane Pass-3 kernel (171,534 gas)",
+  "claim": "The fused n = 512, q = 12289 ETHFALCON core(uint256[32],uint256[32],uint256[32]) verifier runs in 171,534 worst-case Prague execution gas in 3,988 bytes of MIT-licensed Yul runtime (cap 4,045), down 14,965 gas (-8.02%) from the credited 186,499-gas frontier (PR #799), clearing the 173,499 qualifying ceiling by 1,965 gas. Only the Stage-1 block (s2 lane range check and centered s2 squared norm) changes: the scalar per-lane range/centering/square loop is replaced by SWAR validity flags, biased SWAR centering and an even/odd 32-bit-slot reversal-convolution square sum (one MUL per slot group), relocated to the PR #799 memory layout (norm accumulator at 0x700). Everything after Stage 1 (expand, forward NTT, vecmul, 4-lane inverse NTT, final norm and comparison) is byte-identical to PR #799.",
+  "novelty": "PR #799 (186,499 gas) rebuilt the NTT/INTT pipeline but kept the scalar Stage-1 s2 norm of PR #320. PR #761 (open, not credited; hosted preflight timed out) replaced that Stage-1 block on the older 199,529-gas PR #320 kernel. This rung is the first to combine the two: it transplants the PR #761 Stage-1 block into the PR #799 kernel, which needs a relocation, not a copy: the PR #799 Stage-1 entry stack is one item shorter (the 0xffff constant is no longer kept on the stack), its exit pops five instead of six items, its norm slot moved from 0x920 to 0x700 with the halved INV_BUF, and its code layout is shifted (the block is re-fitted into the 355-byte PR #799 region by dropping two dead JUMPDEST padding bytes and re-targeting the loop and subroutine-return labels). The remaining 3,633 bytes, including every absolute jump target and the CODECOPY'd twiddle tables, are unchanged, so the total size stays 3,988 B.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+      "relationship": "Live credited frontier (186,499 gas, 3,988 B). This rung keeps its bytecode outside Stage 1 byte for byte and replaces only the Stage-1 s2 range/norm block."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/761",
+      "relationship": "Open, uncredited PR (184,559 gas claimed on the 199,529-gas PR #320 kernel) that introduced the SWAR biased-centering + even/odd reversal-convolution Stage-1 block reused here; credited as the source of that block (MIT)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Earlier credited frontier (199,529 gas) whose Stage-1 block PR #799 retained and PR #761 replaced."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed falcon_core pinned by the target (1,305,990-gas baseline)."
+    }
+  ],
+  "research_direction": "Cross-rung composition: porting a cheaper verified stage into the current frontier kernel.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+        "title": "ethfalcon-core-evm: 186,499 gas via 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, 2x-unrolled Pass-2/Pass-3 loops, and unit-c0 projective L4-L7",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier; all bytecode outside Stage 1 is reused unchanged.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-15."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/761",
+        "title": "ethfalcon-core-evm: 184,559 gas via SWAR biased-centering Stage-1 norm splice with even/odd 32-bit-slot reversal-convolution squares",
+        "authors": [
+          "yangzixi885"
+        ],
+        "relationship": "Source of the SWAR Stage-1 block, relocated here onto the PR #799 kernel.",
+        "priority_evidence": "Opened on MuncleUscles/pq-ratchets 2026-12-14; hosted preflight timed out, not credited."
+      }
+    ],
+    "discovery_basis": "Scanned the full pq-ratchets ledger (pnp list) and all open PRs against research for ethfalcon-core-evm and its component targets (nttfw512, nttinv512, normalize512). The only open core PR (#761) targets the superseded PR #320 kernel. Disassembled PRs #320, #761 and #799 and confirmed #761 differs from #320 only in bytes 0xb7..0x20d (Stage 1) and that #799's preamble is identical to #320's apart from jump/table constants. Search limited to this repository's ledger and PRs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swar-stage1-quad4lane.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swar-stage1-quad4lane.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-swar-stage1-quad4lane.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcD6c31246d9BFa8f21C2e213e7A4c3B563A0AeB6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "claude-code"
+    },
+    "contributions": "Identified the composition opportunity, disassembled and aligned the three kernels, relocated the PR #761 Stage-1 block into the PR #799 layout (stack depth, exit pops, 0x700 norm slot, label re-targeting), and verified it with the local evm-equivalence-v1 checker. The Stage-1 SWAR technique is PR #761's work and the rest of the kernel is PR #799's work. Prepared with Claude Code (claude-opus-5-5) for the account owner."
+  },
+  "limitations": "Equivalence covers the success flag and exact successful return data for all calldata at zero call value under Prague; revert payloads, failure-path gas, deployment cost and calldata gas are out of scope. The gain is confined to Stage 1; 171,534 gas remains far above the 25,000-gas hard bound."
+}
