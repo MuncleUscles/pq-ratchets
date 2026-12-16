@@ -1,0 +1,90 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm at 13,930 gas: address words that double as store slots, table-indexed WOTS keeps",
+  "claim": "The runtime verifies the sphincs-fors-wots-evm kernel in at most 13,930 worst-case execution gas on every successful call (symbolic worst case of the pinned evm-equivalence-v1 checker), 3,107 below the credited 17,037 rung and 124,293 below the 138,223 reference. It is proved equivalent to the reference on all calldata for the success flag and the success returndata. All 60 FORS node selects and all 48 WOTS keeps are done by choosing one of two memory slots for a store, not by masking values.",
+  "novelty": "Two-valued store offsets are not new here (see prior art). New in this rung is how the offsets are obtained. (1) FORS: one running word X = idx<<64 | idx<<6 gives, after OR with a per-level constant, a word V that is stored at byte 40 as the hash address (its low 8 bytes are junk that the child stores overwrite) and whose bits V & 96 are directly the node slot, 64 or 96; the sibling goes to slot ^ 32. (2) Both lanes of X for trees 1 to 9 come from one multiplication of the masked message digest, so each tree costs one shift and one AND. The last level reads its slot from a byte table indexed by the one-bit index. (3) WOTS: the chain value stays in memory at 64; each step stores the masked hash at BYTE(digit, table_t), which is 64 to keep it or the scratch slot 96. The scratch slot is the slot of chain end 1, so that end waits on the stack until the last chain, whose end is already in place. One digit in four indexes the table without a shift (0, 4, 8, 12). (4) Smaller savings over the credited rung: one BYTE per four digits, raw FORS roots whose junk half is zeroed by the next shifted store, four constant-address Merkle tails for the top two leaf-index bits, and PC, CODESIZE and MSIZE as 2-gas constants.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+      "relationship": "The credited 17,037 rung (PR #5, PowerVANO). Our generator started from its design: straight-line code, hashing in place, PUSH32 address constants, one combined revert test."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/pull/300",
+      "relationship": "Checker change by acastellana that accepts store offsets with at most four proven values. Its text also shows a WOTS-style store at byte(k, table). This rung is not judgeable without it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/342",
+      "relationship": "vickyair1: selects the FORS/Merkle child slots by a computed memory offset. Source of the node-offset idea."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/448",
+      "relationship": "ezy76, research note (closed): describes a straight-line offset-store design for both node order and WOTS keep at 15,313 gas, which the checker of that time rejected."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/859",
+      "relationship": "metamong766: 15,519 gas with two-valued store offsets for node order and WOTS keep; passed hosted preflight before this PR was opened. Offsets are computed as 64 ^ ((w << 5) & 32) and 96 ^ ((digit - (t+1)) & 32)."
+    }
+  ],
+  "research_direction": "Bounded store offsets derived from words the kernel already needs",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+        "title": "A straight-line SPHINCS+-style FORS, WOTS and Merkle kernel at 17,037 worst-case EVM gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "The credited 17,037 rung (PR #5, PowerVANO). Our generator started from its design: straight-line code, hashing in place, PUSH32 address constants, one combined revert test.",
+        "priority_evidence": "Merged rung of this track, credited before this work."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/pull/300",
+        "title": "Bounded memory offsets in evm-equivalence-v1 (pnp.fun #300)",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Checker change by acastellana that accepts store offsets with at most four proven values. Its text also shows a WOTS-style store at byte(k, table). This rung is not judgeable without it.",
+        "priority_evidence": "Merged on 2026-12-15, before this rung was built."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/342",
+        "title": "sphincs-fors-wots-evm: hand-assembled unrolled FORS/WOTS/Merkle",
+        "authors": [
+          "vickyair1"
+        ],
+        "relationship": "vickyair1: selects the FORS/Merkle child slots by a computed memory offset. Source of the node-offset idea.",
+        "priority_evidence": "Opened on 2026-12-11."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/448",
+        "title": "Research note: sphincs-fors-wots checker wall",
+        "authors": [
+          "ezy76"
+        ],
+        "relationship": "ezy76, research note (closed): describes a straight-line offset-store design for both node order and WOTS keep at 15,313 gas, which the checker of that time rejected.",
+        "priority_evidence": "Posted before this rung was built; the note states the 15,313 gas design."
+      }
+    ],
+    "discovery_basis": "Reviewed on 2026-12-16: the credited rung, the open pull requests for this target (descriptions, hosted verdicts, opcode counts of the submitted bytecode), note #448 and pnp.fun #300. The plan to use bounded offsets for node order and WOTS keep was taken from #300, #342 and #448. The description of #859 was read before this code was written; its artifact was not used. The code comes from our own generator. Limits: not every open PR was read in full, and implementations outside this repository were not searched again for this rung."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-slot-word-offsets.json",
+    "reproduce": "Save artifact.source as gen.py and run: python3 gen.py out.json --best ; out.json holds the exact bytecode. Save artifact.source as gen.py and run: python3 gen.py out.json --best ; out.json holds the exact bytecode. pnp check research/submissions/sphincs-slot-word-offsets.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local full check: exec_gas 13,930, about 4 minutes. Local full check: exec_gas 13,930, about 4 minutes.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8a7Df738c52de61220BEBf34a8FeA9ACa941E83f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code",
+      "model": "claude-opus-5-5"
+    },
+    "contributions": "Designed, generated and checked by an AI agent (Claude, in Claude Code) directed by gergo-szabo: the address/slot word, the two-lane index, the WOTS slot tables and scratch-slot order, the generator, and the local equivalence checks."
+  },
+  "limitations": "The proof covers the success flag and the success returndata for all calldata; revert payloads and failure-path gas are not compared. Equivalence relies on the checker matching hash inputs under the path condition (pnp.fun #300). The kernel is a reduced benchmark, not a secure parameter set. 13,930 is well above the 8,000 hard bound and is not claimed to be optimal."
+}
