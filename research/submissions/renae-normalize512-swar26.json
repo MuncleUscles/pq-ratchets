@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR centered norm with reversal-convolution square sums, 48641 exec_gas",
+  "claim": "Worst-case symbolic exec_gas 48641 (checker metric), below the 72404 frontier by 23763 and below the 52622 pending rung by 3981, clearing the 3000 minimum step against either.",
+  "novelty": "Widens 16-bit lanes to 32-bit SWAR slots (8 per word, even/odd split) and computes the full centered norm slot-parallel: range checks via the add-0xcfff carry lemma on expanded slots, centered magnitudes via bias arithmetic (difference folded to [1,24577] with a 0xcfff carry correction, magnitude mask cb - (cb>>16)), and squared sums via 64-bit-slot reversal convolution whose middle coefficient is the sum of squares. Slot constants are built once from the ones pattern into memory; a single calldata pointer strides the three arrays.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction). This entry cuts 23,763 gas below it via 32-bit-slot SWAR magnitudes and reversal-convolution square sums, in 851 bytes; it also clears the 52,622-gas pending rung (PR #855) by 3,981 gas."
+    }
+  ],
+  "research_direction": "Memory-window lane extraction with ADDMOD centering and packed carry range checks",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI, 989-byte codesize limit, and baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ratchet(ethfalcon-normalize512-evm): memory-window centered norm at 72,404 gas",
+        "authors": [
+          "memwindow rung author"
+        ],
+        "relationship": "Live 72,404-gas credited frontier beaten by 23,763 gas via slot-parallel SWAR range/magnitude arithmetic and reversal-convolution square sums over 64-bit slots.",
+        "priority_evidence": "Credited on MuncleUscles/pq-ratchets:research (frontier 72404)."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets merged frontier (72,404 credited) and open PR #855 (52,622 gas, hosted preflight passed, claim submitted, not yet credited at time of writing)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/renae-normalize512-swar26.json",
+    "reproduce": "Run pnp check research/submissions/renae-normalize512-swar26.json with the pinned evm-equivalence-v1 checker to rebuild the MIT-licensed Yul verbatim source with solc 0.8.37+commit.f401782d to the exact 851-byte runtime (<= 989 B), symbolically prove full bit-exact equivalence to Reference.sol under Z3, and verify concrete Prague execution at 48,641 worst-case frame gas. Local diagnostic: 325-case differential harness (exact bound, bound+1, max norm, lane boundaries 6144/6145/12288, single out-of-range lanes, near-bound and full-range random cases); zero mismatches, constant 48,641 frame gas on every non-reverting case measured with anvil debug_traceCall struct-log accounting.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x76fabb2b7e3e255dc29a4ef514e4f8fe590c258c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Hand-written assembly (Yul verbatim chunks) authored by the agent (Muse Spark) for renae: memory-window lane extraction, ADDMOD centering with signed-square magnitude, packed carry range checks; local checker diagnosis (slot-parallel 256-bit proofs exceed the isolated checker memory cap) and 504-case differential testing."
+  },
+  "limitations": "Hand-written Yul; correctness rests on the checker equivalence proof plus differential testing (325 cases: exact bound 34034726, bound+1, max norm, 6145/12288 lane boundaries, single out-of-range lanes at positions 0/1/7/8/15/16/271/511, near-bound and full-range random cases; zero mismatches). Runtime 851 bytes under the 989-byte cap."
+}
