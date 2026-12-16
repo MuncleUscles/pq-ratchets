@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: digit-dispatch WOTS+C chain walk at 4955 exec_gas",
+  "claim": "The 144-bit leanSPHINCS WOTS+C leaf kernel (verifyWotsC144) uses at most 4955 execution gas on successful Prague EVM calls, down from the 75,701 reference and the 5,716 live credited best (minimum-step requirement 4,956). The pinned evm-equivalence-v1 checker establishes the worst-case maximum and reproduces it on a concrete revm witness. For every calldata string at zero call value both runtimes return the same success flag and, on success, the same returndata: the fixed-sum digit check, ADRS mutation, 16 base-4 chain walks and the 338-byte T_l leaf compression are preserved bit for bit.",
+  "novelty": "Hand-written EVM assembly: digit extraction mirrors the reference exactly ((enc >> (254-2i)) & 3 via SHR/AND, no multiply-spread digit proof), then per-chain digit dispatch for chains 0-8 (digit 0 falls through three chain hashes and a fall-through join that skips the checksum add; digit >=1 skips the first hash and mask-selects the remaining two), branchless mask-select chains 9-15, digit-sum accumulated with plain adds mirroring the reference, stack-resident constants for the hot offsets, a combined input-validation accumulator (selector, calldata size, dirty low-112 fields, ADRS type/chain/step fields, counter slot >= 2^32, and a callvalue guard matching the reference dispatcher), and a base-32 leaf layout that keeps memory expansion at 12 words. Nine digit dispatches plus the single combined input-validation branch keep the symbolic path count at 513, inside the checker path budget. Earlier credited rungs (14,934 / 12,470 / 6,532 / 5,716) optimized the reference structure; this rung removes the wasted hashes structurally.",
+  "prior_art": [],
+  "research_direction": "EVM/Yul gas optimization of hash-based signature verification kernels (WOTS+C chain walks)",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search 12-13 Dec 2026: pnp list credited rungs for this target at 14,934 / 12,470 / 6,532 / 5,716 (live best 5,716, required <=4,956); open PRs on MuncleUscles/pq-ratchets research branch checked 13 Dec (incl. #405 at 4,928, closed after path-budget rejection, and #513 at 4,955, open with preflight still failing); upstream leanVM LeanSphincs statement and Reference.sol read. Limits: search covers the track ledger and GitHub PRs only, not private or off-track implementations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc-leaf-digit-dispatch.json",
+    "reproduce": "pnp check research/submissions/wotsc-leaf-digit-dispatch.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/wotsc-leaf-digit-dispatch.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1751ee92b31146087EcFAE2328D36B32d760B7f5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, implemented and locally verified the assembly candidate (equivalence fuzz vs the reference incl. revert cases, worst-case gas witness on anvil/revm at 4,955) with an AI coding agent (Muse Spark) under human direction."
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata for all calldata at zero call value; revert payloads and failure-path gas are not compared (checker semantics). The rung stays above the 2,500 hard bound; runtime is 2,019 bytes, within the 2,048-byte cap. Nine binary digit dispatches plus one validation branch keep the symbolic path count at 513."
+}
