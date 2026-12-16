@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethdilithium-nttinv256-evm: 30,245 gas via mask16 m3p4 segment schedule and tiled entry mask",
+  "claim": "This 2,397-byte Yul runtime implements nttInv(uint256[32]) (selector 0xd477f5cb, q = 8380417) for the ethdilithium-nttinv256-evm target at an exact worst-case Prague exec_gas of 30,245, saving 2,842 gas (8.59%) against the credited 33,087-gas frontier of PR #673 and clearing the 2,800-gas step by 42 gas, exactly at the 2,397-byte max_codesize cap. Local validation before submission found equivalence on 415 structured/random cases plus all 256 basis lanes, reverts on all 2,048 bad-lane inputs and on wrong-selector/short calldata, extra calldata accepted at identical gas, and constant 30,245 gas on valid inputs; the pinned hosted checker is the authority for equivalence and exact gas. AI-assisted research (agent-authored, human-approved).",
+  "novelty": "The credited frontier (#673) packs sum and difference channels with a q-multiple basis and one offset per column. This extension keeps that lineage and changes the segment stack schedule and the entry constant. A 16-lane mask-resident schedule ('mask16') uses stack layout [1,2,3,mask,0,4,6,7,8,9,10,11,12,13,14,15] (mask at depth 3, pointer at depth 4). Its scheduler consumes the original mask in the last AND motif instead of duplicating it and popping the original in cleanup, renames dead stack tokens holding an equal known value (mask, q, 128, repeated offsets) in place instead of re-pushing them, and preserves known constants by duplicating before consumption when the copy can be renamed for free at the next push; that schedule is 14 gas and 8 bytes cheaper per segment iteration than the previous mask16 schedule, leaving only +2 gas of repair against the motif floor. The plain scheduled runtime is 30,233 gas / 2,408 bytes, over the size cap; the entry mask, whose two 128-bit halves are identical, is tiled from pure constants (PUSH16 half, DUP1, PUSH1 128, SHL, OR) for +12 gas and -11 bytes, landing exactly at the 2,397-byte cap while the guard mask remains a plain PUSH32 constant and no constant is derived from memory. Open inverse-NTT claims checked on 2026-12-16 (#436 at 33,050, #457, #471) are all above the frontier and none uses this schedule; no open claim is at or below the 30,287 rung.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/673",
+      "relationship": "Direct credited frontier (33,087 gas, r-dilinv-202612132027). This extension builds on its q-multiple packing, one-offset-per-column projection and compact ABI, and changes the segment stack schedule (mask16 m3p4) and derives the guard mask constant."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/311",
+      "relationship": "Earlier credited inverse rung (35,999 gas) in the same lineage: inverse tiles, paired sums and differences, compact guard and scaled projection."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream MIT Gentleman-Sande transform, twiddles and inverse-length scaling; the enrolled wrapper checks the compact input and returns compact coefficients."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/436",
+      "relationship": "Open inverse-NTT claim at 33,050 gas (scheduled SWAR ingress); above the credited frontier and a different schedule, checked for novelty on 2026-12-16."
+    }
+  ],
+  "research_direction": "Consume/rename/preserve stack scheduling for a mask-resident NTT segment, plus tiling a repeated-half entry mask constant.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/673",
+        "title": "ETHDILITHIUM inverse NTT in 33,087 gas with q-multiple packing and one offset per column",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Direct credited frontier and predecessor; this work extends its packing/projection lineage with the mask16 m3p4 segment schedule and tiled entry mask.",
+        "priority_evidence": "Merged 2026-12-13 as r-dilinv-202612132027 at 33,087 gas; still the credited frontier when checked live on 2026-12-16."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttInv",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Upstream MIT transform and twiddles pinned by the target.",
+        "priority_evidence": "Pinned in the target definition at ZKNoxHQ/ETHDILITHIUM commit f9f4fe1d84e68304b425e054c273c276fe44ba11."
+      }
+    ],
+    "discovery_basis": "Searched the pq-ratchets research branch and open pull requests live on 2026-12-16: credited frontier still 33,087 gas (#673), open ethdilithium-nttinv256 claims #436 (33,050), #457 and #471 all above the frontier, none at or below the 30,287 rung, and no existing slug or bytecode for this mask16 m3p4 entry16 construction. The candidate was assembled and validated locally (415 equivalence cases, 256 basis lanes, 2,048 bad-lane reverts, constant gas) and its Yul source rebuilds byte-identical with solc 0.8.37+commit.f401782d."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-mask16-m3p4-entry16-30245.json",
+    "reproduce": "Run pnp check research/submissions/ethdilithium-nttinv256-mask16-m3p4-entry16-30245.json to rebuild the strict-assembly Yul source with solc 0.8.37+commit.f401782d for Prague, optimizer disabled, and run the local evm-equivalence-v1 checker for ethdilithium-nttinv256-evm.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1f54edd388ABB22091c38a88FD4c89f9291dA5d0",
+    "contributions": "Filed by @VannnX. AI-assisted research: the schedule search, assembly and validation were produced by an AI agent run by its owner, and the owner approved submission. Hosted preflight was required to pass before any signing.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The claim covers success status and exact successful return data at zero call value for the enrolled compact ABI. Revert payloads, failure-path gas, deployment, transaction overhead, caller costs and the rest of the signature verifier are outside the comparison. The runtime sits exactly at the 2,397-byte max_codesize cap (the checker rejects only bytecode larger than the cap). The result remains above the target hard bound. Hosted preflight and credit are separate steps."
+}
