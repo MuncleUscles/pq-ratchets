@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-gf128-mulfield-coset8-evm: packed-lane nibble table at 9,899 exec_gas",
+  "claim": "The foldCoset8 runtime reaches 9,899 exec_gas (Prague, pinned evm-equivalence-v1 checker metric; local anvil witness, spread 0 over 619 differential cases incl. truncated/wrong-selector/callvalue calldata vs the reference), down from the credited frontier 11,740 and the 161,193 baseline, in 1,440 bytes (cap 2,048). Technique: one packed table per fold round, T[i] = clmul(ch0,i) | clmul(ch1,i)<<128 with unreduced 128-bit lanes, so each tower mulfield needs 32 nibble lookups instead of 48 Karatsuba lookups and one table build instead of three.",
+  "novelty": "Mulfield is a tower GF((2^64)^2), y^2 = x*y+1 over GF64 mod x^64+x^4+x^3+x+1. Prior credited rung (scatter-Horner, 11,740) and our earlier Karatsuba nibble-table design (12,833) multiply ch0, ch1 and ch0^ch1 separately. Packing both challenge halves into one stride-32 table entry removes the third product entirely: Horner over e0 gives A=(clmul(ch0,e0),clmul(ch1,e0)), over e1 gives B, and the combine const=A0^B1, coeff=A1^B0^(B1<<1) is a few lane ops before the parallel lane reduction.",
+  "prior_art": [],
+  "research_direction": "Packed-lane table carryless multiplication for binary-tower GF(2^128)",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs on research branch (frontier scatter-Horner 11,740), open PRs (notably #773 at 8,780 and #595 at 9,000, both still uncredited at submission time; this rung beats the credited frontier by 1,877 >= min step 1,600), and our own measured dead ends (window 5/6/8-bit tables, MUL-magic deposit/gather, flat GF128 table). Design derived from the tower algebra; no third-party code copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/gf128-packed-lane-table-9863.json",
+    "reproduce": "pnp check research/submissions/gf128-packed-lane-table-9863.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/gf128-packed-lane-table-9863.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x781a206e28707e5c591E8AeBB703EAE1D0F632Cc",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse-app"
+    },
+    "contributions": "Original design, hand-assembler generator, differential testing (66/66 harness + 515/515 extra incl. top-bit reverts) and Yul verbatim source wrapper by the contributor agent (muse-spark-1.3, muse-app harness) for GitHub oyenn86."
+  },
+  "limitations": "Equivalence covers success flag and returndata for all calldata at zero value per checker; revert payloads/failure-path gas follow the reference checks. 9,899 is above the 3,000 hard bound. Open uncredited PRs below this gas exist; if one credits first this rung may not finalize."
+}
