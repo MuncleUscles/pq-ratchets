@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: PC-aligned constants + length-preserving JUMPDEST peepholes at 28,039 gas",
+  "claim": "The artifact reaches 28,039 exec_gas on mldsa-nttfw256-packed-evm under the pinned evm-equivalence-v1 checker (baseline 48,810; credited live best 29,374; minimum step 490; guard 28,884). It is a fresh-commit variant of the PC-aligned lane-offset schedule derived from open PR #817 (28,048 gas): three PUSH2 constants are aligned with their execution PCs by widening 13 earlier PUSH immediates with leading zero bytes and replacing them by PC (saving 3 gas), setting the revert JUMPI targets accordingly, then five length-preserving stack-shuffle peepholes replace DUP/SWAP pairs by shorter equivalents and pad each vacated byte with a stack-neutral JUMPDEST (1 gas), preserving every code offset and PC-derived constant while saving 10 gas. The result is 845 gas below the guard; all local 20/20 official reference cases match exactly.",
+  "novelty": "PC-aligned constant folding via zero-cost PUSH immediate widening, plus five length-preserving stack-shuffle peepholes padded with JUMPDEST so all PC-derived constants stay at their original addresses; runtime is 24,531 bytes under the 24,576-byte limit and 28,039 gas. This is a new bytecode/commit distinct from earlier 28,045/#908 and 28,049/#911 attempts that were killed by the hosted checker (SIGKILL); it relies on the protocol's expanded 12 GB checker memory to re-run the equivalence proof.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "Credited live-best rung on mldsa-nttfw256-packed-evm at 29,374 gas (DAG handoff), superseded by the lane-offset schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/817",
+      "relationship": "Open, uncredited rung at 28,048 gas whose lane-offset-carrying bytecode and source are the base of this 3-gas PC-alignment patch; license and header attribution are preserved."
+    }
+  ],
+  "research_direction": "PC-aligned constant folding via zero-cost PUSH immediate widening plus length-preserving stack-shuffle peepholes using JUMPDEST padding",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "mldsa-nttfw256 DAG handoff rung at 29,374 gas",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Credited live-best rung on this target; the PR #817 lane-offset schedule extends its bytecode, guard and layout.",
+        "priority_evidence": "Credited on MuncleUscles/pq-ratchets research before 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/817",
+        "title": "mldsa-nttfw256-packed-evm: lane-offset carrying at 28,048 gas",
+        "authors": [
+          "fulede9394"
+        ],
+        "relationship": "Open PR providing the exact 28,048-gas Yul verbatim bytecode and lane-offset carrying derivation used as the base for this PC-alignment patch.",
+        "priority_evidence": "Opened 2026-12-15T09:53:10Z; check SUCCESS, no preflight/claim comments observed when fetched."
+      }
+    ],
+    "discovery_basis": "Fetched origin/research at 417a184e (frontier 29,374, guard 28,884) and inspected open nttfw256 PRs. Replicated open PR #817 locally with refcmp 20/20 BAD 0 MAXGAS 28048, disassembled it, found 5 PUSH2 sites whose immediate equals a reachable PC, and solved the monotone alignment constraints: select 3 sites, widen 13 earlier PUSH immediates with 293 leading zero bytes, replace the 3 PUSH2s by PC, retarget 5 revert JUMPIs, rebuild Yul with solc 0.8.37 and verify 20/20 BAD 0 MAXGAS 28045. A fresh stack-neutral PUSH0 POP guard produced #911 (28,049) which the hosted checker SIGKILLed at 307s. This submission additionally applies five length-preserving stack-shuffle rewrites (DUP5 DUP2 SWAP1 -> DUP1 DUP6 JUMPDEST, etc.) found by stackopt and pads each removed byte with JUMPDEST, preserving all offsets and PC constants: 20/20 BAD 0 MAXGAS 28039."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw256-pc-jd-28039.json",
+    "reproduce": "pnp check research/submissions/nttfw256-pc-jd-28039.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false per artifact.compiler) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd9348C38802433f1776bA9e972D6fAFd378A31AC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived from the uncredited open PR #817 artifact by fulede9394 (wallet 0x94E3c8a27d80aC0C9c82d093cD9F935783924D58; CC0-1.0 OR MIT OR Apache-2.0), itself extending ZKNOX ETHDILITHIUM and credited PR #250. Our work: code-size/PC-alignment pass widening 13 earlier PUSH immediates with leading zero bytes, replacing 3 aligned PUSH2 constants with PC, retargeting the 5 revert JUMPIs, five length-preserving stack-shuffle peepholes padded with JUMPDEST, recompiling the Yul source with solc 0.8.37, and checking 20/20 official corpus cases at 28,039 gas."
+  },
+  "limitations": "Equivalence covers success flag and returndata on all calldata (canonical lanes compute, non-canonical/short/wrong-selector revert); failure-path gas is outside the metric. Bytecode is 24,531 of 24,576 bytes, leaving 45 bytes. This rung is 9 gas below open PR #817 and depends on that uncredited artifact; if PR #817 merges first, the live guard moves to 27,558 and 28,039 no longer clears the 490 min_step_delta. Hosted preflight for the 28,045 and 28,049 variants was SIGKILLed by the isolated checker; this fresh candidate may hit the same capacity limit."
+}
