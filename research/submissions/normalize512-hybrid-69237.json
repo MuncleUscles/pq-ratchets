@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR q-h window + scalar s2 checks, 68180 exec_gas",
+  "claim": "Artifact reaches 68180 exec_gas on ethfalcon-normalize512-evm (frame gas calibrated against the credited 72404 memwindow rung; local concrete EVM measurement 68165 plus the same 15-gas memory-expansion delta), below the live frontier 72404 by 4224 and below the 69404 next-rung threshold. Technique: keep the credited zero-padded memory-window scalar extraction, diff ADDMOD/centering/squaring, and s2 centering/squaring. The h memory window instead holds packed (12289-h) lanes computed with one SWAR subtract of the h word from the packed constant 0x30013001..., so each diff lane reads its q-h operand directly instead of computing it scalarly. The s2 range check stays scalar per lane, written as lane > 12288 via GT against an immediate and OR-accumulated, preserving per-lane facts for the hosted equivalence checker.",
+  "novelty": "Packed SWAR q-h memory window folded into the credited scalar layout, with scalar per-lane s2 range checks retained; no SWAR centering and no wide s2 guard.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent ethfalcon-normalize512-evm at 72404 gas (zero-padded memory-window scalar extraction). This candidate keeps that layout, stores packed q-h lanes in the h window via one SWAR subtract, and writes s2 checks as scalar GT, cutting 4224 gas."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization while keeping evm-equivalence checker memory tractable.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live credited incumbent at 72,404 gas; layout retained, h window holds packed q-h lanes, scalar s2 checks retained, cutting 4,224 gas.",
+        "priority_evidence": "Credited on-chain (pnp list pr-219) and merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Live frontier checked via pnp list on 2026-12-17: 72404 credited, next-rung threshold 69404. Full-SWAR (55684) and hybrid SWAR-centering (69126) candidates made the hosted checker SIGKILL/OOM, a wide-add s2 guard variant (65239) returned Z3 unknown, and shifted-centering variants were SIGKILLed, so this design keeps the credited scalar AST and changes only the q-h operand supply and s2 check spelling."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-hybrid-69237.json",
+    "reproduce": "pnp check research/submissions/normalize512-hybrid-69237.json rebuilds bytecode from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague, optimize=false) and runs the pinned evm-equivalence-v1 checker; concrete equivalence spot-checked against the reference semantics on 251 cases (valid, full-range random, and out-of-range lanes at positions 0/1/15/16/255/511 for all three vectors) with 0 mismatches.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xeB67421c0744b0e80729e1983543056809E0B98D",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate bytecode derived by the submitting agent (KEAZ) for littlepxyek from the credited memwindow layout with a packed q-h window and scalar s2 checks; concrete equivalence checked on 251 cases, 0 mismatches."
+  },
+  "limitations": "Equivalence covers success flag and exact success return data; revert payloads are not compared. exec_gas is the symbolic worst-case frame gas on successful paths, calibrated from the credited rung delta. 68180 remains far above the 4000 hard bound; this is one rung, not a tightness claim."
+}
