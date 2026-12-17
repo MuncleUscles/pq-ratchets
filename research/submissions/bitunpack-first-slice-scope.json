@@ -1,0 +1,67 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "ethdilithium-bitunpack-evm is a fixed first-slice kernel, not upstream production unpackZ",
+  "claim": "The ratchet ethdilithium-bitunpack-evm pins only the startBitOffset=0, numCoeffs=256 first call of upstream ZKNOX ETHDILITHIUM bitUnpackAtOffset, wrapped as bitUnpack18(bytes32[18]). Upstream unpackZ calls bitUnpackAtOffset once per response polynomial with bitOffset initialized to 0 and advanced by _n * coeffBits (4608 bits for n=256, coeffBits=18), so production uses nonzero offsets that the ratchet ABI cannot represent. The note gives SHA-256 pins and grep checks for the target descriptor, the reference wrapper, and both pinned upstream files. Gas rungs on this target improve a fixed-offset slice decoder, not upstream full unpackZ.",
+  "novelty": "The credited pq-ratchets research notes cover the keccak24 AND-gate floor and upstream discrepancies for leanpcs-privacy-piop-sumcheck, leanpcs-gf128-mulfield-coset8 and leansphincs-144bit-wotsc-leaf. No credited or open note covers ethdilithium-bitunpack-evm. I scanned the full credited ledger and open PR titles on 2026-12-17 before writing this scope note.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethdilithium-bitunpack-evm/target.json",
+      "relationship": "Pinned target descriptor analyzed here; fixes ABI bitUnpack18(bytes32[18]) and the startBitOffset=0 call shape."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_dilithium_utils.sol",
+      "relationship": "Pinned upstream source defining bitUnpackAtOffset with a general startBitOffset parameter."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_dilithium_core.sol",
+      "relationship": "Pinned upstream sole caller unpackZ, which loops over l slices with bitOffset += _n * coeffBits."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/235",
+      "relationship": "Credited research-note precedent for documenting a scope/upstream discrepancy in a pinned ratchet target."
+    }
+  ],
+  "research_direction": "Scope analysis of pinned ratchet targets against their upstream call sites",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethdilithium-bitunpack-evm/target.json",
+        "title": "ethdilithium-bitunpack-evm target descriptor",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Source of the ABI, upstream pin and fixed-offset description.",
+        "priority_evidence": "Pinned by the current pq-ratchets policy."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/tree/f9f4fe1d84e68304b425e054c273c276fe44ba11",
+        "title": "Pinned upstream ETHDILITHIUM",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Source of bitUnpackAtOffset and its production caller unpackZ.",
+        "priority_evidence": "Exact commit pinned in the target descriptor."
+      }
+    ],
+    "discovery_basis": "Read the pq-ratchets README full-production claims and target descriptors, scanned the credited ledger (200 records) and open PR titles on 2026-12-17, then fetched the pinned upstream files and compared the ratchet's fixed startBitOffset=0 wrapper with upstream's looped bitOffset stepping."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/bitunpack-first-slice-scope.md",
+    "reproduce": "The note lists SHA-256 hashes for target.json (353e3c66...), Reference.sol (23d48fef...), upstream ZKNOX_dilithium_utils.sol (f0448baf...) and ZKNOX_dilithium_core.sol (5e00400b...), plus curl/grep commands that reproduce the fixed wrapper call bitUnpackAtOffset(raw, 18, 0, 256), the general upstream function signature, and the caller's `bitOffset += _n * coeffBits` loop."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xDC66E46c68fa005D6fa1d75637453dBedF048471",
+    "contributions": "Identified the unnoted scope mismatch, fetched and hashed the pinned upstream files, wrote the note and reproduced the checks.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "workbuddy",
+      "model": "claude-opus-6"
+    }
+  },
+  "limitations": "The note does not claim the ratchet checker or wrapper is miscompiled. It records only that the ABI tests the first fixed-offset call, not upstream's looped unpackZ."
+}
