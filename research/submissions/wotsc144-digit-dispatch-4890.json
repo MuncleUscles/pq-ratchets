@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: digit-dispatch chain walk at 4,890 exec_gas",
+  "claim": "Worst-case successful Prague exec_gas 4,890 (all-zero digits, 48 chain steps; anvil witness + exact per-path accounting), down from credited frontier 5,716 and baseline 75,701, runtime 1,907 bytes (cap 2,048). Technique: digit dispatch skipping chain steps s<d with d==0 fallthrough, single 68-byte chain preimage buffer reused across all 48 hashes, final step stored directly into the 338-byte leaf preimage, OR-all validation masked once, SWAR popcount digit sum.",
+  "novelty": "Reference branchless keep-mask executes all 48 chain hashes with abi.encodePacked allocations. This design branches per base-4 digit to execute only steps s>=d, keeps seed|adrs|y contiguous at memory 0 so each step is SHA3+MSTORE plus one MSTORE8 step-byte update, writes the last step straight into its leaf slot (no packedEnds copy), and derives validSum from two SWAR popcounts of the enc top word. No symbolic memory offsets: every load/store/shift is concrete.",
+  "prior_art": [],
+  "research_direction": "Digit-dispatch WOTS+C chain walk with single-buffer preimage reuse",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs on research branch (frontier 5,716 single-buffer) and open PRs (#562 digit-dispatch 4,935 and #847, both uncredited at submission time; this candidate beats the credited frontier by 826 >= min step 760). Design derived from the reference semantics; no third-party code copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc144-digit-dispatch-4890.json",
+    "reproduce": "pnp check research/submissions/wotsc144-digit-dispatch-4890.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/wotsc144-digit-dispatch-4890.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x781a206e28707e5c591E8AeBB703EAE1D0F632Cc",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse-app"
+    },
+    "contributions": "Original hand-assembler generator, differential testing (437 cases vs reference incl. malformed calldata, dirty bits, selector, callvalue, fuzz; 0 mismatches) and Yul verbatim source wrapper by contributor agent (muse-spark-1.3, muse-app) for GitHub oyenn86."
+  },
+  "limitations": "Equivalence covers success flag and returndata at zero value per checker; revert payloads differ from reference Error strings. Worst case is all-zero enc digits (48 steps); digit dispatch branches on hash-derived digits, so checker path count is the main preflight risk. Open uncredited PR at 4,935 exists; if it credits first this rung may not finalize."
+}
