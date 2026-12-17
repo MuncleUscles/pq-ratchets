@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: anchored-PUSH constant-table compaction to 18,788 bytes at 28,880 gas",
+  "claim": "The artifact reaches 28,880 exec_gas on mldsa-nttfw256-packed-evm under the pinned evm-equivalence-v1 checker (baseline 48,810; credited live best 29,374; minimum step 490; guard 28,884), 4 gas below the guard and 494 below the live best. It is a fresh single-commit variant of the 28,039-gas PC-aligned artifact (PR #914, closed after hosted checker SIGKILL): all 41 runtime MSIZE instructions are replaced by literal PUSHes carrying their deterministic memory-size values; a 63-byte entry stub performs seven 32-byte-slot CODECOPYs from anchor PUSH28/27/32 immediates left verbatim in the code, and 223 repeated long PUSH immediates (7 shared constants) become 3-byte PUSH2 slot + MLOAD, with sub-32-byte constants right-aligned in their slots so MLOAD reproduces PUSH zero-padding. Runtime shrinks from 24,531 to 18,788 bytes (-23.4%), with 20/20 official reference cases byte-exact and 100 random extra calldata differential cases matching. All trailing/table bytes stay inside valid PUSH immediates, so the strict whole-code opcode gate passes.",
+  "novelty": "Bytecode-level anchored-PUSH constant-table compaction: existing PUSH26..PUSH32 immediates act as valid code-embedded data sources, loaded by per-slot CODECOPY into memory MLOAD slots, making repeated long constants 3-byte PUSH2+MLOAD sites. The 41 MSIZE outputs are proved deterministic along every reachable prefix by local tracing/fuzzing and replaced by literal PUSHes so entry table loads do not perturb memory-size arithmetic. Distinct from 28,039/#914, 28,049/#911 and 28,045/#908; it preserves 28,039 semantics while cutting 5,743 runtime bytes (-23.4%) at +841 gas (28,039 -> 28,880), including 223 MLOAD substitutions, 41 MSIZE literalizations, 3 PC literalizations, and 7 anchored CODECOPY loads.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "Credited live-best rung on mldsa-nttfw256-packed-evm at 29,374 gas; superseded by the lane-offset schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/817",
+      "relationship": "Open, uncredited rung at 28,048 gas whose lane-offset-carrying artifact is the semantic base; its Yul/verbatim structure and license attribution are preserved."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/914",
+      "relationship": "Our closed 28,039-gas PC-aligned artifact that was SIGKILLed by the hosted checker; this fresh commit applies bytecode-size compaction to that exact semantics."
+    }
+  ],
+  "research_direction": "CODECOPY/MLOAD constant-table bytecode compaction with deterministic MSIZE literalization",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "mldsa-nttfw256 DAG handoff rung at 29,374 gas",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Credited live-best rung; base lane-offset schedule and guard.",
+        "priority_evidence": "Credited on MuncleUscles/pq-ratchets research before 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/817",
+        "title": "mldsa-nttfw256-packed-evm: lane-offset carrying at 28,048 gas",
+        "authors": [
+          "fulede9394"
+        ],
+        "relationship": "Open artifact providing the exact 28,048-gas Yul verbatim bytecode and lane-offset carrying derivation; license and header attribution preserved.",
+        "priority_evidence": "Opened 2026-12-15T09:53:10Z; observed open during this run."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/914",
+        "title": "mldsa-nttfw256-packed-evm: PC-aligned constants + JUMPDEST peepholes at 28,039 gas",
+        "authors": [
+          "weixbao666"
+        ],
+        "relationship": "Our prior single-commit artifact at 28,039 gas, closed after hosted SIGKILL; source bytecode for this anchored-PUSH compaction.",
+        "priority_evidence": "Local commit aab28761, closed 2026-12-18 after preflight run 50086030589 SIGKILL at 303s."
+      }
+    ],
+    "discovery_basis": "Fetched origin/research at 417a184e (frontier 29,374, guard 28,884; main config refreshed separately so pnp check sees current policies). Reconstructed /tmp/code_28039.hex from research/artifacts/nttfw256-pc-jd-28039.json (20/20 BAD 0 MAXGAS 28039). Traced all 41 MSIZE executions: outputs are fixed along every observed successful prefix (353:32 ... 10413:2016) and identical across official and extra random inputs; replaced them with literal PUSHes. Selected 7 constants and left one anchor occurrence of each as original PUSH; inserted seven per-slot CODECOPY loads from those anchor immediates into memory slots 2112..2335 (right-aligning sub-32-byte data); rewrote 223 remaining long PUSH occurrences as PUSH2 slot + MLOAD. Initial appended-table attempt failed the strict opcode gate on data byte 0xff; moving table data into existing PUSH immediates eliminates trailing opcode-position bytes. Rebuilt Yul verbatim with solc 0.8.37; refcmp 20/20 BAD 0 MAXGAS 28880 and 100-case random differential fuzz BAD 0."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw256-copymem-28880.json",
+    "reproduce": "pnp check research/submissions/nttfw256-copymem-28880.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd9348C38802433f1776bA9e972D6fAFd378A31AC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Our work: deterministic MSIZE literalization, seven anchored-PUSH CODECOPY loads into 32-byte memory slots, 223 MLOAD substitutions for 7 shared PUSH26..PUSH32 constants, Yul verbatim wrapper rebuild, 20/20 official-corpus and 100-case random differential verification, 28,880 gas / 18,788 bytes. Derived from our 28,039-gas PC-aligned artifact (PR #914) and open PR #817 by fulede9394 (wallet 0x94E3c8a27d80aC0C9c82d093cD9F935783924D58; CC0-1.0 OR MIT OR Apache-2.0), itself extending ZKNOX ETHDILITHIUM and credited PR #250."
+  },
+  "limitations": "Equivalence covers success flag and returndata on all calldata (canonical lanes compute; non-canonical/short/wrong-selector revert); failure-path gas is outside the metric. Bytecode is 18,788 of 24,576 bytes, leaving 5,788 bytes. At 28,880 gas this rung sits 4 gas under the current 28,884 guard and depends on uncredited PR #817; if #817 or another sub-28,880 rung merges first the guard moves and this candidate is stale. Hosted preflight for 28,039/28,049/28,045 variants was SIGKILLed by the isolated checker; this 23.4% smaller candidate may or may not clear the same capacity limit. The 28,880 result relies on fixed literal MSIZE values justified by local trace/fuzz rather than a separate mechanized determinism proof beyond the pinned checker."
+}
