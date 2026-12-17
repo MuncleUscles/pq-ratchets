@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 58,570 gas via SWAR15 word-parallel ingress range check",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT (nttInv(uint256[32]), selector 0xd477f5cb, q = 12289) executes in 58,570 worst-case Prague EVM execution gas with 2,369 bytes of MIT-licensed Yul runtime bytecode (<= 2,378-byte max_codesize cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d). This cuts 6,321 gas (-9.7%, clearing the 5,900-gas min_step_delta by 421 gas) below the live credited 64,891-gas frontier (PR #420) and 531,812 gas below the 590,382-gas ZKNox ETHFALCON baseline. The pinned evm-equivalence-v1 checker proves success-flag and return-data equivalence on all calldata.",
+  "novelty": "The 64,891-gas frontier (PR #420) range-checks its 512 input lanes with a hybrid ingress: a SWAR test on half the lanes plus eight scalar GT/MSTORE8 lane checks per calldata word (about 8,573 gas before the transform starts). This rung replaces the whole ingress with one word-parallel SWAR15 test per word: bad |= ((w & 0x7fff..) + 0x4fff..) | w over the 32 calldata words, reverting iff bad & 0x8000.. != 0, which holds iff some 16-bit lane is >= 12289 (masked lane sums never carry between lanes; a lane >= 32768 sets its own bit 15, a lane in [12289, 32768) sets it via the bias sum). The replacement reproduces the frontier's exact stack (five lane masks) and memory state (MSIZE = 192, last input word at 0x80) at transform entry, so the four-lane lazy inverse NTT body is byte-identical to the frontier; ingress drops to about 2,252 gas. Verified against the frontier runtime on 2,455 cases (random, boundary, out-of-range at every lane position, short/bad-selector/extra calldata) with zero mismatches and exact gas 58,570 on every successful call.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Live credited frontier rung (64,891 gas, transposed four-lane 64-bit lazy inverse NTT). This rung retains its transform construction byte-for-byte and replaces only its hybrid scalar/SWAR ingress range check with a SWAR15 word test."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/889",
+      "relationship": "Open uncredited rung claiming 57,425 gas via SWAR ingress range check on the same frontier family; disclosed for duplicate-check transparency. This submission was derived independently from the credited PR #420 frontier and does not copy its artifact."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream _ZKNOX_NTTINV_vectorized and falcon_checkCompactRange defining the pinned semantics (MIT)."
+    }
+  ],
+  "research_direction": "Word-parallel range validation in Falcon inverse NTT ingress",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+        "title": "ethfalcon-nttinv512-evm frontier at 64,891 gas via four-lane lazy inverse NTT",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Frontier construction retained; ingress range check replaced by SWAR15 word test.",
+        "priority_evidence": "Credited frontier rung pr-420 on the pq-ratchets ledger at 64,891 gas (pnp list, 2026-12-17)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNox ETHFALCON NTT",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream inverse NTT and compact range-check semantics.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17 in the target definition."
+      }
+    ],
+    "discovery_basis": "Reviewed credited nttinv512 rungs, the live frontier (64,891 gas, PR #420) via pnp list on 2026-12-17, and open PRs for the target (best open claim 57,425 gas, PR #889, uncredited). Disassembled the frontier runtime, traced stack/memory state at transform entry, and identified the hybrid ingress range check (8,573 gas) as the largest remaining scalar block. Verified the SWAR15 identity on boundary lanes and the full runtime against the frontier on 2,455 cases."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-swar15-ingress-58570.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-swar15-ingress-58570.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, verbatim Yul) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9aDE8B6A7168E0467074dE80dAEA14e0EfF129dC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    },
+    "contributions": "Identified the frontier's hybrid ingress range check as its largest remaining scalar block, designed the SWAR15 word-parallel replacement preserving exact stack/memory state at transform entry, implemented it by bytecode surgery on the credited frontier construction (fully attributed above), and verified equivalence against the frontier runtime on 2,455 cases plus exact gas measurement. AI-assisted (Muse Spark via Muse)."
+  },
+  "limitations": "Equivalence covers the success flag and exact successful return data (1,024 bytes) for every calldata at zero call value under Prague semantics; revert payloads and failure-path gas are not compared. Deployment cost and calldata gas are out of scope. Several open uncredited PRs claim lower gas for this target (best 57,425), so a lower frontier landing before finalize could consume the margin."
+}
