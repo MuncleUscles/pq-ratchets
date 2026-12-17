@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: symbolic-write-reduced chain walk at 4,951 exec_gas",
+  "claim": "Worst-case successful Prague exec_gas 4,951 (exact exhaustive 512 branch-mask measurement, differential-tested 437 cases vs reference incl. malformed calldata), down from credited frontier 5,716 and below the 4,956 rung; runtime 2,027 B under the 2,048 B cap.",
+  "novelty": "Our packed-offset (4,933 gas, 513 paths, 23 symbolic stores) and branch7 (4,938 gas, 129 paths, 25 symbolic stores) candidates each timed out the isolated ratchet verifier three times unjudged, showing path count was not the cause. This redesign attacks symbolic-address MSTORE: sites cut 25 to 12 via arithmetic selects with constant-address stores, digit stored as 32d, 9 digit branches.",
+  "prior_art": [],
+  "research_direction": "Symbolic-write-budgeted branch/branchless hybrid with bounded symbolic offsets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited frontier 5,716 and open PRs (#562 digit-dispatch 4,935 uncredited; our #896 packed-offset and branch7 each timed out the verifier 3x unjudged). Design derived from reference semantics and checker constraints (MAX_PATHS=1024, MAX_OFFSET_CASES=4); no competitor code copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc144-gen8-4951.json",
+    "reproduce": "pnp check research/submissions/wotsc144-gen8-4951.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/wotsc144-gen8-4951.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x781a206e28707e5c591E8AeBB703EAE1D0F632Cc",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Hand-assembled EVM runtime derived and differential-tested by the submitting agent (Muse Spark) under human direction; generator and harness retained locally."
+  },
+  "limitations": "Equivalence is over the pinned evm-equivalence-v1 domain (STATICCALL semantics, CALLVALUE=0 in checker; candidate also reverts on nonzero callvalue). Worst-case gas measured exhaustively over branch masks; 513 checker paths and 12 symbolic-address MSTORE sites remain, so verifier timeout risk persists if the cause is symbolic keccak per path rather than If-write memory."
+}
