@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,808 gas via merged-constant Montgomery reduction",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (PR #250) to 28,808 (-566 gas, clearing the 490-gas minimum step by 76 gas) at 24,393 runtime bytes, verified by evm-equivalence-v1.",
+  "novelty": "Merged-constant Montgomery reduction in all 192 packed butterflies: m = (x * (tw*QINV mod 2^32)) & M32 replaces ((x*tw & M32) * QINV) & M32, giving identical m and t for 3 gas less per butterfly (2 where the frontier used MSIZE for the shift). Schedule, guards, in-word stage and representatives are unchanged from PR #250, so the transform is term-preserving.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (dag-handoff, 29,374 gas)",
+      "relationship": "Live frontier for mldsa-nttfw256-packed-evm; its schedule and dataflow are retained, only the Montgomery reduction sequence in each butterfly is replaced."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Merged-constant Montgomery reduction for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Re-checked live frontier via pnp list on 2026-12-14 (29,374 gas, PR #250, threshold 28,884). Analysed the frontier butterfly sequence and the identity (x*tw mod 2^32)*QINV mod 2^32 == x*(tw*QINV mod 2^32) mod 2^32 per packed lane (x lane < 2^27 by lazy bounds, so x*tw' < 2^59, no cross-lane carry). Applied the replacement at all 192 sites, fixed the revert-tail jump destinations, and verified with a local oracle (25 seeds), behaviour cases, and byte-for-byte solc rebuild."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-merged-montgomery-28808.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-merged-montgomery-28808.json rebuilds the exact 24,393-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x723a8fE5D90F1a5e10EF36Ba62aE008f54d161Ba",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Identified and applied the merged-constant Montgomery reduction across all 192 butterflies of the PR #250 frontier schedule, verified byte-for-byte with solc 0.8.37 Prague, local oracle and behaviour cases."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 28,808-gas runtime remains above the 6,000-gas hard bound."
+}
