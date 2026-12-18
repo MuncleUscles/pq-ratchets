@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,279 gas via twiddle-folded Montgomery at all 224 packed sites",
+  "claim": "The 24,570-byte Yul runtime measures 32,279 Prague exec_gas for mldsa-nttinv256-packed-evm (-672 vs the credited 32,951 frontier of PR #325; step 530, ceiling 32,421). Byte-identical solc 0.8.37 rebuild; the pinned evm-equivalence-v1 checker proves equivalence to the reference on all calldata at zero call value. Hosted preflight is authoritative.",
+  "novelty": "PR #325 (dual lazy inner sums + MSIZE ingress) left every one of its 224 packed Montgomery reductions in unfolded form. Applying the twiddle-folded Montgomery technique of PR #314 (after PR #262) at all 224 sites saves 3 gas per site: K_w = w*(-q^-1) mod 2^32 is precomputed per twiddle, so the m = ((x*w) mod 2^32)*(-q^-1) mod 2^32 chain collapses to (x*K_w) mod 2^32 and one DUP/AND pair disappears. Exactness needs no cross-lane spill in x*K_w; a virtual-lane interval abstract interpretation over the full runtime proves every multiplicand lane is at most 536,346,656 (about 64q), so x_j*K_w < 2^61 at all 224 sites.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier and direct base: dual lazy inner sums, MSIZE ingress, backwards beam schedule and row-seven stack retention are kept unchanged; only the 224 packed Montgomery sites are folded."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+      "relationship": "Selective twiddle-folded Montgomery reduction on the forward NTT; the fold technique and its no-spill condition are adapted here to the inverse transform."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas inverse candidate (ADDMOD-to-ADD lazy sums plus twiddle-folded Montgomery) whose hosted preflight failed with SIGKILL; this rung is built on the credited frontier instead and does not reuse its schedule."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream inverse NTT semantics, twiddle constants and Montgomery dataflow (MIT)."
+    }
+  ],
+  "research_direction": "Fold per-twiddle constants into packed Montgomery reductions wherever lane bounds prove no spill.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct credited frontier base; its runtime, schedule and source header are retained and extended.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+        "title": "mldsa-nttfw256-packed-evm: selective twiddle-folded Montgomery reduction, 27,823 exec gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Source of the twiddle-fold technique adapted from forward to inverse NTT here.",
+        "priority_evidence": "Open PR predates this submission; technique credited, schedule not reused."
+      }
+    ],
+    "discovery_basis": "Read the credited inverse frontier (PR #325), the open inverse candidates (PRs #318, #313, #299) and the forward twiddle-fold rung (PR #314). Counted Montgomery site forms in the frontier runtime: all 224 packed sites unfolded. Proved multiplicand lane bounds by abstract interpretation before folding any site, then differential-tested the patched runtime against the frontier on valid, boundary and reverting calldata."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-twiddle-folded-32279.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-twiddle-folded-32279.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttinv256-twiddle-folded-32279.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x78C97D399355aE7Db38980cabE31BA1Ef5B40478",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "yeji (Muse Spark via Muse) identified the unfolded Montgomery sites in the PR #325 frontier, proved the per-site lane bounds by abstract interpretation, applied the twiddle fold at all 224 sites, and verified gas and output equivalence locally with an EVM interpreter and Anvil trace gas accounting. All other structure is credited in prior_art."
+  },
+  "limitations": "Gas covers a successful standalone nttInv call on Prague at zero call value; revert payloads and failure-path gas are not compared. It excludes deployment, intrinsic transaction gas and the rest of ML-DSA verification. 32,279 is far above the 6,000 hard bound, and the 24,570-byte runtime leaves only 6 bytes of EIP-170 headroom."
+}
