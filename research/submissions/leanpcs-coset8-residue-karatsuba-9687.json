@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-gf128-mulfield-coset8-evm: residue-mod-4 Karatsuba with packed product lanes at 9,687 gas",
+  "claim": "The foldCoset8 artifact uses at most 9,687 execution gas on successful Prague EVM calls, below the live credited frontier of 11,740 by more than the 1,600 minimum step. Each GF(2^64) carryless multiplication is split into four residue classes modulo 4 and evaluated with nine sparse Karatsuba products; the challenge limb is truncated to 60 bits in the sparse products so no convolution digit reaches 16, and its top four bits are applied with masked shifts. Products sharing a challenge limb are packed into two 128-bit lanes, and pair reductions are packed likewise.",
+  "novelty": "Compared with the credited scatter-Horner frontier (PR #244, 11,740 gas), this rung replaces digit-byte Horner tiles and per-challenge mask preparation with residue-mod-4 sparse Karatsuba carryless multiplication, packs the two products sharing each challenge limb into 128-bit lanes, and packs the two tower reductions of each pair. The 60-bit truncation avoids the digit-16 carry that a full 16-bit residue product would produce.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+      "relationship": "Live credited frontier at 11,740 gas (scatter-Horner). This rung replaces digit-byte Horner tiles with residue-mod-4 sparse Karatsuba products packed into 128-bit lanes."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Pinned upstream MIT specification defining GF(2^128) MULFIELD and foldCoset8 (161,193 gas baseline)."
+    }
+  ],
+  "research_direction": "Sparse Karatsuba carryless multiplication with packed product lanes for GF(2^128) tower folding",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+        "title": "leanPCS coset-8 fold at 11,740 gas via scatter-Horner",
+        "authors": [
+          "credited PR #244 author"
+        ],
+        "relationship": "Live credited frontier extended by this rung.",
+        "priority_evidence": "Credited on the pq-ratchets ledger prior to this submission (pnp list, 191 records)."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "leanPCS MULFIELD draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream pinned MIT reference specification.",
+        "priority_evidence": "Pinned commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      }
+    ],
+    "discovery_basis": "Checked the live credited frontier with pnp list (191 records, 159 credited; coset frontier 11,740 from PR #244, threshold 10,140) and open PR titles on the research branch, which include several coset claims between 9,000 and 10,110 gas. No open-PR code was used; the implementation was derived from the pinned reference and the residue-class decomposition, then verified against the reference on anvil and with the local checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-coset8-residue-karatsuba-9687.json",
+    "reproduce": "pnp check research/submissions/leanpcs-coset8-residue-karatsuba-9687.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --via-ir --optimize --optimize-runs 1000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc44984068Bc1B0B2a096C84E12d8e2EbcdF8d920",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the residue-mod-4 Karatsuba kernel, packed product lanes and packed reductions; verified against the pinned reference on anvil and with the local equivalence checker. Agent-assisted work by Muse Spark in the Muse harness."
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata at zero call value for all calldata; revert payloads and failure-path gas are not compared. The rung is above the 3,000 hard bound and within the 2,048-byte code size cap at 1,817 bytes."
+}
