@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Bias-flag ingress and scalar addmod lane norm for ethfalcon-normalize512-evm",
+  "claim": "The ethfalcon-normalize512-evm kernel checks s1/hashed/s2 ranges with SWAR bias flags or(w, add(and(w,0x7fff..),0x4fff..)) per compact word, stages words in a memory window, extracts lanes by unaligned mload and 240-bit shift, and accumulates scalar centered squares c=d-(6144<d)*q with d=addmod(h,q-s1,q). The pinned evm-equivalence-v1 checker measures worst-case exec_gas (locally measured 66302, versus the 72404 credited frontier) and proves equivalence to the pinned reference for every calldata string at zero call value.",
+  "novelty": "Compared with the credited memory-window rung, range checks for all three polynomials use the bias-flag word test instead of scalar per-lane s2 checks, lanes are processed interleaved per column with a column square-sum accumulator, and the s2 centered value uses the same d-(6144<d)*q form as s1. 912 bytes of runtime code under the 989-byte cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "MIT-licensed upstream ZKNox falcon_normalize/falcon_checkCompactRange behind the pinned wrapper; fixes ABI, revert condition, centered norm and bound."
+    },
+    {
+      "reference": "research/artifacts/ethfalcon-normalize512-memwindow-72404.json (credited frontier, 72404 exec_gas)",
+      "relationship": "Credited live best: scalar memory-window kernel. This rung replaces per-coefficient work with lane-parallel SWAR stages."
+    }
+  ],
+  "research_direction": "Lane-parallel SWAR norm evaluation for compact Falcon polynomials",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Reviewed the credited frontier artifact and submission record for this target, the open PR list against research (several SWAR normalize claims between roughly 20k and 70k gas, none credited yet), and the pinned reference. The flag/centering/convolution construction here was derived independently from the reference semantics; no open-PR code was used."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/pikapuz-normalize512-swar-norm.json",
+    "reproduce": "pnp check research/submissions/pikapuz-normalize512-swar-norm.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimize=false; verbatim chunks) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local measurement: 912-byte runtime, 66302 exec gas on the success path.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc8e6F4579aF03EABA4D5a8086B271Ff50DF13E1C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the SWAR kernel, verified it against a Python model of the reference on random and boundary inputs via anvil, and ran the local pinned checker diagnostic.",
+    "agent": {
+      "model": "claude-fable-5",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Equivalence covers success flag and returndata at zero call value; revert payloads and failure-path gas are not compared. Out-of-range s2 lanes may produce garbage intermediate norm terms, but the result is forced false by the range flag, matching the reference. The rung stays far above the 4000 hard bound."
+}
