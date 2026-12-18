@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 normalization with hybrid range validation",
+  "claim": "The Falcon-512 normalization candidate used 68,948 execution gas across 15 non-reverting local Prague traces, in 891 runtime bytes (cap 989). This is 3,456 gas below the live 72,404-gas frontier from PR #219. The hosted preflight must verify equivalence and the worst-case execution metric.",
+  "novelty": "Extends the credited unaligned memory-window schedule with hybrid s2 range validation. One 16-lane guard addition handles eight selected coefficients, with its carry mask restricted to precisely the first extraction group. The eight other coefficients retain scalar range comparisons using x > 12288. The guard accumulation stays Boolean, and the scalar ADDMOD, sign correction, and square accumulation are unchanged. The hybrid limits the range-proof rewrite to half of the s2 coefficients.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Direct credited implementation and base for the retained scalar norm and memory access schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/194",
+      "relationship": "Prior word-parallel range validation for all s2 lanes on a different, earlier schedule. The hybrid here keeps a scalar group and applies a selective carry mask."
+    }
+  ],
+  "research_direction": "Optimize the canonical range check in the EVM Falcon-512 norm while preserving the credited arithmetic structure.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "MIT-licensed implementation supplying the exact scalar norm and memory-window schedule retained in this candidate.",
+        "priority_evidence": "The live frontier credits PR #219."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/194",
+        "title": "Word-parallel SWAR s2 range checks at 70,125 gas",
+        "authors": [
+          "phee24"
+        ],
+        "relationship": "Public prior work using a full packed s2 range check on PR #188. This contribution combines selective packed validation with scalar checks in the credited PR #219 schedule.",
+        "priority_evidence": "Open PR #194 predates this hybrid."
+      }
+    ],
+    "discovery_basis": "The local differential tests matched the pinned reference in 390 cases. The earlier packed-moment revision exceeded the hosted prover's resources. This revision extends PR #219 with the smallest mixed range-check rewrite tested below the current gas threshold."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize512-hybrid-range.json",
+    "reproduce": "Run pnp check research/submissions/falcon-normalize512-hybrid-range.json with the pinned compiler and EVM checker. The top-level Yul object reproduces the runtime bytecode with solc 0.8.37+commit.f401782d and the optimizer disabled.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-219-3d2781a20643-8c345de32925",
+      "importance": "Direct credited EVM implementation used as an MIT-licensed derivative.",
+      "use": "Retains the memory extraction, scalar centered squares, and input and output handling while changing s2 range validation."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x3ee7bb1c0ed0b12ce76c659e20970cefa4c12baf",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "codex"
+    },
+    "contributions": "The contributor directed the investigation. Codex implemented the hybrid range schedule and ran local differential EVM tests. The credited PR #219 supplied the scalar norm and memory schedule."
+  },
+  "limitations": "The gas figure is a local execution-frame measurement; the published checker must certify the worst case. Standalone normalization only. The earlier packed-multiplication and full-word range-check variants are preliminary experiments."
+}
