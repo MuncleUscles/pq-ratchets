@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 170,149 gas via SWAR first-polynomial norm with scalar lane squares",
+  "claim": "The fused n=512, q=12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 170,149 worst-case Prague EVM execution gas with 3,959 bytes of MIT-licensed Yul runtime, saving 16,350 gas against the credited frontier ethfalcon-core-quad4lane-186499 (186,499) and clearing the 13,000 minimum step by 3,350. The first-polynomial norm section is replaced by per-word SWAR range check and centering with stack-resident constants, scalar per-lane square accumulation, and a mul-by-constant sum correction; second-norm centering groups use an arithmetic identity (6144-((a+6144+b) mod q) = -centered, identical square). No symbolic word-by-word multiplication is introduced. Local verification: corpus 20/20 vs frontier in the checker concrete interpreter, 872-case fuzz plus 972-case lane sweep, solc rebuild byte-for-byte; the pinned checker is the authority.",
+  "novelty": "Frontier computes norm(s2) lane-by-lane (~976 gas/word). This rung keeps the frontier structure elsewhere and replaces that section with SWAR range/centering (Pc lanes c'=c+6144 in [0,12288]), scalar extraction and squaring of centered lanes, and 12288*sum(c') recovered as coefficient 7 of a mul-by-constant product, with constants held on the stack. It also rewrites the 16 second-norm centering groups via 6144-((a+6144+b) mod q) = -centered (identical square, valid for all 16-bit lane extractions) and removes 4 dead SWAPs. An earlier reversal-convolution variant reached similar gas but the pinned checker could not prove it within memory; this design deliberately uses only mul-by-constant and scalar lane squares like the frontier.",
+  "prior_art": [],
+  "research_direction": "SWAR lane-parallel norm evaluation inside fused Falcon core",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Live frontier read from pnp list (credited best ethfalcon-core-evm 186,499) and open PRs checked 2026-12-16: open core claims include 171,175 (PR 875) and 171,534 (PR 867); this artifact at 170,149 beats frontier-step by 3,350 gas. Technique derived from frontier artifact structure and SWAR identities verified locally; no code copied from open PRs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swar-norm-170149.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swar-norm-170149.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-swar-norm-170149.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb85eDB0B852d437aaC81Be1C24403BaBc3b46fbe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and verified the SWAR norm section and second-norm centering identity, spliced into frontier runtime with jump/CODECOPY fixups, local corpus/fuzz/jumpdest verification and solc rebuild byte-for-byte."
+  },
+  "limitations": "Equivalence covers success flag and exact success return data at zero call value, not revert payloads or failure-path gas. 170,149 remains far above the 25,000 hard bound; codesize 3,959 B leaves 86 B under the 4,045 cap."
+}
