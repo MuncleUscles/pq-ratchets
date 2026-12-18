@@ -1,0 +1,92 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Johnson-128 WHIR fold with two-root arithmetic under the code-size cap",
+  "claim": "The 2,044-byte runtime measures 4,634 successful Prague execution gas. The previous credited result is 5,958 and the required improvement is 630. The new score saves 1,324 gas. Production credit requires hosted verification.",
+  "novelty": "Validate nine packed field words using a single carry-mask guard. Expand each five-limb input into 50-bit lanes and sum those widened words directly. Fold the first two layers by evaluation at the two integer roots. Recover coefficients before and after the last challenge with the proven bounded decoder. Share the repeated challenge and bit-widening blocks; selectively store ten literals in scratch memory to meet the 2,048-byte cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/203",
+      "relationship": "Supplies the two-root integer encoding, multilinear overflow bound and coefficient recovery for the uncapped ABI. This implementation handles the packed ABI, sumcheck, and 2,048-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/169",
+      "relationship": "Provides the pinned-ABI comparison at 5,958 successful execution gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/200",
+      "relationship": "The public 5,323-gas candidate accumulates even/odd partial sums. This revision uses the two-root representation for both folding and sumcheck across all eight inputs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/commit/99762923ddfe2c50d75ba91902c9b3669e0dd3bc",
+      "relationship": "This supersedes the 5,999-gas revision of this same PR. The new layout replaces its field multiplier."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Specifies the canonical packed input checks, transcript, field relation and sumcheck return convention."
+    }
+  ],
+  "research_direction": "Fit the two-root KoalaBear extension-field algorithm and the packed sumcheck into the Johnson-128 runtime cap.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/203",
+        "title": "Two-root WHIR fold",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Supplies the two-root integer encoding, multilinear overflow bound and coefficient recovery for the uncapped ABI. This implementation handles the packed ABI, sumcheck, and 2,048-byte cap.",
+        "priority_evidence": "Publicly visible before this replacement revision was posted."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/169",
+        "title": "Credited Johnson-128 eight-point fold",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Provides the pinned-ABI comparison at 5,958 successful execution gas.",
+        "priority_evidence": "Publicly visible before this replacement revision was posted."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/200",
+        "title": "Packed pair accumulation for the WHIR coset-8 fold",
+        "authors": [
+          "zuotu295"
+        ],
+        "relationship": "The public 5,323-gas candidate accumulates even/odd partial sums. This revision uses the two-root representation for both folding and sumcheck across all eight inputs.",
+        "priority_evidence": "Publicly visible before this replacement revision was posted."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/commit/99762923ddfe2c50d75ba91902c9b3669e0dd3bc",
+        "title": "Earlier alternating-limb submission",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "This supersedes the 5,999-gas revision of this same PR. The new layout replaces its field multiplier.",
+        "priority_evidence": "Publicly visible before this replacement revision was posted."
+      }
+    ],
+    "discovery_basis": "Inspected pinned baselines, prior credited results, open PR 200, the earlier revision of this PR, and our uncapped two-root fold. The live theorem index has no matching brick."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-alternating-limb-sums.json",
+    "reproduce": "pnp check research/submissions/whir-alternating-limb-sums.json invokes the pinned local diagnostic. The executable Python generator embedded in artifact.source reproduces the runtime and checks its coefficient bounds. pnp preflight 167 --wait invokes the hosted isolated verifier.",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-169-85acce5769dc-06ec2871a653",
+      "use": "Provides the credited Johnson-128 comparison and the same packed-input benchmark.",
+      "importance": "Establishes the live previous value for the required minimum step."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, adapted the two-root fold to packed inputs, derived its combined range and sumcheck arithmetic, generated a compact runtime and independently verified the emitted guard and all three return values."
+  },
+  "limitations": "Successful execution gas excludes deployment, transaction overhead, revert data and failure-path gas. Two-root coefficient bounds use this field, degree and three-round schedule."
+}
