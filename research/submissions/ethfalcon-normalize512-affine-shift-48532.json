@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 48,532 gas via scalar affine-shift MOD centering on the SWAR difference path",
+  "claim": "For ethfalcon-normalize512-evm (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, n = 512, q = 12289), this 640-byte MIT-licensed Yul runtime (349 bytes under the 989-byte max_codesize cap, compiled byte-for-byte with pinned solc 0.8.37+commit.f401782d) executes in 48,532 exact worst-case Prague exec_gas. This cuts 4,090 gas (-7.77%, 1.36x the 3,000-gas min_step_delta) below the live 52,622-gas incumbent (PR #855), clearing the 49,622 ceiling by 1,090 gas, and 253,280 gas (-83.92%) below the 301,812-gas ZKNox ETHFALCON@5d60fa17 baseline.",
+  "novelty": "One term-preserving change to the credited PR #855 kernel, on the scalar d path only. Each extracted difference lane x lies in [1, 24577] with reference coefficient r = x mod 12289. The incumbent centers with r, a GT(r, 6144) comparison, and a conditional subtract of q (mag = r - GT(r, 6144) * q). This submission instead computes mag = ((x + 6144) mod 12289) - 6144: if r <= 6144 then mag = r, and if r > 6144 then mag = r - 12289, so mag squared is exactly the centered square in both cases (including x = 12289, where mag = 0). The affine shift keeps the same single MOD per lane over the same byte-aligned lane atom, removes all 512 GT terms and 512 conditional MUL terms, and adds two scalar ADDs per lane plus one prologue constant (-6144, PUSH2 0x17ff NOT, 6 gas once). Saving is 8 gas per coefficient x 512 - 6 = 4,090 gas, and codesize falls from 668 to 640 bytes. Everything else is unchanged in term shape from PR #855: the 32-iteration fused loop, 16-lane SWAR range checks for cs1, ch and s2, the carry-free SWAR difference D = (ch + Q16) - cs1, the 0x1e memory-window extraction, scalar squares, and scalar s2 centering. No packed centering, packed convolution, symbolic jump, or sub-byte mask is introduced.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 52,622 gas (668 B, 16-lane SWAR range checks, carry-free SWAR difference, 0x1e memory-window extraction, GT-based scalar d-path centering). This submission keeps that structure and cuts 4,090 gas and 28 bytes by affine-shift MOD centering on the d path."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Earlier credited incumbent at 72,404 gas (879 B, zero-padded 128-byte memory-window extraction with per-lane ADDMOD for s1 and 512 scalar s2 range checks), superseded by PR #855."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream MIT-licensed ZKNox ETHFALCON falcon_normalize reference (301,812 gas baseline, 989-byte max_codesize cap)."
+    }
+  ],
+  "research_direction": "Sub-49k ETHFALCON-512 normalization via scalar affine-shift MOD centering on the credited SWAR difference kernel.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+        "title": "ethfalcon-normalize512-evm: 52,622 gas via 16-lane SWAR range checks, carry-free SWAR difference, and 0x1e memory window",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 52,622-gas credited incumbent on ethfalcon-normalize512-evm beaten here by 4,090 gas (-7.77%); its SWAR structure is retained and only scalar d-path centering changes.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize reference implementation",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream MIT reference for ethfalcon-normalize512-evm (301,812 gas baseline, 989-byte cap).",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked MuncleUscles/pq-ratchets research (live incumbent PR #855 at 52,622 gas, research HEAD 417a184e) and all open ethfalcon-normalize512-evm PRs on 18 Dec 2026: no credit below 52,622 and no preflight-passed claim below the incumbent (the 23 titled open claims below 52,622 all show preflight failure or no checks; PR #901 passed preflight at 52,715, above the incumbent). Derived the affine-shift centering identity, verified it exhaustively for every lane value x in [1, 24577], differential-tested the candidate against the credited artifact on 405 cases (random, edge-lane, invalid-lane, near-bound and guard paths) with identical return/revert bytes and candidate gas exactly 48,532 on every returning case; hosted pnp preflight is authoritative."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-affine-shift-48532.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-affine-shift-48532.json rebuilds the 640-byte runtime from MIT-licensed Yul source with pinned solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin), checks the pinned corpus vectors, and proves all-calldata zero-value equivalence and 48,532 exact worst-case Prague exec_gas under evm-equivalence-v1; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x78a52b9c0077e6c786f07cfe8e5071756da88651",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the 48,532-gas affine-shift MOD centering delta on the credited PR #855 SWAR kernel: mag = ((x + 6144) mod 12289) - 6144 per scalar d lane, removing 512 GT and 512 conditional MUL terms for a net 4,090-gas saving at 640 / 989 bytes; verified exhaustive lane identity, 405-case differential equivalence against the credited artifact and exact solc 0.8.37 rebuild."
+  },
+  "limitations": "Covers the pinned normalize(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 989-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 4,000-gas hard bound. Hosted preflight and credit are separate."
+}
