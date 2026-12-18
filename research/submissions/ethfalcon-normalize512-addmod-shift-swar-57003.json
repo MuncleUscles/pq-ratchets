@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 57,003 gas via ADDMOD-shift centering and SWAR s2 range check",
+  "claim": "For ethfalcon-normalize512-evm, this hand-assembled Yul runtime (865 bytes, cap 989) executes normalize(uint256[32],uint256[32],uint256[32]) in 57,003 worst-case Prague execution gas on every feasible successful zero-value call (the successful path is straight-line per word, so gas is input-independent), beating the live finalized 72,404-gas record (PR #219) by 15,401 gas (21.3%, 5.13x the 3,000-gas min_step_delta; qualifying ceiling 69,404) and the 301,812-gas ZKNox ETHFALCON reference baseline by 244,809 gas (81.1%).",
+  "novelty": "Two structural changes over the credited memory-window kernel (PR #219): (1) ADDMOD-shift centering replaces the per-lane GT/MUL/ADD select: c = 6144 - ADDMOD(h, 18433 - a, q) lies in [-6144, 6144] and its square is exactly the centered square of (h - a) mod q, and likewise c = 6144 - ADDMOD(x, 6144, q) for s2 lanes, so no data-dependent select remains and norm is bounded by 512 * 6144^2 on every input; (2) the s2 range check is a word-parallel SWAR15 flag (((w & 0x7fff..) + 0x4fff..) | w, OR-accumulated, tested against 0x8000..) instead of 16 per-lane LT/ISZERO/OR checks, reusing the same SWAR15 form as the cs1/ch revert check. Lane extraction keeps the zero-padded fixed memory window of PR #219 (unaligned MLOAD >> 240, top lane right-aligned).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Current finalized 72,404-gas record on ethfalcon-normalize512-evm (zero-padded memory-window lane extraction, GT/MUL centering, per-lane s2 range checks); this candidate keeps the memory-window extraction and replaces centering and the s2 range check."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/298",
+      "relationship": "Open, uncredited PR claiming 65,236 gas via an ADDMOD-shift diff on the same target; the ADDMOD-shift centering idea is therefore not claimed as wholly new, and this rung additionally removes the per-lane s2 range checks via SWAR15."
+    }
+  ],
+  "research_direction": "Branchless ADDMOD-shift centering plus word-parallel SWAR range flags for packed-lane Falcon norm verification on the EVM.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read the pq-ratchets AGENTS.md target table and live frontier (ethpq.org research table: 72,404 gas, min step 3,000), the Reference.sol semantics, the credited PR #219 artifact/submission, and the open PR list against research (182 open PRs; 48 titled for this target, including ADDMOD-shift and SWAR claims that are uncredited and several preflight failures). Designed the kernel from the reference semantics, assembled it with a local generator, and validated it against the reference bytecode with a local Prague EVM simulator (exact gas reproduction on the reference, 301,812, and on PR #219, 72,404) over random and boundary inputs before scaffolding this record."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-addmod-shift-swar-57003.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-addmod-shift-swar-57003.json, then hosted preflight (pnp preflight PR_NUMBER --wait or comment Open-Mathematics-Check) for the pinned evm-equivalence-v1 checker verdict and revm worst-case gas; local diagnostic: constant 57,003 gas on all successful paths in a Prague EVM simulator, equivalence vs reference bytecode on random/boundary/ABI-edge calldata.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4EB9067e1894BC25eFb615F3aBBc9Be9fE868bB5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Designed and hand-assembled the ADDMOD-shift + SWAR15 normalize kernel, wrote the local EVM simulator/generator and equivalence/gas tests, and prepared this submission record."
+  },
+  "limitations": "Targets only ethfalcon-normalize512-evm under Prague gas rules and the pinned zero-value evm-equivalence-v1 model; revert payloads and failure-path gas are outside the scored metric (range-invalid cs1/ch inputs revert only after the full loop). Local simulation is diagnostic only: credit requires the hosted pinned checker to prove all-calldata equivalence within its budget, which has rejected several lower-gas SWAR/convolution designs on this target; this kernel avoids convolution and data-dependent branches to stay checker-provable, but preflight is the deciding test. The 4,000-gas hard bound remains far below this rung."
+}
