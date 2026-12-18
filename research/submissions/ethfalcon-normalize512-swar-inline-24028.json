@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 24,028 gas via inline full-SWAR centering and shared reversal-convolution norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 24,028 worst-case Prague EVM execution gas with 857 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 48,376 gas below the live credited 72,404-gas frontier and 15,116 gas below the best open PR (#327, 39,144 gas), far beyond the 3,000-gas min_step_delta, and 277,784 gas below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Hand-scheduled full-SWAR loop of 16 iterations with 2 unrolled bodies over 16-bit lanes: (1) range test good(w)=and(add(w,0xcfff..),not(w)), all lanes < q iff bit15 of every lane is set, carry into a lane occurs only from a bad lane so pollution never creates a false pass; s1/hashed accumulator reverts, s2 accumulator returns false, both AND-accumulated in memory; (2) t=|hashed-s1| lane-parallel via 0x8000 bias and sign-mask conditional negation; (3) center(x)=min(x,q-x) via qt=q-x, mask from sign of x-qt (borrow pollution cannot flip that sign), xor-select; (4) sum of squares with even/odd lanes in 32-bit slots and ONE shared lane reversal of c (128/64/32 block swaps) giving rev(even) in even slots and rev(odd) in odd slots, mul(e,rev(e))+mul(o,rev(o)) top 32 bits = sum c_i^2 with a single shr(224) per iteration; (5) constants hoisted on the stack once, body fully inlined with no internal calls, accumulators in memory words 0/32/64. The Python generator in the source comments regenerates the exact verbatim bytecode.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+      "relationship": "Best open PR at 39,144 gas using full-SWAR lane-parallel centering and reversal-convolution sum of squares. Techniques were re-derived independently (no code copied); this rung inlines the body, hoists constants, shares one reversal for even/odd lanes, and reaches 24,028 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/332",
+      "relationship": "Open PR at 40,552 gas via 16-lane SWAR centered norm and reversal-convolution square sums; beaten by 16,524 gas."
+    },
+    {
+      "reference": "research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas via zero-padded memory-window lane extraction; beaten by 48,376 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT falcon_normalize semantics, q = 12289, norm bound 34,034,726, and 989-byte runtime cap."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via inline full-SWAR centering and reversal-convolution sum of squares.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+        "title": "ethfalcon-normalize512-evm full-SWAR centered norm (open PR)",
+        "authors": [
+          "Broccoli-madness"
+        ],
+        "relationship": "Open 39,144-gas SWAR direction; re-derived and extended with inlining, hoisted constants and shared even/odd reversal. No code copied.",
+        "priority_evidence": "Public open PR on MuncleUscles/pq-ratchets before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream MIT semantics and baseline.",
+        "priority_evidence": "Pinned upstream commit in target.json."
+      }
+    ],
+    "discovery_basis": "Checked credited rungs on research (frontier 72,404 gas) and open PRs base research (best #327 at 39,144 gas, #332 at 40,552 gas) on 2026-12-12; no credited or open submission at or below 24,028 gas was found."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-inline-24028.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-inline-24028.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xeA4f15EebE09078a1a4852Dd4E2DA25AbA893eF2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "faaz12 with AI assistance (Muse) re-derived the full-SWAR centering and reversal-convolution norm, hand-scheduled the inline loop with hoisted constants and shared even/odd reversal, and verified 24,028 worst-case Prague gas in 857 bytes against the pinned reference on a boundary+random corpus."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap; 24,028 gas is above the 4,000-gas hard bound. Deployment cost, transaction calldata gas, revert payload contents, and forward/inverse NTT stages are out of scope."
+}
