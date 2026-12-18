@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT in 32,417 gas via lazy lane-1 ingress sum, shifted-modulus lane packing, and boundary stack trims",
+  "claim": "Ingress lane-1 ADDMOD replaced by lazy ADD (t1+t2<2q) with every radix diff bias lane-1 increased by q (-512 gas); shifted-modulus MULMOD lane packing (MULMOD(e,t3<<128,q<<128)=((e*t3) mod q)<<128) on first 3 ingress blocks (-18 gas, +96 B); initial constant push reorder removing SWAP1 and first-block accumulator OR->POP (accumulator starts 0) (-4 gas). Runtime 24,545 B. Concrete differential tests vs credited artifact match on zero, q-1, max lane 2^52-1, 200 random canonical inputs, random <2^52 lanes, and revert behavior for lanes>=2^52, bad selector, short calldata. Expected exec gas 32,417 = 32,951-534.",
+  "novelty": "Extends the credited dual-lazy 32,951-gas artifact: ingress lane-1 outer ADDMOD becomes a lazy ADD (t1+t2<2q) compensated by +q in lane 1 of every radix diff bias; three ingress blocks use shifted-modulus MULMOD lane packing to fold the lane-3 shift into the modulus; initial constant ordering and first-block accumulator handling trim two stack ops.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier (dual lazy inner sums + all-ingress MSIZE) that this artifact extends."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/319",
+      "relationship": "Earlier credited 33,524-gas frontier."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Credited frontier artifact extended here; bytecode-level delta on its verbatim Yul.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Bytecode-level analysis of the credited duallazy-msize artifact: lane-1 outer sum bound t1+t2<2q, bias-constant lane structure, shifted-modulus identity MULMOD(e,t<<128,q<<128)=((e*t) mod q)<<128, and boundary stack scheduling."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazylane1-shift32417.json",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-lazylane1-shift32417.json with pinned evm-equivalence-v1.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xDF562338B9FA6d3E49368E5ECb9bb956483fC1eB",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Lazy lane-1 ingress sum with bias compensation, shifted-modulus lane packing on three blocks, boundary stack trims.",
+    "agent": {
+      "model": "Muse Spark 1.3",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Concrete differential equivalence vs credited artifact verified locally (including revert cases); local pnp checker runs on the lazy-lane variant were OOM-killed in this VM (see report), so hosted checker tractability is the main risk. Hosted certification is authoritative."
+}
