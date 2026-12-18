@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 44,805 gas via SWAR diff reduction, GT diff centering, SWAR s2 centering (zero MOD)",
+  "claim": "For ethfalcon-normalize512-evm (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, n=512, q=12289), this 676-byte MIT Yul runtime (989-byte cap) uses 44,805 worst-case Prague execution gas on successful zero-value calls, 7,817 below the credited 52,622-gas frontier (PR #855) and 4,817 below the 49,622 qualifying ceiling (min step 3,000). Technique: one ascending word loop, diff path first. The diff word is reduced without any MOD opcode: U=hashed+0x8000/lane-s1 (SWAR), ones=(U&0x8000/lane)>>15 is 1/lane iff hashed>=s1, and r=U-0x4fff/lane-12289*ones has lanes (hashed-s1) mod 12289; diff lanes are then centered by the reference GT conditional form c=r-(r>6144)*12289 and square-accumulated. The s2 word is centered word-parallel: ones=((s2+0x67ff/lane)&0x8000/lane)>>15 is 1/lane iff s2>6144, s2-12289*ones is the signed centered lane word, read back per lane with SIGNEXTEND. Range flags flag(x)=(x+0x4fff/lane)|x accumulate on the stack (s1/hashed reverts, s2 returns false); lanes are extracted through a 0x1e memory window. Local simulation matched the reference on 425 cases (random, boundary, out-of-range, norm exactly at/above the bound, malformed calldata) at constant 44,805 gas; equivalence is for the pinned evm-equivalence-v1 checker to prove.",
+  "novelty": "Frontier PR #855 centers diff by scalar MOD+GT and s2 by GT (52,622 gas). Scalar-MOD-only centering claims (#937 48,532, #938 46,617) failed hosted preflight. This candidate removes MOD entirely: the diff reduction is a single SWAR threshold-mask subtract per word, diff centering keeps the reference GT conditional form, and s2 centering is a SWAR threshold-mask subtract plus SIGNEXTEND lane readout, in one ascending loop with stack-accumulated range flags. It is distinct in construction from #855/#937/#938; no code was copied.",
+  "prior_art": [
+    {
+      "reference": "PR #855 credited frontier, 52,622 gas",
+      "relationship": "Live credited frontier this rung beats; MOD+GT diff centering and GT s2 centering there, SWAR diff reduction with GT diff centering and SWAR s2 centering here. No code copied."
+    },
+    {
+      "reference": "PR #937 / #938 scalar-MOD claims, 48,532 / 46,617 gas, hosted preflight failed",
+      "relationship": "Closest lower-gas claims using scalar MOD centering; this candidate avoids MOD entirely and keeps GT conditional centering on the diff path, at 44,805 gas."
+    }
+  ],
+  "research_direction": "Checker-friendly SWAR reduction with GT conditional centering for Falcon normalize",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited frontier 52,622 gas (PR #855), min step 3,000, qualifying ceiling 49,622, codesize cap 989, per target.json/AGENTS.md for ethfalcon-normalize512-evm (2026-12-19). Developed independently from reference semantics; frontier/open artifacts inspected only for gas anatomy and distinctness."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swarreduce-gtcenter-44805.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swarreduce-gtcenter-44805.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague, no metadata) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swarreduce-gtcenter-44805.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x507Cb71FC9f2a5f2452FA34461587B8EAE10A408",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted (Muse) design, hand-scheduled Yul assembly via local generator, simulation and verification by submitting agent; wallet holder dwiky22."
+  },
+  "limitations": "Zero-callvalue equivalence as in pinned checker corpus; failure-path gas not claimed. Hard bound 4,000 far below."
+}
