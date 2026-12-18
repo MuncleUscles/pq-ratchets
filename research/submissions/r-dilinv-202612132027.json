@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM inverse NTT in 33,087 gas with q-multiple packing and one offset per column",
+  "claim": "The pinned local evm-equivalence-v1 checker rebuilt this 2,385-byte Yul runtime and proved equivalence to the ZKNox nttInv(uint256[32]) reference over all calldata at zero call value. The exact worst-case Prague exec_gas is 33,087, saving 248,517 gas against the 281,604 reference and 2,912 gas (8.09%) against the 35,999 gas of credited PR #311. This clears the 2,800 step by 112 gas. ETHDILITHIUM verification can use the same compact ABI, reject every lane at or above 8380417 and return canonical coefficients with the 8347681 scale.",
+  "novelty": "The upstream transform reduces each butterfly. #311 carries two channels at radix 2^136 after the first modular difference and masks the low channel at projection. Here the sum multiplier B = 2^138 + 1900478 is divisible by q, so MOD or MULMOD on the entire packed word recovers the difference channel. The high channel uses SHR 138. Moving the inverse-length scale into the first difference roots saves 32 terminal MULMODs by replacing them with MOD. One offset on the column + 0x700 read propagates to all 16 output pairs of that column. Reversing a difference with the complementary root 5234739 makes all eight offset multipliers positive. A signed representative for 0x79dc5d keeps the correction within 138 bits even under independent 32-bit lane bounds. A backwards stack search chains all four terminal calls, leaving only the last continuation to select the next column or compaction. The scalar stores form 92-byte strips compacted in place. Open #634 describes masked even-lane extraction at a claimed 32,716 gas. This implementation keeps full 32-bit extractions and the reference ADDMOD differences.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/311",
+      "relationship": "Direct MIT predecessor. I used its inverse tiles, paired sums and differences, compact guard and scaled fourth-root projection. This extension changes the encoding, where the offset is introduced, the projection factors and the stack schedules."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream MIT Gentleman-Sande transform, twiddles and inverse-length scaling. The enrolled wrapper checks the compact input and returns compact coefficients."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/288",
+      "relationship": "Earlier two-lane radix-16 inverse with first-layer scalar extraction, intermediate reductions and overlapping scalar output stores."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/305",
+      "relationship": "Earlier two-pass inverse with a factored fourth root and overlapping stores."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/285",
+      "relationship": "The forward NTT uses a CRT basis change and observes a channel modulo q. The inverse here builds the q-multiple basis at ingress and recovers the other channel by a high shift."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethdilithium-nttfw256-direct-radix4-31400.json",
+      "relationship": "A related forward transform seeds a unit-weight path. The inverse offset here propagates with eight different multipliers through the last four stages."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/634",
+      "relationship": "The open snapshot describes masked even-lane extraction and claims 32,716 gas. The supplied survey reports a failed preflight."
+    }
+  ],
+  "research_direction": "Propagate a shared offset through the last four inverse NTT layers and project one channel modulo q from a whole word.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/311",
+        "title": "Compact ETHDILITHIUM inverse NTT in 35,999 gas with a reduction-free seven-layer core",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct MIT predecessor. I used its inverse tiles, paired sums and differences, compact guard and scaled fourth-root projection. This extension changes the encoding, where the offset is introduced, the projection factors and the stack schedules.",
+        "priority_evidence": "Credited ledger rung pr-311-bac31e49299d-35d459904eef, merged 2026-12-11, precedes this work."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttInv",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Upstream MIT Gentleman-Sande transform, twiddles and inverse-length scaling. The enrolled wrapper checks the compact input and returns compact coefficients.",
+        "priority_evidence": "Pinned in target.json at ZKNoxHQ/ETHDILITHIUM commit f9f4fe1d84e68304b425e054c273c276fe44ba11."
+      }
+    ],
+    "discovery_basis": "Searched the supplied pq-ratchets research checkout, including the inverse artifacts for #288, #305 and #311, the sibling NTT rungs #128 and #131, and the forward CRT and direct radix-four records. Compared the pinned ZKNox implementation and the 2026-12-13 open-pull snapshot, where only #634 names this target. The search was offline."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-dilinv-202612132027.json",
+    "reproduce": "Run pnp check research/submissions/r-dilinv-202612132027.json to rebuild the strict-assembly Yul source with solc 0.8.37+commit.f401782d for Prague, optimizer disabled, and run the local evm-equivalence-v1 checker for ethdilithium-nttinv256-evm.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The theorem covers success status and exact successful return data at zero call value for the enrolled compact ABI. Revert payloads, failure-path gas, deployment, transaction overhead, caller costs and the rest of the signature verifier are outside the comparison. The result remains above the 6,000 hard bound. Hosted preflight and credit are separate."
+}

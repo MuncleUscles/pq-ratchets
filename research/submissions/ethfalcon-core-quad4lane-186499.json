@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 186,499 gas via 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, 2x-unrolled Pass-2/Pass-3 loops, and unit-c0 projective L4-L7",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 186,499 worst-case Prague EVM execution gas with 3,988 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 199,529-gas frontier (PR #320) by 13,030 gas (-6.53%, clearing the 186,529 qualifying ceiling under min_step_delta = 13,000), on PR #300 (213,488 gas) by 26,989 gas (-12.64%), and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,119,491 gas (-85.72%, 7.00x speedup).",
+  "novelty": "Advances ethfalcon-core-evm from 199,529 gas (PR #320) to 186,499 gas (-13,030 gas) within 3,988 / 4,045 B through six coordinated changes: (1) Full 4-lane (T = 2^64) Pass-3 inverse NTT with ADD-packed Pass-2 outputs (y0 + (y1<<64) + (y2<<128) + (y3<<192)) and nested M192/M128/M64 extraction in inv_p3_l9: doubles Pass-3 throughput from 2 lanes (B = 117) to 4 lanes, halving INV_BUF from 8,192 B to 4,096 B and cutting inv_p3_outer from 16 to 8 iterations while keeping ModNormalizer linear-mode cancellation exact. (2) Algebraic NTT twiddle-ratio compression: exploits K1^2 == K2, w9*K1 == -1, and exact inter-quad / inter-word constant ratios (w9_q0/w9_q1 = 4134, K1_q0/K1_q1 = 10984, w8_w1/w8_w0 = 10984, w9_w1/w9_w0 = 3542, K1_w1/K1_w0 = 6429 mod Q) to halve TBL_WRD from 32 entries to 16 per-group entries (-368 B), funding 2x unrolling of both fw_p2_word (Quad 1 + Quad 0 inline) and inv_p3_l9. (3) Unit-c0 projective radix-4 stages (d = 1 -> c0 = 1) on all 16 Inv L4+L5 groups (-32 B in TBL_GRP, eliminating c0 unpack and 32 MULs) and on three of four Inv L6+L7 blocks (m in {0, 2, 3}), staying strictly inside the 64-bit lane BIAS4 = Q<<49 headroom (exact D3 half-width 0.3493 * 2^64 < 0.3750 * 2^64). (4) Shared d0c = d0 + 1480*Q on Quad 1 (t0 = d0c + d1, t02 = t0 - t2, cancelling 1480*Q identically in D3 = (Y1 - Y2)*w3) combined with backwards beam-scheduled stack allocation across p1_col, p1_rows, fw56, Pass-2 blk4, inv_l45, and inv_p3_outer (including 1-SWAP4 consumption of w9 and K1 in Quad 0 Call 2). (5) 32-byte permanent zero gaps after M_WTW (0x80..0x9F) and TBL_WRD (0x6E0..0x6FF) preventing symbolic memory overlap during constant SAR 240 twiddle unpacking. (6) Compacted memory map (max_mem = 0x2720, mem_cost = 1,130 gas). Local Z3 prove_equivalent succeeds in 512.9s (6 ref paths, 4 cand paths, 14 bv + 1 int pair, exact 186,499 gas).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas (4,021 B, 16-register Pass-1 transpose, MSIZE MSTORE streaming, 2-lane B = 117 Pass 3). This rung improves by 13,030 gas (-6.53%) via 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, 2x-unrolled Pass-2/Pass-3 loops, unit-c0 L4-L7, and beam-scheduled stack kernels."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+      "relationship": "Prior credited frontier (213,488 gas); this rung improves by 26,989 gas (-12.64%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/297",
+      "relationship": "Earlier credited frontier (226,653 gas); this rung improves by 40,154 gas (-17.72%)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target (1,305,990 gas baseline)."
+    }
+  ],
+  "research_direction": "Sub-187k ETHFALCON-512 core via 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, 2x-unrolled Pass-2/Pass-3 loops, and unit-c0 projective radix-4.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 199,529-gas frontier on ethfalcon-core-evm improved here by 13,030 gas (-6.53%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-11."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+        "title": "ethfalcon-core-evm: 213,488 gas via zero-call subtree-fused dual-SWAR, single-bias Pass-3 B_H0, and AND-LT Stage 1",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Prior credited frontier on ethfalcon-core-evm.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/297",
+        "title": "ETHFALCON-512 verification core in 226,653 gas via register-resident reverse-scheduled inverse tile and literal MSIZE twiddles",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Earlier credited frontier on ethfalcon-core-evm.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      }
+    ],
+    "discovery_basis": "Inspected upstream/research (live frontier PR #320 at 199,529 gas) and all open PRs against research (only open ethfalcon-core-evm PR #761 failed preflight with timeout). Designed and locally verified the 186,499-gas kernel with exact solc 0.8.37 rebuild (3,988 / 4,045 B), all 20 corpus vectors, and unmodified evm-equivalence-v1 Z3 equivalence proof in 512.9s."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-quad4lane-186499.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-quad4lane-186499.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Designed and implemented the 186,499-gas ETHFALCON-512 verification core with 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, 2x-unrolled Pass-2/Pass-3 loops, unit-c0 L4-L7, and beam-scheduled stack kernels; verified exact solc 0.8.37 rebuild (3,988 / 4,045 B), all 20 corpus vectors, and full local Z3 equivalence (512.9s, 186,499 gas)."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound."
+}
