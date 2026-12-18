@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 68,554 gas via 8-lane packed window and scalar centering",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 68,554 worst-case Prague EVM execution gas with 817 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d, optimize=false). This cuts 3,850 gas below the live 72,404-gas credited frontier, exceeding the 3,000-gas min_step_delta, and 233,258 gas below the 301,812-gas baseline.",
+  "novelty": "Each packed word is stored once per half and its eight 16-bit lanes are read as one 128-bit window (MLOAD >> 128). The s1/hashed difference is formed lane-wise inside the packed window by adding 12289 per lane before subtracting, which cannot carry or borrow between lanes because each lane result stays in 1..24577. Lanes are then extracted scalarly for centering and squared-norm accumulation, keeping the symbolic expression per-lane. Range validation for all three inputs uses a packed guard: and(or(w, w + 0x4fff...), 0x8000...) flags any lane >= 12289, since good lanes sum below 0x8000 without carry and bad lanes either set the lane top bit or carry into it.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction, per-lane norm). This 8-lane packed-window design cuts 3,850 gas below it with scalar centering and a packed range guard."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/344",
+      "relationship": "Open prior art claiming 24,028 gas via inline full-SWAR centering and shared reversal-convolution norm; its hosted preflight failed (checker SIGKILL), so the credited frontier has not moved. This candidate avoids the convolution norm entirely in favor of scalar per-slot squares and copies no code from it."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via packed-window lane extraction with scalar centering.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://ethpq.org/research/",
+        "title": "ETHPQ live frontier",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Shows the credited L2-norm frontier at 72,404 gas at submission time; open lower-gas PRs lack passing hosted preflight.",
+        "priority_evidence": "Checked live immediately before scaffolding on 2026-12-13."
+      }
+    ],
+    "discovery_basis": "Checked the live ethpq.org frontier (72,404 gas) and open pq-ratchets PRs on research immediately before scaffolding; all lower open claims checked lack passing hosted preflight, so the credited frontier is unchanged. Candidate built and differentially tested locally before submission."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-packed8-68554.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-packed8-68554.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d (optimize=false), verify equivalence to the pinned reference, and measure worst-case Prague exec_gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xe904Eb21c00324F2D865aEB2Da9400A34ACE7D4A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the 8-lane packed-window extraction, lane-wise packed difference, scalar centering/squared norm, and packed range guard in original MIT-licensed Yul (817-byte runtime, 68,554 worst-case Prague exec_gas)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas (including the EIP-7623 floor), and NTT stages are out of scope."
+}
