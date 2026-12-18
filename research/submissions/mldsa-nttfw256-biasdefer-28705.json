@@ -1,0 +1,37 @@
+{
+  "attribution": {
+    "contributions": "Implemented bias-deferred pass-3 output combine on the PR #250 frontier DAG, verified locally against the frontier bytecode with a Prague EVM interpreter; hosted evm-equivalence-v1 preflight is authoritative.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xFe1c291B01CEA093002Ac8E0AA51DdfbA5398eF1"
+  },
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (PR #250 frontier) to 28,705 (-669 gas, clearing the 490-gas minimum step by 179 gas) at 24,507 runtime bytes, verified by evm-equivalence-v1.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/mldsa-nttfw256-biasdefer-28705.json",
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttfw256-packed-evm",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-biasdefer-28705.json rebuilds the exact 24,507-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker."
+  },
+  "kind": "algorithm",
+  "limitations": "Equivalence covers success flag and return payload as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 28,705-gas runtime remains above the 6,000-gas hard bound.",
+  "novelty": "Defers the three per-kernel bias adds (+q, +2q, +2q) in the pass-3 scalar output combine into a single packed constant C = 2q*B + q*B^2 + 3q*B^3 (B = 2^64) added once per output word, with ADD instead of OR lane combines so negative deferred lanes borrow exactly; C is read from a dead spill slot for early kernels and pushed inline later to fit the EIP-170 cap. All Montgomery, guard and MULMOD terms are unchanged from the frontier.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (mldsa-nttfw256-dag-handoff-29374, 29,374 gas)",
+      "relationship": "Live merged frontier for mldsa-nttfw256-packed-evm; this candidate is a local surgery on its pass-3 output combine only, improving by 669 execution gas."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Started from the merged frontier artifact (PR #250, 29,374 gas). Profiled the 64 identical pass-3 combine segments, derived the deferred-bias identity L1 = L1'+2q, L2 = L2'+q, L3 = L3'+3q, and verified exact equivalence and gas with a local Prague EVM interpreter against the frontier bytecode (random and edge canonical inputs, invalid-lane, selector and calldata-length cases).",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "Bias-deferred packed-constant output combine for packed ML-DSA forward NTT on Prague EVM",
+  "schema_version": 3,
+  "title": "mldsa-nttfw256-packed-evm: 28,705 gas via bias-deferred output combine"
+}
