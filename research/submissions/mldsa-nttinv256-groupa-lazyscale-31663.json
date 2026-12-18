@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 31,663 gas via Group A ADDMOD-to-ADD, doubled packed biases and lazy-scale multiplier folding",
+  "claim": "21,828-byte Yul runtime measures 31,663 Prague gas for mldsa-nttinv256-packed-evm (-640 vs credited PR #515 at 32,303; step 530, ceiling 31,773, margin 110). Local evidence: structLogs and receipt exec gas both 31,663 (zero input; receipt gasUsed 60,919 - intrinsic 29,256); difftest vs reference 0/857 mismatch (640 random full-domain lanes <2^52 over 16 seeds, 80 near-max, 60 canonical, 40 random 2^40/2^48, seed-42 corpus, boundary/sparse/revert cases). Hosted evm-equivalence-v1 check is authoritative.",
+  "novelty": "On the credited #515 schedule: (1) converts the 64 Group A ADDMOD sites (addends < q, SHL-packed lane 1, per-site modulus supplied by a dedicated DUP) to ADD and deletes that DUP (-8 gas/site, -512 total); lane 1 then carries [0,2q) unreduced, so every uniform packed diff bias constant (per-lane multiple of q) is doubled at the same PUSH length (0 gas) to keep every packed subtraction borrow-free under the widened lane-1 excursion - without the doubling, full-domain difftest fails on lane-1 borrows; (2) folds the 0x3ffe final multiplier into the feeding Montgomery twiddles of the 16 size-5 final output pairs by scaling those pairs' lazy residues by 16382 (feeding twiddles 0x7eafd->0x2e2610, 0x27cefe->0x6d2e19 with Montgomery K=w*(-q^-1) mod 2^32 recomputed where K is applied to the operand copy; paired 0x7b60bc->0x3681ff; 0x3ffe multiplier becomes 1 and its PUSH+MUL are deleted, -8 gas/pair, -128 total).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Credited 32,303-gas frontier (bias-carry); this submission extends its schedule and dataflow."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Earlier credited 32,951-gas record on which the Group A ADDMOD-to-ADD and lazy-scale transforms were first derived."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "ML-DSA packed inverse NTT at 32,303 gas (bias-carry)",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Credited frontier record and comparison baseline; schedule, ingress and Montgomery dataflow inherited.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Re-derived ADDMOD addend bounds (Group A addends < q with dedicated modulus DUP vs Group B resident-modulus sites whose lane-0 sums reach 2^54 and cannot go unreduced), lane-1 bound propagation showing packed diff biases must double to keep subtractions borrow-free with unreduced lane-1 sums, and a scale-component analysis of the final butterfly pairs showing 16 size-5 pairs whose lazy residues can be scaled by 16382 through their feeding Montgomery twiddles alone. Trace bounds on 28 inputs: feeding-operand lanes 25.2q-36.3q, scaled diff-operand lanes 63.0q-64.9q (bias form), all lane products < 2^64, Montgomery correction range r<2q preserved."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-groupa-lazyscale-31663.json",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-groupa-lazyscale-31663.json with pinned evm-equivalence-v1.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xdcd2ff13d34160b4dAf1c72511Dda102A6d71862",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Group A ADDMOD-to-ADD with doubled packed biases, lazy-scale 0x3ffe multiplier folding for 16 output pairs."
+  },
+  "limitations": "Local Prague anvil measurement and difftest evidence only; hosted certification is authoritative. The variant changes intermediate result terms vs the reference (unreduced lane-1 sums, scaled lazy residues); local verify_ratchet.py --local-dev was OOM-killed (exit 137, ~261s) on a 6 GiB VM with no verdict, so checker int-lifting load is the main risk."
+}
