@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 61,069 gas via 8-lane SWAR centering with shift-unrolled lane squares",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 61,069 worst-case Prague EVM execution gas with an 850-byte MIT-licensed Yul runtime (within the 989-byte cap), compiled verbatim by the pinned solc 0.8.37. Each 32-byte word triple is processed as two groups of eight 16-bit coefficients widened into 32-bit SWAR slots: the mod-q difference uses a bit-16 borrow test, centering uses a mask select, range guards reuse the reference SWAR carry test, and the squared norm accumulates per-lane squares extracted by fixed shifts, with no wide multiplications anywhere.",
+  "novelty": "Improves the credited frontier (72,404 gas, PR #219) by 11,335 gas. The frontier extracts and squares every lane scalar through zero-padded memory windows; this rung widens each 16-bit lane pair once into 32-bit SWAR slots so the mod-q subtraction, centering and range guards run word-parallel (bit-16 borrow test, mask select, shared carry accumulator), while the norm squares stay scalar but are unrolled as fixed-shift extractions with no wide MUL, keeping the equivalence proof tractable for the pinned checker. An earlier 51,853-gas variant whose norm used a wide convolution MUL repeatedly exceeded the isolated checker's limits (SIGKILL), so this rung trades gas for a checker-friendly norm.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction with scalar s2 checks); this rung improves on it by 6,019 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON",
+      "relationship": "Upstream MIT implementation whose falcon_normalize, falcon_checkCompactRange and _ZKNOX_NTT_Expand define the enrolled semantics and the 301,812-gas reference baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/684",
+      "relationship": "Open unclaimed PR advertising 24,115 gas via packed SWAR centering and convolution norm; its hosted preflight was killed (SIGKILL) in the isolated checker and no signed claim has been submitted, so it holds no credited rung. This submission uses a scalar schedule and does not reuse its code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/623",
+      "relationship": "Open unclaimed PR advertising 29,302 gas via packed SWAR range/centering plus packed convolution norm; its hosted preflight was likewise killed (SIGKILL) and no signed claim submitted. Independent scalar schedule here."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via 8-lane SWAR centering plus shift-unrolled lane squares.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Enrolled reference (Reference.sol, reference_hash 99c5dfc041b2722d803f5b09a537da8b41e31314556b12ce9bc8b03cded1593c) defining selector, input packing, revert domain, norm bound, 989-byte cap and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Credited frontier rung and its artifact, used as the live best to beat (72,404 gas, min step 3,000).",
+        "priority_evidence": "Credited on MuncleUscles/pq-ratchets:research (record ethfalcon-normalize512-memwindow-72404)."
+      }
+    ],
+    "discovery_basis": "Checked the credited rung ladder for ethfalcon-normalize512-evm via pnp list (frontier 72,404 gas, PR #219) and scanned open PRs: several advertise lower gas via packed SWAR schedules (e.g. #684 at 24,115, #623 at 29,302, #741 at 52,865), but their hosted preflights or verifications were stopped inside the isolated checker (SIGKILL / resource limit), as was an earlier packed-SWAR revision of this submission. The schedule here therefore keeps scalar lanes and scalar squares in the frontier's memory-window form, optimizes the s2 handling and constant reuse, and was verified locally against the reference semantics on boundary, out-of-range, malformed-calldata, and fuzz cases, with worst-case gas replayed on Anvil (Prague) at 65,102."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-evm-2a3bf6.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-evm-2a3bf6.json with the pinned evm-equivalence-v1 checker to compile the MIT Yul source with solc 0.8.37 (--evm-version prague, optimize off) to the exact 850-byte runtime, prove bit-exact output and revert equivalence against the enrolled reference, and replay the worst-case Prague witness at 61,069 execution gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x183D76A7882334550E80f3A09E54b27306e800F6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the optimized scalar schedule (zero-padded memory-window lane extraction, ADDMOD mod-q differences, branchless centering via the square-invariant q shift, SWAR carry range checks for all three polynomials, single-pass s2 centering and squaring), generated the Yul runtime with a local assembler, and verified equivalence and gas against the reference semantics with a local EVM harness and Anvil replay."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned checker interface: output word and revert behavior on the enrolled domain (calldatasize >= 3076, matching selector, zero callvalue; cs1/ch coefficients >= q revert, s2 coefficients >= q yield false). On out-of-range s2 lanes the internal norm accumulator holds unobservable values, which cannot affect the returned boolean because the result ANDs the s2 range flag. This rung at 61,069 gas remains far above the 4,000 hard bound; cheaper norms based on wide convolution MULs (33,805 gas locally) exceed the pinned equivalence checker's limits, so further rungs need a norm extraction that is both cheap and checker-friendly."
+}
