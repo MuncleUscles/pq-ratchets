@@ -1,0 +1,49 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 25,257 gas via single-add SWAR range flags and reversal-convolution norm",
+  "claim": "The artifact reaches 25,257 exec_gas on ethfalcon-normalize512-evm (934-byte runtime, cap 989), down from the 301,812 reference and below the 72,404 live frontier by more than the 3,000 min step. Technique: calldata-streaming SWAR over 16-bit lanes with a single-add range flag per polynomial (acc |= (x + 20479*ones16) | x; lane >= q iff bit15 set, carry contamination only false-flags when a true bad lane exists), borrow-free biased abs-diff and centering selects, and the centered sum of squares as a 16-lane reversal convolution split into even/odd 32-bit-slot dots, hand-scheduled as stack assembly in Yul verbatim for byte-identical solc 0.8.37 rebuild.",
+  "novelty": "Compared with the reference (301,812) and the live credited frontier (72,404, pr-219), this rung removes per-coefficient memory expansion: 32 word triples stream from calldata in registers, range checking collapses to one SWAR add per polynomial with an exact OR-reduced outcome, centering is borrow-free lane selects, and the norm is a reversal-convolution dot instead of 512 scalar multiply-adds. Original implementation from Reference semantics; no open PR code was read or copied. Differential-tested on 74 cases with 0 mismatches.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #538 (open claim 16,508 gas, SWAR complemented convolution, checker-extension note)",
+      "relationship": "Lower open claim on the same target, disclosed for the jury. Not copied and its code was not read; this candidate uses reversal-convolution dots, not complemented convolution, and would not satisfy the step if #538 credits first."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #393 (open claim 20,396 gas, full-SWAR complemented norm)",
+      "relationship": "Lower open claim on the same target, disclosed from its title only. This candidate's norm identity (16-lane reversal convolution, even/odd 32-bit-slot dots) differs from the complemented-norm family named there."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #416 (open claim 20,704 gas, stack-resident full-SWAR centering and interleaved reversal-convolution norm)",
+      "relationship": "Closest technique family by title and a lower open claim. This candidate was written independently from Reference semantics with single-add SWAR range flags; no code from #416 was read."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #684 (open claim 24,115 gas on ethfalcon-normalize512-evm)",
+      "relationship": "Lower open claim disclosed from its title only; no code read. If it credits first, the frontier drops below this candidate plus the 3,000 step and this rung would not satisfy the step."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #740 (open claim 33,805 gas, 8-lane SWAR slots with reversal-dot sum of squares)",
+      "relationship": "Same broad reversal-dot family at a higher claimed gas; this candidate is lower at 25,257 with 16-bit lanes and single-add range flags. Titles/claims only were scanned, no code read."
+    }
+  ],
+  "research_direction": "SWAR lane-parallel centered norm for ETHFALCON normalize512",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Searched credited rungs via pnp list (frontier 72,404) and open PR titles/claims for ethfalcon-normalize512-evm (lowest open claim 16,508 in #538; also #393, #416, #684, #740 disclosed in prior_art). Only titles and claimed gas were read; no open PR code was read or copied. Implementation derived from the pinned Reference semantics, identities validated on 3,000 random cases, differential-tested on 74 cases."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-reversal-norm.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-reversal-norm.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, --strict-assembly --evm-version prague --metadata-hash none --no-cbor-metadata, optimize=false) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5604f765fDc3d72A8AC31AFd53d4cAB741C82C22",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original SWAR algorithm design, hand-scheduled stack assembly, Yul verbatim packaging, differential testing against the Reference (50 cases incl. boundaries and invalid lanes), and gas measurement on Anvil Prague. AI-assisted development; no open PR code was read or copied."
+  },
+  "limitations": "Equivalence covers success flag and returndata for supported calldata at zero call value; revert payloads and failure-path gas are not claimed (revert paths measured 25,222). Measured 25,257 exec_gas is far above the 4,000 hard bound, so this is an intermediate rung. Lower open claims (16,508-24,115) may credit first and move the frontier below this candidate plus step. Source uses Yul verbatim for byte-identical rebuild, which is less readable than plain Yul."
+}
