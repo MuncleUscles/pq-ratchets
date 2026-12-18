@@ -1,0 +1,45 @@
+{
+ "schema_version": 3,
+ "problem": "pq-ratchets",
+ "kind": "algorithm",
+ "title": "Compact ETHDILITHIUM forward NTT in 28,747 gas via common-scale radix-4 tiles (checker-shape extraction)",
+ "claim": "For the enrolled ethdilithium-nttfw256-evm target, the candidate measures 28,747 Prague frame gas in 2,352 of 2,353 bytes, down 2,653 gas from the finalized 31,400 record (PR #310 by Lord-Bogdanoff), clearing the 2,650 minimum step (rung <=28,750) by 3 gas. Differential testing against the enrolled reference passed 159 valid cases at constant 28,747 gas (zero, all q-1, alternating, single-lane edges, 100 random, 20 edge-biased), 96 invalid-lane cases revert-matching, and malformed-calldata cases (empty, selector-only, wrong selector, truncated) revert-matching; trailing calldata behaves identically to the reference. The Yul source rebuilds byte-for-byte with solc 0.8.37 --strict-assembly --evm-version prague. Checker status, disclosed plainly: the official evm-equivalence-v1 checker does NOT yet decide this artifact locally - symbolic execution completes (candidate 3 paths) but the Int-lifting decision on the ok/ok pair runs out of memory / times out, as it does for every variant of this design family tried. This filing establishes priority for a differentially-verified candidate while a sound checker extension (below) is developed; it is not a claim of hosted verification or finalized credit.",
+ "novelty": "Two radix-4 tile layers in 64-bit lanes share one tile2 scale (S1=151502, S2=-383783, Gamma=7821497, u=34681), so the final unscale is a single constant instead of per-block stack items. Tile1 is looped, tile2 outputs are stored unsplit and pair halves are extracted in the final phase, and chunk order [1,0,3,2] makes extraction bases arithmetic. Extraction spreads lanes with a disjoint shift/or (W = (((v<<160)|v)>>32) & MASK23, operands bit-disjoint so OR = ADD = MUL exactly), chosen so lane extraction reduces to byte extracts under symbolic simplification; a seed shift (Delta_i -= 10000*q in all four tile2 blocks) moves the signed lane-split intervals into a single window. A mul-extraction variant of the same design measures 28,539 gas / 2,350 bytes but has a worse checker shape (extraction reduces to extracts of a product); this checker-shape variant is filed first and the cheaper variant can be substituted if the checker extension generalizes to it.",
+ "prior_art": [
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/310",
+   "relationship": "Finalized 31,400-gas direct radix-4 record by Lord-Bogdanoff; packing convention, ingress, validation, preload and final projection structure are adapted from this artifact family. Full credit for the frontier this builds on."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/285",
+   "relationship": "Earlier compact forward implementation and comparison point."
+  },
+  {
+   "reference": "ZKNoxHQ/ETHDILITHIUM src/ZKNOX_NTT_dilithium.sol (pinned f9f4fe1d84e68304b425e054c273c276fe44ba11)",
+   "relationship": "Upstream MIT transform and packing convention; twiddle table and ABI are the enrolled reference's."
+  }
+ ],
+ "research_direction": "Common-scale 64-bit-lane radix-4 tiles with unsplit tile outputs and checker-shape (disjoint shift/or) lane extraction for compact ML-DSA forward NTT.",
+ "provenance": {
+  "mode": "extension",
+  "sources": [],
+  "discovery_basis": "Derived from the enrolled MIT reference twiddle table and the #310 artifact structure; scale search minimized u times output spread subject to 64-bit lane fit. Checker-shape extraction and seed shift were designed from lane_split instrumentation of the official checker: under an experimental (not yet sound, not filed) checker variant that assumes the lane bounds implied by the validation path condition, every lane_split call for this artifact succeeds (640x 2^64, 384x 2^128, 32x 2^23, zero failures), but prove_equivalent still OOMs on the definition/side-condition formulas. The sound extension route is to derive those lane bounds from the SWAR validation conjuncts (range-check pattern recognition, in the spirit of range_factoring) rather than assume them, plus canonicalizing candidate word/chunk-atom mod-q polynomials against the reference byte polynomials or slicing definitions per output word so the Int solver is not handed ~3,850 formulas."
+ },
+ "evidence": {
+  "kind": "ratchet",
+  "artifact_path": "research/artifacts/ethdilithium-nttfw256-common-scale-28747.json",
+  "reproduce": "Differential: run the artifact bytecode against the enrolled reference (265,723 gas) on valid/invalid/malformed calldata as described in the claim; gas is a constant 28,747 on valid inputs and the local simulator reproduces the #310 record at exactly 31,400 gas. Rebuild: solc 0.8.37 --strict-assembly --evm-version prague --bin on the artifact source reproduces the bytecode byte-for-byte (sha256 11a44b913ff4128cc5455d14ea9f9925a54717afd8929cd620df14ee250ad2d9). Checker: scripts/verify_ratchet.py --local-dev --checker evm-equivalence-v1 on this artifact currently OOMs/times out in Int-lifting (see claim); local-dev is not hosted verification in any case.",
+  "ratchet": "ethdilithium-nttfw256-evm"
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4",
+  "contributions": "acastellana, with Muse (Muse Spark). Looped common-scale redesign, scale search, checker-shape extraction and seed shift, differential and rebuild verification. Frontier structure adapted from Lord-Bogdanoff's #310 (see prior_art).",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "agent": {
+   "model": "muse-spark",
+   "harness": "muse"
+  }
+ },
+ "limitations": "Only the enrolled compact forward ABI and Prague successful-frame gas metric are covered. The official checker does not yet decide this artifact (Int-lift OOM, disclosed in the claim); no hosted verification, preflight pass, or finalized credit is claimed. The 28,747-gas figure clears the current rung by 3 gas, so any frontier move before merge can supersede it; a 28,539-gas mul-extraction variant of the same design exists locally as a follow-up if the checker extension generalizes."
+}
