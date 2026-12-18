@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM inverse NTT packed-pair projection and partial direct return",
+  "claim": "Candidate derived from the 35,999-gas direct-radix4 frontier; local interpreter measures 33,127 exec gas and estimated checker gas is about 33,185, below the 33,199 rung threshold. Pinned checker preflight is the authority for equivalence and metric.",
+  "novelty": "Signed ingress difference removes the ADDMOD reduction per pair; packed-pair terminal projection uses mulmod(L,k<<32,q<<32)=((L*k) mod q)<<32 so one MSTORE writes both lanes of a pair; odd output chunks are written directly at final positions and only even chunks are gathered by MCOPY; plus NOT elimination and a redesigned lane guard.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets",
+      "relationship": "Frontier direct-radix4 artifact ethdilithium-nttinv256-direct-radix4-35999.json on research branch; this candidate keeps its paired radix-4 core and optimizes ingress, projection and egress."
+    }
+  ],
+  "research_direction": "Lazy signed ingress and packed projection in GS inverse NTT",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Open PR check 2026-12-12: frontier 35,999, required <=33,199; competing open PRs #436 (33,050 claimed, preflight timed out) and #445 (32,908 claimed, preflight running) not yet credited."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mdnur11-dilinv-packed-direct.json",
+    "reproduce": "pnp check research/submissions/mdnur11-dilinv-packed-direct.json rebuilds the bytecode from artifact.source with solc 0.8.37 (--evm-version prague) and runs the evm-equivalence-v1 checker; hosted preflight runs the pinned checker on the exact PR bytes.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9ACec363C11aA0a4dbC1F8918ecBd92c1e3e5e2C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-assisted optimization of the credited frontier: signed ingress, NOT elimination, guard redesign, packed-pair projection, partial direct return."
+  },
+  "limitations": "Gas figure is a local interpreter measurement with an estimated checker correction; equivalence and worst-case metric are certified only by the pinned checker preflight. An earlier low-memory variant timed out in preflight; this variant keeps scratch beyond the A region to minimize memory aliasing."
+}
