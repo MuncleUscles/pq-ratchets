@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: hybrid pair/scalar s2 norm to 186086 gas",
+  "claim": "Artifact reaches exec_gas 186086 (frontier 199529, required <=186529): SWAR centering, top lane pair scalar squares, remaining pairs pair-squares; rest bytecode frontier identical, codesize 4021.",
+  "novelty": "Minimum pair-MUL load (192 vs 256) that still beats frontier by min step, after convolution (#622) and full pair (#627) variants were SIGKILLed by hosted checker. Segment opts: unmasked norm with single epilogue mask32, stack-top norm invariant.",
+  "prior_art": [],
+  "research_direction": "Solver-load-minimal SWAR norm",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Measured trade-off: each scalar position +442 gas / -32 pair-MUL."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-hybrid-186086.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-hybrid-186086.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-core-hybrid-186086.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9Ba838F0Bb11A53bfAa4afACAc0202c841E5F3ff",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-sonnet-4.5"
+    },
+    "contributions": "Design, bounds, 1246 differential cases 0 mismatches by submitting agent (Muse)."
+  },
+  "limitations": "Success+returndata equivalence at value 0 under the pinned checker; hosted tractability of the hybrid norm is unproven after SIGKILL on fuller SWAR variants."
+}
