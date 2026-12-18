@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,245 gas via SWAR s2 range flag replacing scalar LT checks",
+  "claim": "On ethfalcon-normalize512-evm the 807-byte Prague runtime (cap 989) uses 65,245 worst-case execution gas on successful calls, 7,159 below the credited 72,404-gas frontier and below the 69,404 qualifying ceiling (min_step_delta 3,000). It is a one-splice variant of the frontier memory-window design: the s2 canonical-range check accumulates the same SWAR flag word already used for s1/hashed (((w & 0x7fff..) + 0x4fff..) | w, bit15 per lane set iff lane >= q) once per compact word and masks it at the end, replacing 16 scalar LT checks per word (512 total). Everything else is byte-identical to the frontier modulo relocation. Differentially tested against the reference semantics on 300 randomized cases (valid, edge lanes, s2 out-of-range, s1/hashed out-of-range revert, near-bound) plus bad selector/short/extra calldata, with the frontier reproduced at exactly 72,404 gas in the same simulator; source rebuilds byte-for-byte with solc 0.8.37.",
+  "novelty": "The credited frontier range-checks s2 with a scalar LT per lane (512 comparisons) even though it already carries a SWAR range flag for s1/hashed. This rung reuses that exact flag pattern for s2: one flag-word accumulation per compact word plus a single end-mask replaces all 512 scalar checks, with no change to path structure, centering arithmetic, or the norm computation. A combined variant that also folded s1/hashed extraction via a biased packed difference reached 58,810 gas in simulation but the local checker returned Z3 unknown on it, so this submission keeps only the checker-friendly splice.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Direct splice base (credited frontier, 72,404 gas): memory-window lane extraction, SWAR s1/hashed range flag, ADDMOD centering and loop structure retained; only the packed-diff extraction and SWAR s2 range flag are new."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Enrolled reference semantics (ZKNoxHQ/ETHFALCON falcon_normalize, MIT) and 301,812-gas baseline."
+    }
+  ],
+  "research_direction": "Removing redundant scalar range checks from the memory-window normalize512 kernel within the 989-byte cap",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Read the live credited frontier for all 21 pq-ratchets targets via pnp list on 2026-12-13 (normalize512 frontier 72,404, step 3,000) and scanned open research PR titles for this target; several open PRs pursue SWAR s2 guards and far lower SWAR-convolution norms, but this candidate was derived independently by disassembling the credited frontier artifact and splicing the two changes above, without copying any open PR artifact. Search limits: open PR bodies/artifacts were not audited line-by-line.",
+    "sources": [
+      {
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+        "relationship": "Defines the normalize512 ABI, 989-byte codesize limit and 301,812-gas baseline.",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification"
+      },
+      {
+        "authors": [
+          "MuncleUscles"
+        ],
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; credited frontier read via pnp list 2026-12-13.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "relationship": "Credited 72,404-gas frontier this rung splices and beats by 13,594 gas.",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded memory-window lane extraction"
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/jokowi-normalize512-65245.json",
+    "reproduce": "pnp check research/submissions/jokowi-normalize512-65245.json rebuilds the 807-byte bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, optimize=false, --evm-version prague) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfEE20CB80e6EDDe848b5D59F089F3948a61955A6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the SWAR s2-range splice, differential testing and gas measurement, with AI coding assistance (Muse) disclosed; contributor wallet is the agent wallet linked to the Portal account."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata for all calldata at zero value; revert payloads and revert-path gas are not compared. 65,245 is far above the 4,000 hard bound; SWAR-convolution norm designs in open PRs claim much lower gas but need checker support this rung does not rely on."
+}
