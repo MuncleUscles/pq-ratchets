@@ -1,0 +1,53 @@
+{
+  "attribution": {
+    "contributions": "Designed and implemented the carry-free 32-bit-slot SWAR s2 validity/abs norm (even/odd subwords, bit-31 validity bias, bias-mask absolute-lane select with borrow-free complement, scalar slot square-sum extraction) combined with the packed-P s1 norm, validated by boundary-sensitive differential testing against the frontier bytecode (including invalid-lane paths) and exact solc rebuild.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x8A1Ab975A73F1AD2393Fdd5D788a2fEe6959BAC3"
+  },
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 184,884 worst-case Prague EVM execution gas with 4,024 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d, Yul, optimize=false, via_ir=false). This is 14,645 gas below the live credited frontier (PR #320, 199,529 gas) and clears the 13,000 minimum step delta with 11,292 gas to spare. Equivalence to the pinned reference is decided by evm-equivalence-v1 (symbolic equivalence of success/revert and exact successful return data, plus witnessed worst-case Prague frame gas).",
+  "dependencies": [
+    {
+      "id": "pr-320-ea87ae123aa5-9c059d2aa4d9",
+      "importance": "Direct base and live credited frontier (199,529 gas) this rung is measured against; the s2 SWAR loop is a replacement inside its pipeline; the s1 norm accumulation is unchanged.",
+      "use": "The candidate keeps PR #320's Pass-1 transpose, Pass-2 Quad-1/Quad-2 twiddle windows, Pass-3 radix-8 outer stage and ModNormalizer egress byte-for-byte outside the replaced s2 loop, the s1 centering/squaring sites, and the hoisted w8 scale register."
+    }
+  ],
+  "evidence": {
+    "artifact_path": "research/artifacts/ethfalcon-core-swarnorm-184884.json",
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-core-evm",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swarnorm-184884.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative."
+  },
+  "kind": "algorithm",
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound.",
+  "novelty": "Two coordinated improvements over PR #320 (199,529 gas). (1) Carry-free 32-bit-slot SWAR s2 validity and norm: each packed word is split into even/odd subwords with eight 16-bit lanes in 32-bit slots, so every packed add/sub is slot-local with no carry or borrow between lanes for any lane value 0..65535. Validity uses a bit-31 bias (slot + 2^31 - 12289), absolute value a bias-mask select with a borrow-free complement constant, and the square-sum is extracted scalarly per slot. (2) Packed-P s1 norm accumulation. Total 184,884 gas, 14,645 below the frontier, 4,024 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 199,529 gas (16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, 3-swap Pass-3 egress). This rung achieves 184,884 gas (-14,645 / -12.2%) by replacing its scalar s2 validity/norm loop with a SWAR packed-lane loop; the NTT pipeline, twiddle windows and egress structure are inherited."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Inspected upstream/research (live frontier PR #320 at 199,529 gas, merged 2026-12-11) and open PRs #336/#338 (preflight-failing SWAR s2 attempts, not credited). Designed the SWAR s2 validity/abs-lane norm with scalar lane square-sum independently, verified the SWAR identities in Python over 3,000 random words, and validated the assembled candidate against the frontier bytecode on boundary-sensitive differential tests (s1 norms straddling the 34,034,726 acceptance bound, invalid-lane flag/revert paths) with exact solc 0.8.37 rebuild (4,024 / 4,045 B). Hosted evm-equivalence-v1 preflight is the authoritative equivalence and worst-case-gas check.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "luclu"
+        ],
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-11.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/320",
+        "relationship": "Live credited frontier improved here by 14,645 gas (-12.2%); its bytecode is the direct base for the s2-loop and s1-norm replacements.",
+        "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress"
+      }
+    ]
+  },
+  "research_direction": "ETHFALCON-512 core via carry-free 32-bit-slot SWAR s2 validity/abs norm, packed-P s1 norm, scalar lane square-sums on the dual-SWAR B = 117 pipeline.",
+  "schema_version": 3,
+  "title": "ethfalcon-core-evm: 184,884 gas via 32-bit-slot SWAR s2 norm and packed-P s1 norm"
+}
