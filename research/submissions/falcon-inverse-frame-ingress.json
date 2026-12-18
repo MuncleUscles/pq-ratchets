@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 inverse NTT at 65,449 gas via packed ingress and bounded projection",
+  "claim": "The local Prague revm corpus measures 65,449 execution gas for the 2,358-byte ETHFALCON-512 inverse NTT runtime. The implementation preserves the pinned input validation and compact output semantics. The measured improvement is 5,902 gas against the 71,351-gas frontier.",
+  "novelty": "Retains the credited asymmetric two-lane transform and uses coalesced ingress sums and differences, fixed root-frame continuations, a bounded wide multiplication in the final projection, and direct ABI stores for three disjoint result streams. It simplifies the range accumulator and combines consecutive jump labels.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+      "relationship": "Credited asymmetric two-lane inverse NTT, runtime layout and downstream stages used as the starting point."
+    }
+  ],
+  "research_direction": "Prague EVM gas optimization of the pinned ETHFALCON-512 inverse NTT.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+        "title": "ethfalcon-nttinv512-evm: 71,351 gas (-9,976 gas) via asymmetric B=118 zero-MULMOD SWAR and 8-SWAP radix-8",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Credited asymmetric two-lane inverse NTT, runtime layout and downstream stages used as the starting point.",
+        "priority_evidence": "Accepted pq-ratchets PR #257, merged 12/10/2026 06:35:52."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX ETHFALCON inverse NTT",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Defines the inverse transform, compact coefficient orientation and canonical range gate implemented by the checker reference.",
+        "priority_evidence": "The Epoch 3 target pins ETHFALCON at commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      }
+    ],
+    "discovery_basis": "Compared the on-chain frontier and its credited source with the upstream reference and open ETHFALCON inverse NTT PRs. Profiled the credited implementation and tested successive changes to range validation, ingress packing and its control flow. The search was limited to the track and the pinned upstream source."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-inverse-frame-ingress.json",
+    "reproduce": "Rebuild the single Yul runtime with pinned solc 0.8.37+commit.f401782d using --strict-assembly --evm-version prague --bin. Run pnp check on this record with pinned Z3 5.5.0.0 and Anvil 1.7.1, then use hosted preflight for the isolated proof and metric.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x184de39FC02616D4A1e4e8E56A37F838eD42aD29",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "codex"
+    },
+    "contributions": "Derived the packed ingress identities and guard simplification, rescheduled the ingress root frames, and validated the compiled runtime and the Prague gas measurements with Codex."
+  },
+  "limitations": "The equivalence target concerns zero-value calls under the checker calldata bound and sufficient gas. Revert payloads and failed-path gas are outside the metric. The corpus gas result is also reproduced on two extreme canonical inputs that exposed overflow in an earlier local prototype."
+}
