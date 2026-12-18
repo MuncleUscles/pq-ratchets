@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,348 gas via output-bias fusion into ADD packing and MULMOD->MUL conversion",
+  "claim": "The mldsa-nttfw256-packed-evm kernel (ML-DSA forward NTT, n = 256, q = 8380417, packed SWAR stages) runs in 28,348 gas, down from the 29,374-gas live frontier (step 490, threshold 28,884), with byte-identical outputs and revert behavior on the pinned equivalence corpus. Runtime size is 24,567 bytes, within the EIP-170 limit.",
+  "novelty": "Two bytecode-level transforms on the frontier artifact. (1) 64 MULMOD->MUL conversions in the final stage, each re-reduced downstream by a bias SUB(2^27*q, t) so lane values stay exact (saves 384 gas). (2) Output-bias fusion: the final stage's 192 affine bias adds (128 lanes of +2q and 64 inner adds of +q) are deleted; the 192 packing ORs become ADDs (exact because the shifted lanes are disjoint after folding), and one folded constant C_w = 3q*2^192 + q*2^128 + 2q*2^64 is added per output word, recovering every lane by mod-2^256 arithmetic (saves 768 gas). EIP-170 headroom for the folded constants is recovered by serving 38 of the 150 repeated packed-bias PUSH27 constants from memory with MLOAD, initialized after the last MSIZE-appended staging store so the MSIZE addressing trajectory is unchanged.",
+  "prior_art": [
+    {
+      "reference": "research/artifacts/mldsa-nttfw256-dag-handoff-29374.json",
+      "relationship": "Live frontier artifact (29,374 gas) that this rung transforms; base bytecode and packed stage design are unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/532",
+      "relationship": "Open PR at 28,714 gas using packed output-bias fusion with overlapping-window egress. This rung reaches 28,348 by a different route (scalar-lane bias fusion into ADD packing plus MULMOD->MUL conversions) and clears the current 28,884 threshold; if PR 532 is credited first, the threshold becomes 28,224 and this rung would need a further 124 gas."
+    }
+  ],
+  "research_direction": "Bytecode-level gas optimization of packed ML-DSA NTT kernels: bias folding across packing boundaries and MULMOD elimination with exact lane re-reduction.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttfw256-dag-handoff-29374.json",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off",
+        "authors": [
+          "pq-ratchets frontier contributor (wallet 0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2)"
+        ],
+        "relationship": "Base artifact; this rung applies the two bytecode transforms described in novelty and changes no stage design, twiddle, or I/O semantics.",
+        "priority_evidence": "Record merged on the research branch (head 25a94c22, checked 2026-12-13); it is the live frontier this rung must beat by the minimum step of 490 gas."
+      }
+    ],
+    "discovery_basis": "Extension of the merged 29,374-gas frontier rung (mldsa-nttfw256-dag-handoff-29374, research head 25a94c22 checked 2026-12-13) by bytecode surgery: 64 MULMOD->MUL conversions re-reduced downstream, plus output-bias fusion of the final stage's 192 bias adds into ADD packing with one folded constant per output word. Open rival PR #532 (28,714 gas) uses a different route (overlapping-window egress); this rung reaches 28,348 gas and clears the current 28,884 threshold."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-packed-biasfusion.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-packed-biasfusion.json rebuilds the exact 24,567-byte runtime from the Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; the Yul source carries the surgery output as verbatim chunks (surgery8.py then surgery12.py applied to the frontier artifact bytecode; 224 coefficient vectors including zero, all-(q-1) and 220 random vectors, plus revert vectors: coefficient = q, coefficient = 2^23-1, wrong selector, truncated calldata, empty calldata; extra trailing byte returns identically; 0 mismatches). Local EVM gas: frontier 29,374, this artifact 28,348, runtime 24,567 bytes. pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf03933cd6792c13e23a0445d0c1031c1982b393d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Found, implemented and tested by an AI coding agent (Muse) operated by arisilalink: DAG-level analysis of the frontier bytecode, the MULMOD->MUL conversion search, the output-bias fusion design with symbolic lane-constant folding, and differential equivalence testing against the frontier bytecode on a local EVM (224 vectors plus revert corpus)."
+  },
+  "limitations": "Incremental bytecode surgery on the frontier artifact, not a new NTT design: all eight packed stages, twiddles and the dispatcher are byte-identical to the frontier except for the transforms listed. The folded-constant inserts consume most of the EIP-170 headroom (24,567 of 24,576 bytes). If PR 532 (28,714) is credited first, the step threshold moves to 28,224 and this 28,348 rung no longer clears it."
+}
