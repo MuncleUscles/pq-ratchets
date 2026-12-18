@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: lane-offset carrying at 28,048 gas",
+  "claim": "The artifact reaches 28,048 exec_gas on mldsa-nttfw256-packed-evm under the pinned evm-equivalence-v1 checker (baseline 48,810; previous credited best 29,374; minimum step 490). Intermediate packed words carry known per-lane multiples of q=8380417: Montgomery inputs always carry offset 0 so every Montgomery product is bit-identical to the credited frontier, while butterfly sum/diff offset constants are adjusted, merged or dropped according to input/output offsets.",
+  "novelty": "The credited 29,374 rung materializes canonical lane values at every butterfly, paying packed q/2q constant additions to keep diffs non-negative. This rung assigns each intermediate packed word a known per-lane q-multiple offset (chosen by simulated annealing over the butterfly network): first-stage diff q constants and second-stage diff 2q constants drop out entirely, and all four lane offsets are removed by one packed correction per repacked output word. Guard, selector, memory layout and stack schedule are unchanged; only constant producers, offset insertions/deletions at butterfly creation sites, repack corrections and the revert jump target differ. Diff sites of the form a + (const - t) additionally drop the constant producer and subtraction, computing a - t directly with SWAP1+SUB.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "Credited live-best rung on mldsa-nttfw256-packed-evm at 29,374 gas (DAG handoff); this rung supersedes it at 28,048 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/238",
+      "relationship": "Open rung on this target at 29,420 gas, above the credited best; not competitive with this rung."
+    }
+  ],
+  "research_direction": "Lane-offset carrying: known per-lane q-multiples on intermediate packed words to drop butterfly correction constants.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "mldsa-nttfw256 DAG handoff rung at 29,374 gas",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Live best credited rung on this target; this rung is a local-patch extension of its bytecode and schedule.",
+        "priority_evidence": "Credited on MuncleUscles/pq-ratchets (pnp list) before 2026-12-09."
+      }
+    ],
+    "discovery_basis": "Profiled the credited frontier opcode mix and checked open PRs against research for this target on 2026-12-09 (best open 29,420 gas, above the credited best). Located butterfly creation sites by multi-seed symbolic matching against a Python model of the transform, chose lane offsets by simulated annealing, and verified returndata equivalence against the frontier on random canonical and invalid inputs. A later exact gas+size re-optimization (per-site constant-producer lengths) found the SWAP1+SUB diff form and a lower offset assignment at 28,048 gas, verified against the frontier on 127 canonical inputs plus 9 invalid inputs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-lane-offset-28048.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-lane-offset-28048.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimize=false per artifact.compiler) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x94E3c8a27d80aC0C9c82d093cD9F935783924D58",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Lane-offset assignment, symbolic site matching and bytecode patching written for this rung, extending the credited DAG-handoff frontier (PR #250) whose schedule, guard and layout are retained with attribution in the source header."
+  },
+  "limitations": "Equivalence covers success flag and returndata on all calldata (canonical lanes compute, non-canonical/short/wrong-selector revert, matching the reference); failure-path gas is not part of the metric. Bytecode is 24,242 of 24,576 bytes, leaving little room for further unrolling."
+}
