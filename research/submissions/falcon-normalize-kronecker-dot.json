@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 normalization with eight-lane SWAR centering",
+  "claim": "Candidate for ethfalcon-normalize512-evm: 748-byte reproducible Yul runtime. The unchanged pinned concrete interpreter measures 68,403 gas on every successful path tested, versus the observed live 77,264-gas record PR 188 (minimum step 3,000). All 159 reference execution comparisons passed. Independent arithmetic checks covered 102,402 exhaustive scalar cases and 10,000 mixed eight-lane inputs. These diagnostics are not a hosted equivalence proof: official preflight must establish equivalence and the exact worst-case metric before any wallet claim or credit request.",
+  "novelty": "Center eight modular differences simultaneously in 32-bit SWAR slots rather than reducing each scalar with ADDMOD. For canonical lanes q+6144+hashed-s1 is in [6145,30721], so two branch-free carry-mask conditional subtractions produce (hashed-s1+6144) mod q. One analogous reduction handles s2+6144. Extract centered scalar lanes and accumulate their ordinary signed squares; range checks are fused into the same pass. This keeps the new parallel modular-centering algorithm but deliberately removes the wide Kronecker product from the first experimental revision so the equivalence checker has simpler nonlinear terms.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned Falcon behavior, compact layouts, q, centering and exact bound. No upstream source body was copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+      "relationship": "Earlier 80,293-gas scalar signed-square schedule, reviewed to distinguish the new vector dot-product method."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/170",
+      "relationship": "Competing scalar biased-remainder method. We use the same standard centered-residue identity but evaluate eight residues and their dot product in parallel."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Observed live 77,264-gas frontier with fused SWAR validation and scalar normalization; comparison target, not reused bytecode."
+    }
+  ],
+  "research_direction": "Reduce full Falcon-512 normalization through bounded eight-lane modular centering while retaining scalar squares and exact input behavior.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON pinned Falcon normalization",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Specifies the behavior optimized here; original candidate code was written independently.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "title": "Fused scalar normalization frontier",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Prior frontier inspected before preparing this independently implemented vector algorithm.",
+        "priority_evidence": "Live list_ratchets reports pr-188-535ffa5efc90-c6d3bde9012c at 77,264 gas."
+      }
+    ],
+    "discovery_basis": "Reviewed current main rules, recent normalization proposals and the live ResearchV6 frontier. Two losing unpacking experiments were not submitted. The original vector-dot candidate in this PR failed preflight with an empty/malformed checker result, without a counterexample or proof verdict. This revision keeps bounded SWAR centering but uses scalar squares and a fused validation pass. The historical artifact filename is retained; the current source does not use a Kronecker square product."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize-kronecker-dot.json",
+    "reproduce": "Build artifact.source with solc 0.8.37+commit.f401782d, Yul, optimize=false, evmVersion=prague, no metadata; bytecode must match exactly. Run pnp check and hosted Open-Mathematics-Check for the pinned evm-equivalence-v1 proof and revm worst-case metric. The source header states the slot bounds and invalid-input precedence. Do not submit a signed claim unless hosted preflight passes.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcA162f48bd514FcaC365734c31dF379A5cf25c4b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "klopp78 authorized the research. Codex independently implemented and tested bounded parallel modular centering, scalar-square accumulation and fused validation. Pinned upstream behavior and previous scalar optimizations are attributed above. The first vector-dot experiment and its unsuccessful preflight are disclosed; no official proof or credit is claimed from local testing."
+  },
+  "limitations": "Only the standalone pinned normalization kernel is targeted, not the complete Falcon verifier or a security result. Local tests are finite diagnostics. The first experimental revision failed isolated preflight with Malformed JSON; no root cause or equivalence verdict was provided. This revised candidate still needs a successful official proof and revm measurement. Unknown or budget exhaustion is failure, not acceptance. No points or GLP are guaranteed."
+}
