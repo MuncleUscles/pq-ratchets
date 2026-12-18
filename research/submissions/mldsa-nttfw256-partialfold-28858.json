@@ -1,0 +1,51 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark-1.3"
+    },
+    "contributions": "Designed spill-liveness-aware 3-store lane assembly, memory-parked guard combining, and obligation-budgeted partial bias folding (24 folded words, 71 bias terms removed) on the 29,374-gas frontier; verified by exact slot simulation, 689-case differential testing against the frontier artifact, and anvil Prague gas measurement.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x3e21156402992b47dbc1301d77585db449d9b457"
+  },
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (live frontier, mldsa-nttfw256-dag-handoff-29374) to 28,858 (-516 gas, clearing the 490-gas minimum step by 26 gas) at 24,541 runtime bytes, verified by evm-equivalence-v1.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/mldsa-nttfw256-partialfold-28858.json",
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttfw256-packed-evm",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-partialfold-28858.json rebuilds the exact 24,541-byte runtime from the verbatim Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local differential testing vs the frontier artifact on anvil Prague: 689 cases (valid, boundary lanes q/2^23/2^32-1/2^64-1 at multiple positions, short/extra calldata, wrong selector, nonzero value), 0 mismatches; worst-case execution gas 28,858 by static accounting and anvil measurement, reconciled."
+  },
+  "kind": "algorithm",
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 28,858-gas runtime remains above the hard bound for this ratchet.",
+  "novelty": "Three stacked transforms on the frontier's backwards-DAG-scheduled packed Montgomery forward NTT. (1) 3-store lane assembly (-222): on the 37 of 64 output words whose predecessor slot is provably dead at store time (per-byte liveness over the permuted store order), the high lane pair is assembled as acc_h=(c3<<64)|c2 and lanes are written with three overlapping MSTOREs (c0@X, c1@X-8, acc_h@X-16) instead of SHL/OR packing; the 27 spill-live words keep the frontier tail verbatim. (2) Guard combining (-12): the four per-word guard tails are OR-accumulated into a memory-parked accumulator at 0x18 and tested with a single mask AND+JUMPI. (3) Partial bias folding (-282): affine coefficient tracking shows each word carries exactly three scalar biases (+q, +2q, +2q) with lane coefficients (0,0,1,1), (0,0,0,1), (0,1,0,0); on 24 selected words (23 spill-live full folds plus 1 spill-dead high fold) the scalar bias adds are removed and replaced by one packed-constant add (K lanes (0,2q,q,3q), or the high-half K_h=(3q<<64)|q where only the high pair is folded), converting 70 OR assembly sites to ADD and removing 71 scalar bias terms. Bias taint flows only through ADD/SUB/SHL/OR/output-MSTORE, so the fold is a pure linear identity mod 2^256. Folding only enough words to clear the minimum step keeps the added equivalence obligations at 24 folded words / 71 removed bias terms versus 64 words / 192 bias terms for a full fold.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research/submissions/mldsa-nttfw256-dag-handoff-29374.json (29,374 gas)",
+      "relationship": "Live frontier for mldsa-nttfw256-packed-evm; extended here with 3-store lane assembly, guard combining, and partial bias folding for a further 516 execution gas."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants, as cited by the frontier rung."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Checked merged mldsa-nttfw256-packed-evm rungs (frontier 29,374) and open PRs. Per-byte spill liveness analysis over the frontier store order, affine bias-coefficient tracking, and exact slot simulation were used to select the 37 spill-dead words and 42 fold words; equivalence verified by differential testing against the frontier artifact.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttfw256-dag-handoff-29374.json",
+        "relationship": "Direct live frontier extended here; DAG schedule, on-stack hand-off, MSIZE synthesis, guard semantics and all NTT/bias terms outside the 42 folded words preserved.",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off"
+      }
+    ]
+  },
+  "research_direction": "Spill-liveness-aware overlapping-store lane assembly and obligation-budgeted partial bias folding for packed ML-DSA forward NTT on Prague EVM",
+  "schema_version": 3,
+  "title": "mldsa-nttfw256-packed-evm: 28,858 gas via 3-store lane assembly, guard combining, and partial bias folding"
+}
