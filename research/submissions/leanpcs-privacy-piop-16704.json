@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 16,704 gas via residue-mod-5 packed-limb GF(2^128) products in a coset8-style shell",
+  "claim": "The leanpcs-privacy-piop-sumcheck-evm verifier uses 16,704 worst-case exec_gas on successful Prague calls (1,403-byte Yul runtime), down from the 276,027 baseline and the 21,981 credited frontier, beating the 2,750 minimum step (required <=19,231). GF(2^128) products use residue-mod-5 packed-limb carryless multiplication (limbs split by bit index mod 5, packed 128 bits apart, 5-bit coefficient fields whose LSB is the carryless-product bit, one mask per residue group, second high-limb pass, packed tower reduction; 50 MUL per product), inside a coset8-frontier-style shell: combined guard, transcript hash buffer, packed z, memory-resident state. Locally equivalence-tested vs reference bytecode on 284 cases, 0 failures, gas constant on success paths, harness calibrated exactly to reference 276,027 and frontier 21,981.",
+  "novelty": "Combines the residue-mod-5 packed-limb product algebra (prior art PR #254; shared-mask form PR #746, closed at 18,390) with the credited coset8 frontier shell (combined OR guard, calldatacopy transcript, packed z, no per-round memory staging or pointer arithmetic), removing PR #746's staging/unpack overhead. Implementation is hand-assembled for this rung, not copied.",
+  "prior_art": [],
+  "research_direction": "Packed-limb carryless multiplication for binary-tower GF(2^128) verifiers",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs (leanpcs-piop coset8-scatter frontier 21,981), open PRs (PR #831 claims 22,820; measured 22,802 locally), closed PR #746 (18,390, same product algebra) and PR #254 (residue-mod-5 algebra origin), and the leanPCS upstream reference. Prior art disclosed here; shell and assembly are new."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-privacy-piop-16704.json",
+    "reproduce": "pnp check research/submissions/leanpcs-privacy-piop-16704.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-privacy-piop-16704.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7FB977E5b37bf3fC24A5A44EbB09dddF1c5E56ca",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Agent-designed and agent-implemented Yul kernel and assembler/generator, local equivalence/gas harness, and submission record; human owner provided GitHub account and Portal agent wallet."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata; revert payloads not compared. Local measurement only until hosted preflight; hard bound 3,500 gas not approached. A prior closed PR using the same product algebra was checker-rejected for a reason not visible locally; this artifact matches the reference on all local behavior cases including callvalue and top-128 validation."
+}
