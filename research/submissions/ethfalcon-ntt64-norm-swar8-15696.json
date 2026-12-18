@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 8-lane SWAR centered norm, 15696 exec_gas",
+  "claim": "The ethfalcon-ntt64-norm-evm kernel uses at most 15,696 execution gas on successful Prague EVM calls, down from the 19,392 live frontier (-3,696, clearing the 3,650 minimum step) and 365,268 baseline. The pinned evm-equivalence-v1 checker proves equivalence to the pinned reference; locally the candidate matched the frontier bytecode on 74 PyEVM cases with 0 diffs. Two JUMPIs yield three paths (guard revert, non-canonical revert, straight-line success), so 15,696 is the gas of every successful call.",
+  "novelty": "Incremental over the 19,392 frontier rung: its scalar centered norm (128 coefficients at 57 gas = 7,299) is replaced by a 8-lane SWAR norm segment (3,795 gas). Unaligned calldata loads pack each coefficient directly into its 32-bit lane, biased centering and a single dot product computes the centered norm for 8 coefficients at once. NTT, pointwise and canonicity segments are retained from the frontier; the norm interface (accumulator exit) is unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-ntt64-norm-4lane-19392.json",
+      "relationship": "Live credited frontier at 19,392 gas; this rung replaces its scalar centered-norm segment with a 8-lane SWAR norm and retains the remaining segments."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/478",
+      "relationship": "Open claim at 15,009 gas using related SWAR techniques; if credited first this rung no longer clears the step."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/360",
+      "relationship": "Open related SWAR norm work at higher claimed gas."
+    }
+  ],
+  "research_direction": "SWAR lane-parallel centered norm for lattice verification kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-ntt64-norm-evm",
+        "title": "Pinned ETHFALCON-64 NTT and norm EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the verify ABI and 365,268-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-ntt64-norm-4lane-19392.json",
+        "title": "Live frontier rung at 19,392 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Frontier bytecode whose norm segment this rung replaces; remaining segments retained verbatim.",
+        "priority_evidence": "Credited record on the ResearchV6 ledger, frontier confirmed via pnp list 2026-12-14."
+      }
+    ],
+    "discovery_basis": "Scanned credited rungs via pnp list (frontier 19,392 confirmed live 2026-12-14) and open PR titles for the target (best open claim 15,009, PR #478; other claims 15,428/15,496/15,600). Disassembled the frontier norm segment, found a clean accumulator interface, and replaced it with a SWAR segment; equivalence checked locally against frontier bytecode, hosted checker is the production proof."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-swar8-15696.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-ntt64-norm-swar8-15696.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x29eAe6A438731eb728a2fCD28930bCAf90aCb496",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the 8-lane SWAR centered-norm segment, spliced it into the frontier runtime, verified lane math and PyEVM equivalence locally, and prepared this submission with an AI agent (Muse Spark)."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata at zero call value; revert payloads and failure-path gas are not compared. 15,696 stays above the 12,000 hard bound. If an open claim below 15,696 is credited first, this rung no longer clears the minimum step."
+}
