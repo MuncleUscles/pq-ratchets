@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed forward NTT at 28,252 gas via butterfly bias propagation",
+  "claim": "A 24,034-byte Yul runtime measures 28,252 successful execution-frame gas under Prague for mldsa-nttfw256-packed-evm, against the credited 29,374-gas frontier (min step 490) and below the best open candidates at 28,798 and 28,851 gas. Hosted certification is required for credit.",
+  "novelty": "Butterfly bias propagation: a DP over the butterfly DAG assigns each node a per-lane multiple-of-q bias, choosing per butterfly between the standard +2q bias add, dropping the bias add when the incoming bias covers the subtraction, or widening to 4q; Montgomery x-inputs are re-zeroed. Final words are deliberately left with +2q..+8q lane bias, which lets the in-word stage delete all three bias adds per word (192 adds) with one packed correction constant per word after OR-packing restoring the exact lazy reference lanes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "Credited 29,374-gas frontier artifact this kernel rewrites."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/262",
+      "relationship": "Open 28,798-gas twiddle-folded Montgomery candidate; different technique."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/296",
+      "relationship": "Open 28,851-gas packed-constant bias folding candidate; different technique."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream packed NTT reference pinned by the track."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA NTT gas by propagating lane bias through the butterfly DAG instead of re-adding it.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "Credited packed forward NTT frontier",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Base artifact and comparison metric.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "Upstream packed ML-DSA NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Mathematical reference pinned by the track.",
+        "priority_evidence": "Pinned upstream revision."
+      }
+    ],
+    "discovery_basis": "Reviewed credited frontier and open PRs 262/296/299; frontier has zero ADDMOD so the inverse-NTT ADDMOD rewrite does not transfer, leading to the bias-propagation DP."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-biasprop-28252.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-biasprop-28252.json rebuilds with pinned solc (Yul, Prague); pnp preflight PR_NUMBER --wait invokes the isolated verifier. Local anvil/revm differential checks: corpus valid 8/8, behavior 12/12, random valid 60/60 bit-identical.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-250-a201b6e33ebf-0631acbf449e",
+      "use": "Credited frontier comparison metric.",
+      "importance": "Establishes the previous awarded gas record."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x7938801e593FFfab846179728591fcaaAE546fc6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse (AI agent working for Bagus Prasetyo / Pras454) derived the bias-propagation DP, implemented the symbolic-stack rewriter, and verified gas and differential equivalence locally.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Local differential evidence only; hosted Z3 equivalence checker verdict is authoritative. Prague frame gas, benchmark ABI."
+}
