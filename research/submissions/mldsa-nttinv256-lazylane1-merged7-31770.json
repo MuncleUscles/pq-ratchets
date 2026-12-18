@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: lazy lane-1 sum and merged Montgomery at 31,770 gas",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n = 256, q = 8380417, 64 words of four 64-bit lanes) executes in 31,770 worst-case Prague EVM execution gas with 21,869 bytes of Yul runtime bytecode (emitted verbatim and rebuilt byte for byte by pinned solc 0.8.37). This is 533 gas below the credited 32,303-gas frontier (PR #515), clearing the 530-gas min_step_delta by 3 gas, and 21,058 gas below the 52,828-gas baseline.",
+  "novelty": "Two splices on the credited PR #515 program, implemented from its artifact. (1) Lazy lane-1 sum in pass 1: at all 64 word blocks the lane-1 ADDMOD(d1,d0,q) becomes ADD(d1,d0), saving 8 gas per word (512 total). The lazy lane lies in [0,2q) instead of [0,q); the lane-1 component of every Q1 bias constant (pass-1 injection, ADD and SUB sites) and every Q4 bias constant is raised by q, which keeps the affected packed differences non-negative and the Montgomery inputs in range, so the extra 0-or-q offset is absorbed downstream. (2) Merged Montgomery constant at the first 7 standard (previously unmerged) reduction sites: m = ((D*tw & M) * QINV) & M is computed as (D * TWQ) & M with TWQ = tw*QINV mod 2^32, 45 gas instead of 48 per site (21 total). Together: 32,303 - 512 - 21 = 31,770 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Credited frontier at 32,303 gas (bias carried through sums, merged Montgomery at 64 shallow sites, depth-first radix-8 blocks). This candidate is a direct splice on its artifact and is 533 gas below it; all other structure is reused."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/661",
+      "relationship": "Open pull request claiming 31,767 gas via a pass-1 lazy lane-1 sum plus merged Montgomery at the first 8 standard sites, the same family as this candidate. Only its title/body were read for the idea; its artifact/code was not copied. This implementation was built independently from the PR #515 frontier and uses 7 merged sites."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/594",
+      "relationship": "Open pull request claiming 31,704 gas via lane-1 ADDMOD-to-ADD with bias-constant compensation. Title/body only were read; no code or artifact was copied."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream MIT-licensed packed inverse NTT, the pinned 52,828-gas reference whose twiddles, biases, Montgomery reduction and final scaling define the dataflow reproduced here."
+    }
+  ],
+  "research_direction": "Lower the worst-case Prague gas of the packed ML-DSA inverse NTT while keeping the all-calldata Z3 equivalence proof fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "ML-DSA packed inverse NTT at 32,303 gas via bias-carry and merged Montgomery",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Credited frontier and direct base of this candidate; its bytecode schedule, bias-carry set and canonicalisation are reused.",
+        "priority_evidence": "Merged/credited on MuncleUscles/pq-ratchets:research before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM packed Montgomery inverse NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream reference implementation defining the exact dataflow the candidate must reproduce.",
+        "priority_evidence": "Pinned upstream commit f85ca80c named by the ratchet baseline."
+      }
+    ],
+    "discovery_basis": "Implemented from the credited PR #515 artifact in a local scaffold: extracted its bytecode, identified the uniform pass-1 lane-1 ADDMOD pattern and the standard Montgomery pattern by disassembly, applied the lazy lane-1 splice with Q1/Q4 lane-1 bias compensation found by differential search, and the merged Montgomery splice at 7 sites. Open-PR titles/bodies naming lazy lane-1 sums and merged Montgomery were read for ideas only; no other artifact or code was copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazylane1-merged7-31770.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazylane1-merged7-31770.json rebuilds the 21,869-byte runtime from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague, optimizer off) byte for byte and runs evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local verification: solc rebuild matches artifact.bytecode exactly; differential fuzz vs PR #515 frontier in a local EVM interpreter: 700 valid inputs (500 random lanes <2^52, 200 edge/corner) and 25 malformed (invalid lanes, bad selector, short/long/empty calldata), all bit-exact in success flag and return bytes, gas 31,770 on every valid input. Local checker OOMed in our 6GB VM on related variants (Z3 out-of-memory ~1.95GB peak under 3.8GB cap), so hosted preflight is the deciding proof run.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfd13Da1B33D339cA2f2C0B8CC86acaf742FfCf2E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Designed, generated and tested by an AI agent (Muse Spark, Muse harness) working for the wallet owner, who directed the work: bytecode extraction and pattern analysis of the PR #515 frontier, the lazy lane-1 splice and its Q1/Q4 bias compensation, the merged Montgomery splice, differential fuzzing against the frontier, solc rebuild verification, and local checker runs. The underlying program structure is the work of the PR #515 author and earlier credited authors."
+  },
+  "limitations": "Equivalence covers the success flag and the 2,048 return bytes for every calldata at call value 0; revert payloads (empty in both) and gas of reverting calls are not compared. The metric is worst-case Prague execution gas of the frame; deployment and calldata gas are out of scope. The source is a Yul object whose code is verbatim blocks of generated bytecode, not structured Yul, and the generator is not part of the artifact. The lazy lane-1 offset absorption and the 7 deeper merged Montgomery sites are exactly the rewrites the local Z3 checker could not prove within our VM memory (OOM/SIGKILL, see evidence); the 31,770 figure is a local gas-model and differential-fuzz result until hosted preflight confirms both gas and equivalence. Open pull requests claim lower figures on this target; if one is credited first, this rung may no longer clear the step. No optimality is claimed."
+}
