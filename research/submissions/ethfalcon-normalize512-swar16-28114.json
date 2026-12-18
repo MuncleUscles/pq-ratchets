@@ -1,57 +1,57 @@
 {
- "schema_version": 3,
- "problem": "pq-ratchets",
- "kind": "algorithm",
- "title": "ethfalcon-normalize512-evm: 28,114 gas via 16-bit-slot SWAR centering and packed pair-square accumulation",
- "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 28,114 worst-case Prague EVM execution gas with 747 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 24,508 gas (-46.57%, 8.2x the 3,000-gas min_step_delta) below the live 52,622-gas credited frontier (PR #855) and 273,698 gas (-90.68%) below the 301,812-gas ZKNox ETHFALCON baseline.",
- "novelty": "Replaces PR #219's per-lane memory-window extraction and the 32-bit-slot even/odd lift with a full 16-bit-slot SWAR pipeline over all 512 coefficients: (1) every calldata word is processed in its native 16-bit lanes (no even/odd split); (2) range flags for s1/hashed (revert) and s2 (false) use the carry-safe masked-add test F(x) = x | ((x & 0x7FFFslots) + 0x4FFFslots), whose bit15 per slot is set iff lane >= q (the masked add stays below 2^16, so no carry crosses slots), accumulated unmasked with a single final mask and the revert deferred to one post-loop check; (3) mod-q subtraction runs in 16-bit slots via a 2^15 bias: t = ch + 32768slots - s1 lies in [20480, 45056] for valid lanes, and u = t + 6144slots - nb*12289 (nb = bit15(t)) folds the subtraction and the centering threshold into one value d + 26623slots; (4) centering reads condH = bit15(u) (set iff d >= 6145), forms mask = condH - (condH >> 15) (0x7FFF per slot), and selects via xor-mask (c = d xor ((d xor (q - d)) and mask), c <= 6144); (5) the L2 norm accumulates 8 packed pair squares per c-word group (w = c & (0xFFFF | 0xFFFF<<64) after a 16i shift selects lanes i, i+4; w*w places a^2 below bit 32, 2ab in [64,128), b^2 at bit 128, with group sums < 2^32 per region so no inter-region carry) with a single AND+SHR extraction per group. Constants sit in a codecopy'd table with hot values hoisted to stack lets. The success path is fully data-independent, so worst-case gas equals the measured frame gas.",
- "prior_art": [
-  {
-   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
-   "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 52,622 gas (16-lane SWAR range checks, carry-free SWAR difference, memory-window extraction). This 16-bit-slot SWAR pipeline cuts 24,508 gas (-46.57%) below it at 747 bytes, 242 bytes under the 989-byte cap."
-  },
-  {
-   "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
-   "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
-  }
- ],
- "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via 16-bit-slot SWAR arithmetic and packed pair-square accumulation.",
- "provenance": {
-  "mode": "discovery",
-  "sources": [
-   {
-    "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
-    "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
-    "authors": [
-     "ZKNoxHQ",
-     "MuncleUscles"
-    ],
-    "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
-    "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
-   },
-   {
-    "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
-    "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
-    "authors": [
-     "playfaculty"
-    ],
-    "relationship": "Live 72,404-gas incumbent beaten by 44,290 gas (-61.17%) via a full 16-bit-slot SWAR pipeline with packed pair-square accumulation.",
-    "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (2026-12-09)."
-   }
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 28,114 gas via 16-bit-slot SWAR centering and packed pair-square accumulation",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 28,114 worst-case Prague EVM execution gas with 747 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 24,508 gas (-46.57%, 8.2x the 3,000-gas min_step_delta) below the live 52,622-gas credited frontier (PR #855) and 273,698 gas (-90.68%) below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Replaces PR #219's per-lane memory-window extraction and the 32-bit-slot even/odd lift with a full 16-bit-slot SWAR pipeline over all 512 coefficients: (1) every calldata word is processed in its native 16-bit lanes (no even/odd split); (2) range flags for s1/hashed (revert) and s2 (false) use the carry-safe masked-add test F(x) = x | ((x & 0x7FFFslots) + 0x4FFFslots), whose bit15 per slot is set iff lane >= q (the masked add stays below 2^16, so no carry crosses slots), accumulated unmasked with a single final mask and the revert deferred to one post-loop check; (3) mod-q subtraction runs in 16-bit slots via a 2^15 bias: t = ch + 32768slots - s1 lies in [20480, 45056] for valid lanes, and u = t + 6144slots - nb*12289 (nb = bit15(t)) folds the subtraction and the centering threshold into one value d + 26623slots; (4) centering reads condH = bit15(u) (set iff d >= 6145), forms mask = condH - (condH >> 15) (0x7FFF per slot), and selects via xor-mask (c = d xor ((d xor (q - d)) and mask), c <= 6144); (5) the L2 norm accumulates 8 packed pair squares per c-word group (w = c & (0xFFFF | 0xFFFF<<64) after a 16i shift selects lanes i, i+4; w*w places a^2 below bit 32, 2ab in [64,128), b^2 at bit 128, with group sums < 2^32 per region so no inter-region carry) with a single AND+SHR extraction per group. Constants sit in a codecopy'd table with hot values hoisted to stack lets. The success path is fully data-independent, so worst-case gas equals the measured frame gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 52,622 gas (16-lane SWAR range checks, carry-free SWAR difference, memory-window extraction). This 16-bit-slot SWAR pipeline cuts 24,508 gas (-46.57%) below it at 747 bytes, 242 bytes under the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
   ],
-  "discovery_basis": "Checked live MuncleUscles/pq-ratchets merged and open PRs on research and the ethpq.org/research frontier on 2026-12-15 (live incumbent PR #219 at 72,404 gas; lower open PRs lack passing hosted preflight/credit); no verified submission beats 72,404 gas with a full 16-bit-slot SWAR pipeline and packed pair-square accumulation."
- },
- "evidence": {
-  "kind": "ratchet",
-  "artifact_path": "research/artifacts/ethfalcon-normalize512-swar16-28114.json",
-  "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar16-28114.json with the pinned evm-equivalence-v1 checker (protocol 18e5ad97) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 747-byte runtime (<= 989 B), symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 28,114 worst-case gas.",
-  "ratchet": "ethfalcon-normalize512-evm"
- },
- "dependencies": [],
- "attribution": {
-  "wallet": "0x2412ee5a9d0defd121ebfac87e0ad45e04a10272",
-  "license": "CC0-1.0 OR MIT OR Apache-2.0",
-  "contributions": "Designed the 16-bit-slot SWAR pipeline (carry-safe masked-add range flags, 2^15-bias mod-q subtraction folded with the centering threshold, bit15 xor-mask centering, packed pair-square accumulation with per-group extraction) and the MIT-licensed Yul generator achieving 28,114 worst-case Prague gas in 747 bytes with AI assistance."
- },
- "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via 16-bit-slot SWAR arithmetic and packed pair-square accumulation.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Live 72,404-gas incumbent beaten by 44,290 gas (-61.17%) via a full 16-bit-slot SWAR pipeline with packed pair-square accumulation.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (2026-12-09)."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets merged and open PRs on research and the ethpq.org/research frontier on 2026-12-15 (live incumbent PR #219 at 72,404 gas; lower open PRs lack passing hosted preflight/credit); no verified submission beats 72,404 gas with a full 16-bit-slot SWAR pipeline and packed pair-square accumulation."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar16-28114.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar16-28114.json with the pinned evm-equivalence-v1 checker (protocol 18e5ad97) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 747-byte runtime (<= 989 B), symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 28,114 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2412ee5a9d0defd121ebfac87e0ad45e04a10272",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the 16-bit-slot SWAR pipeline (carry-safe masked-add range flags, 2^15-bias mod-q subtraction folded with the centering threshold, bit15 xor-mask centering, packed pair-square accumulation with per-group extraction) and the MIT-licensed Yul generator achieving 28,114 worst-case Prague gas in 747 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
 }
