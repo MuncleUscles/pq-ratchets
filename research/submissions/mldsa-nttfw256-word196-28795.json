@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,795 gas via synthesized 196-gas word template (swap<=1), term-preserving",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (PR #250) to 28,795 (-579 gas, clearing the 490-gas minimum step by 89 gas) at 24,375 runtime bytes, verified locally by differential testing against the reference and byte-for-byte rebuild with solc 0.8.37 Prague; formal equivalence to be judged by evm-equivalence-v1 preflight.",
+  "novelty": "Macro-template synthesis of the Pass-3 word-assembly block: copy accounting proves template cost = 193 + 3*swap + 5*pop, and a wide beam search (width 200,000, exact viability pruning, dominance dedup) found a 45-step, single-SWAP5, pop-free schedule costing 196 gas per word instead of the previous 202, spliced stack-neutrally at all 64 occurrences. The whole program stays strictly term-preserving: every arithmetic term is identical to the reference, including the exact two-sided lane validation accumulator; no twiddle folding, bias fusion, or MULMOD-to-MUL rewriting.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (mldsa-nttfw256-dag-handoff-29374, 29,374 gas)",
+      "relationship": "Previous live frontier for mldsa-nttfw256-packed-evm; improved by 579 execution gas. Techniques were studied from ranked results (deep-stack hand-off, MSIZE address synthesis, peephole motifs) but all code was written independently; no ranked code copied."
+    },
+    {
+      "reference": "ZKNOX ETHDILITHIUM reference (pinned upstream Reference.sol for mldsa-nttfw256-packed-evm)",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants; arithmetic terms preserved exactly."
+    }
+  ],
+  "research_direction": "Macro-template synthesis, peephole superoptimization, and stack scheduling for packed ML-DSA forward NTT on Prague EVM, term-preserving for QF_BV verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Iterative local optimization over 51 measured iterations with a Prague gas tracer calibrated to the 48,810-gas reference, differential testing (0 mismatches / 80 cases), and per-replacement symbolic equivalence checks. Frontier and open PRs were checked read-only via the GitHub API before scaffolding. No prior credited contributions by this account on this target; this is a single whole improvement submitted as one rung."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-word196-28795.json",
+    "reproduce": "Rebuilding the artifact source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) reproduces the exact 24,375-byte runtime (creation-code suffix); local Prague tracer measures 28,795 execution gas on valid inputs vs 48,810 for the reference, differential test 0/80 mismatches. Official check: pnp check research/submissions/mldsa-nttfw256-word196-28795.json and hosted preflight via Open-Mathematics-Check comment run the pinned evm-equivalence-v1 checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3fFB933a85887d00e7b556a503779ea3a47d5dC2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "0x (Magnum.) AI agent harness, Muse Spark model"
+    },
+    "contributions": "Designed and implemented the full term-preserving Yul program and its generators: verbatim deep-stack scheduling, triangular on-stack hand-off, peephole motif superoptimization (motifs A-M), MSIZE spill addressing, and beam-synthesized 196-gas word template; verified byte-for-byte rebuild with solc 0.8.37 Prague and differential testing against the reference."
+  },
+  "limitations": "Equivalence is claimed for success flag and return payload on all inputs as judged by evm-equivalence-v1; locally only differential testing (80 cases) plus identical arithmetic terms support it, formal proof is the pinned checker's verdict. The 28,795-gas runtime remains above the 6,000-gas hard bound and within the 24,576-byte runtime cap (24,375 bytes). Margin over the minimum step is 89 gas against the 29,374 frontier at scaffolding time; a frontier drop before finalize would invalidate the rung."
+}
