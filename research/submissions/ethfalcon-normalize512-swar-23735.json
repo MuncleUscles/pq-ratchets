@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR s2 range check replacing per-lane comparisons, 65,239 exec_gas",
+  "claim": "On the pinned ethfalcon-normalize512-evm target the 805-byte Prague runtime uses 65,239 worst-case execution gas on a successful call (constant across inputs), down from the 72,404 frontier and the 301,812 reference baseline. The pinned evm-equivalence-v1 checker proves the same success flag and, on success, the same returndata as the reference for every calldata string at zero call value: reverts iff an s1 or hashed lane is >= q = 12289, returns whether ||hashed - s1||^2 + ||s2||^2 <= 34,034,726, with out-of-range s2 lanes returning false.",
+  "novelty": "The frontier rung range-checked s2 per lane (512 LT/ISZERO/OR sequences) while s1 and hashed used a SWAR word check. This rung applies the identical SWAR check ((w & 0x7fff...) + 0x4fff...) | w to s2 words, accumulated into the existing outOfRange slot and tested once at return, and drops a redundant double ISZERO. Everything else — memory-window extraction, ADDMOD difference, centering, squares, loop — is frontier-identical, so symbolic work is strictly less than the checker-passed frontier. This cuts 7,165 gas (9.9%), above the 3,000 minimum step, in 805 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Direct live frontier (72,404 gas, 879 bytes), 16-lane memory-window centered norm with per-lane s2 range checks. This rung replaces those with the SWAR word check already used for s1/hashed, cutting 7,165 gas and 74 bytes."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98f/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream MIT falcon_normalize + falcon_checkCompactRange (301,812 gas baseline)."
+    }
+  ],
+  "research_direction": "SWAR word-parallel s2 range check in frontier memory-window norm",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (frontier 72,404 from PR #219) and open PRs via gh on 2026-12-12. Technique derived from profiling the frontier artifact and SWAR norm constructions; no third-party code copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-23735.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-23735.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-23735.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA26a4AbE8b9494267DE77432d19eD8910D465160",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-designed and agent-implemented: SWAR s2 range check, Yul source, equivalence testing against the reference runtime (343 cases including norm-boundary and per-lane boundary values), and gas measurement on anvil v1.7.1 (constant 65,239)."
+  },
+  "limitations": "Equivalence covers the success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. The rung remains 61,239 gas above the 4,000 hard bound."
+}
