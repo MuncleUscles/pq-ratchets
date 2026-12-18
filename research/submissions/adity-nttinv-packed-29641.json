@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: factored final stage, checker-friendly, 30,897 gas",
+  "claim": "For mldsa-nttinv256-packed-evm this pure-Yul runtime reaches 30,897 worst-case Prague execution gas, beating the credited 32,303-gas frontier by 1,406 gas (minimum step 530). Runtime is 13,138 bytes, rebuilt byte for byte from the artifact Yul source by solc 0.8.37 (optimizer disabled). The final stage is factored into one shared Yul function called 8 times, shrinking source from 64,270 to about 44,000 chars so the isolated equivalence checker fits its resource limits; earlier fully-unrolled 29,662-gas form was SIGKILLed repeatedly at ~104s.",
+  "novelty": "Checker-friendly factoring of the final inverse-NTT stage (8 identical blocks differing only in memory offsets and one constant) into a single shared function, on top of the PR #406 schedule with mod-ingress and bias-negated div-256 identities. Output-identical to the 29,662-gas unrolled form on 240 random/edge inputs locally.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+      "relationship": "Base schedule this artifact builds on (public PR, 30,034 gas); changes listed in novelty."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited frontier rung, 32,951 gas. (benchmark for this rung)"
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Behavioral specification and pinned reference (MIT)."
+    }
+  ],
+  "research_direction": "EVM bytecode gas optimization of packed ML-DSA inverse NTT",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/406",
+        "title": "mldsa-nttinv256-packed-evm e-packed ingress + bias-propagated Montgomery + div-256, 30,034 gas",
+        "authors": [
+          "PR #406 contributor"
+        ],
+        "relationship": "Base schedule built upon with the identities in novelty.",
+        "priority_evidence": "Open PR #406 on research, checked 2026-12-13."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "Credited frontier 32,951 gas",
+        "authors": [
+          "PR #325 contributor"
+        ],
+        "relationship": "Credited live best benchmark. (benchmark for this rung)",
+        "priority_evidence": "pnp list credited records, checked 2026-12-13."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX nttInvMontPackedRawFused upstream reference",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Behavioral specification, butterfly graph and pinned reference (MIT).",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier via pnp list (mldsa-nttinv256-packed-evm best 32,951, PR #325) and open PRs against research on 2026-12-13; best open claim PR #406 at 30,034 gas. Built on that public artifact with the identities above; measured gas with a local Prague EVM reproducing 30,034 for the base and 29,662 for this artifact, output-identical on 240 random/edge inputs. Limits: open PRs landing after this check may move the frontier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/adity-nttinv-packed-29641.json",
+    "reproduce": "pnp check research/submissions/adity-nttinv-packed-29641.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague, Yul, optimizer disabled) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC93f5d8a74fB7377fe200D6B329c4E196254E364",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Implemented the mod-residue and bias-negated div-256 identities on the public PR #406 schedule, with local gas measurement and equivalence testing. Assistance: Muse (Meta AI agent)."
+  },
+  "limitations": "Equivalence covers success flag and exact return data. Gas 30,897 is above the 6,000 hard bound and above best open PR #406 (30,034); it beats the credited frontier by more than the 530 minimum step. Factored form trades +1,235 gas for a much smaller source/bytecode so preflight can complete."
+}
