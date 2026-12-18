@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Direct calldata-to-expanded Yul unpacking and inline return compaction for ethfalcon-nttfw512-evm",
+  "claim": "Reduces execution gas on ethfalcon-nttfw512-evm by eliminating intermediate 32-word calldata allocation and fusing unpacking/compaction in inline Yul.",
+  "novelty": "Eliminates redundant calldatacopy buffer allocation and Solidity array-copy overhead by streaming 16-bit coefficients directly from calldata and compacting directly to the return frame.",
+  "prior_art": [],
+  "research_direction": "EVM memory and calldata layout optimization in inline Yul",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspected EthFalconNttFw512Reference wrapper and ZKNOX NTT helpers; removed redundant 1024-byte allocation and separate Expand/Compact call frames."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/koopiche-ethfalcon.json",
+    "reproduce": "pnp check research/submissions/koopiche-ethfalcon.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/koopiche-ethfalcon.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfb6D76182Ab3B05348aB2886EE14c455829c65b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Implemented fused Yul calldata unpacking and output compaction wrapper."
+  },
+  "limitations": "Preserves exact functional equivalence for all valid 32x256-bit inputs; failure-path gas and revert payloads are unchanged."
+}
