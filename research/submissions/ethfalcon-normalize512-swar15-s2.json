@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 67,353 gas via SWAR15 s2 range check on scalar memory-window kernel",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 67,353 worst-case Prague EVM execution gas with 856 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37), below the credited frontier 72,404 (ethfalcon-normalize512-memwindow-72404) by 5,051, more than the 3,000 min step. Reverts iff an s1 or hashed lane is >= q, returns false iff an s2 lane is >= q or ||hashed-s1||^2+||s2||^2 > 34,034,726.",
+  "novelty": "Keeps the credited frontier's scalar zero-padded memory-window lane extraction and ADDMOD centering, but replaces its scalar per-lane s2 out-of-range check (extract 8 lanes to the stack, LT/ISZERO/OR per lane) with the same SWAR15 word-level range check already used for s1/hashed: badB |= w | ((w & 0x7fff..) + 0x4fff..), tested once at the end against the 0x8000.. bit-15 pattern. the kernel is hand-assembled with stack-resident constants (norm, negq, qs1, sh240, off, bias, mask) so the unrolled 16+16 lane body fits the 989-byte cap at 856 bytes. A lane-parallel SWAR reversal-convolution design reached ~37k gas locally but the pinned checker returned Z3 unknown on the return/revert path pair, so this rung stays in the scalar, checker-provable family.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited incumbent ethfalcon-normalize512-memwindow-72404 at 72,404 gas: zero-padded 128-byte memory-window scalar lane extraction, SWAR15 range check for s1/hashed, scalar per-lane s2 range check. This rung extends SWAR15 to s2, cutting 5,051 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+      "relationship": "Open PR claiming 39,144 gas via full-SWAR centered norm with reversal-convolution sum of squares (preflight in progress at time of writing); cited because a similar local design was not checker-provable here (Z3 unknown), motivating the scalar rung."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/344",
+      "relationship": "Open PR claiming 24,028 gas via inline full-SWAR centering and shared reversal-convolution norm (preflight FAILURE at time of writing)."
+    }
+  ],
+  "research_direction": "Checker-provable scalar ETHFALCON-512 normalization: SWAR15 range checks for all inputs on a memory-window lane kernel.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX_falcon_core.sol falcon_normalize (upstream, MIT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream semantics: centered L2 norm bound 34,034,726, q = 12289, s2 range check.",
+        "priority_evidence": "Upstream commit pinned in ratchet target config."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Target interface, baseline 301,812, max_codesize 989, require_source with SPDX MIT.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Credited incumbent whose memory-window extraction and SWAR15 s1/hashed range check this rung builds on.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research as ethfalcon-normalize512-memwindow-72404."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier artifact ethfalcon-normalize512-memwindow-72404 (72,404 gas) on the research branch and open PRs against research for this target (#344 24,028 FAILURE, #327 39,144 in progress, #332 47,394 FAILURE, #343/#356/#354/#350/#330/#281/#265/#260 FAILURE at check time); no open PR with preflight SUCCESS below the credited frontier was found. A local 32-bit-slot SWAR reversal-convolution kernel measured 37,126 gas but pnp check rejected it with Z3 unknown on a return/revert path pair, so the submitted kernel is scalar with SWAR15 range checks for all three inputs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar15-s2.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar15-s2.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) and verify equivalence and the 67,353 exec_gas metric; pnp export-source research/artifacts/ethfalcon-normalize512-swar15-s2.json extracts the source.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC8551418D8Bda8Aec8F436d9e3b0F789DF8e68aE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and hand-assembled the scalar memory-window kernel with SWAR15 range checks for s1, hashed and s2, stack-resident norm/centering constants; validated against a Python model of the reference semantics on randomized and boundary cases (63 anvil trace cases) and measured execution gas on anvil (frontier calibration reproduced 72,404 exactly)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, NTT stages, and revert payload contents are out of scope. If an open SWAR PR (e.g. #327 at a claimed 39,144) is credited first, this rung would no longer clear the min step against that frontier."
+}
