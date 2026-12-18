@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-44 inverse NTT with deferred modular differences",
+  "claim": "The candidate measures 72,994 successful frame gas and 2,384 runtime bytes. The preceding credited result is 78,626 gas. The measured reduction is 5,632 against a required step of 2,800.",
+  "novelty": "The 22 selected additions retain ordinary unsigned representatives until a subsequent field operation. All selected additions fit in 256 bits. A later operation reduces modulo 8,380,417 before the result reaches any output lane.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/133",
+      "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+      "relationship": "Direct implementation base. PR #106 supplies the 82,134-gas radix-8/8/4 schedule, pre-pushed modulus, stacked first-pass twiddles and scaled final butterflies."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/97",
+      "relationship": "Preloads fixed twiddles and group cursors. This implementation uses the same fixed group roots in its second pass."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream function (MIT) whose arithmetic, twiddles, scaling, and compact packing are preserved."
+    }
+  ],
+  "research_direction": "Reduce successful EVM frame gas for ethdilithium-nttinv256-evm under its enrolled bytecode cap.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/133",
+        "title": "ETHDILITHIUM inverse NTT at 78,626 gas with jointly scheduled radix-4 butterflies and XOR packing",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+        "priority_evidence": "Credited in pr-133-a41a162c5d35-6a2673f52490 at 78,626 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+        "title": "ETHDILITHIUM inverse NTT (n = 256) at 82,134 worst-case gas: stack-preloaded twiddles and 51/48-gas Gentleman-Sande butterflies",
+        "authors": [
+          "reza9133"
+        ],
+        "relationship": "Direct implementation base. PR #106 supplies the 82,134-gas radix-8/8/4 schedule, pre-pushed modulus, stacked first-pass twiddles and scaled final butterflies.",
+        "priority_evidence": "Credited before the 2026-12-08 21:04 UTC snapshot, ledger entry pr-106-1ecb845eba1f-48c1194462fc."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/97",
+        "title": "Precomputed twiddles for the compact ETHDILITHIUM inverse NTT",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Preloads fixed twiddles and group cursors. This implementation uses the same fixed group roots in its second pass.",
+        "priority_evidence": "Merged 86,346-gas predecessor cited in the credited record of PR #106."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol nttInv",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose arithmetic, twiddles, scaling, and compact packing are preserved.",
+        "priority_evidence": "Pinned upstream commit f9f4fe1d."
+      }
+    ],
+    "discovery_basis": "Checked the ledger, the public PRs, the pinned upstream reference and the Proof LEGO milestone index. The index returned no matching brick."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dilithium-inverse-deferred-differences.json",
+    "reproduce": "Run pnp check research/submissions/dilithium-inverse-deferred-differences.json and pnp preflight PR_NUMBER --wait. An independent symbolic execution compared the accepted calldata domain and every returned lane to the credited predecessor, with an overflow and congruence check for each changed addition.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-133-a41a162c5d35-6a2673f52490",
+      "use": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+      "importance": "Provides the preceding credited implementation and its measured cost."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, implemented and measured this schedule and checked its output and acceptance behavior."
+  },
+  "limitations": "Gas covers successful calls to this standalone kernel. The independent proof and corpus replay accompany local development. The pinned hosted checker must certify the exact revision before it can be signed."
+}
