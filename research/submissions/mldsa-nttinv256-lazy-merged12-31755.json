@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: 31,755 gas via lazy lane-1 sum and merged Montgomery at 12 sites",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n = 256, q = 8380417, 64 words of four 64-bit lanes) executes in 31,755 worst-case Prague EVM execution gas with 21,864 bytes of Yul runtime bytecode (rebuilt byte for byte by pinned solc 0.8.37+commit.f401782d). This is 548 gas (-1.70%) below the credited 32,303-gas frontier, clearing the 530-gas min_step_delta by 18 gas, and 21,073 gas below the 52,828-gas baseline. Local simulator verification matched the frontier output and success flag on random, extreme, invalid, wrong-selector and short/long-calldata inputs at exactly 31,755 gas. This is a checker-light variant: earlier versions of this PR at 30,895 gas (merged Montgomery at all sites, lazy lane-1 sum, div-256) and 31,662 gas (div-256 plus merged Montgomery at 46 sites) were both killed by the hosted checker (SIGKILL/OOM at 136s and 133s), so this version keeps only the lazy lane-1 sum plus merged Montgomery at 12 selected sites; hosted preflight is the authoritative equivalence check.",
+  "novelty": "Two changes on top of the credited 32,303-gas frontier artifact, deliberately kept minimal for checker provability. (1) Lazy lane-1 first-pass sum: the ADDMOD for D=d0+d1 is dropped and lane-1 layer biases are doubled, saving 512 gas. (2) Merged Montgomery constant at 12 selected reduction sites only, saving a further 36 gas. Combined saving 548 gas. No div-256 final scaling and no all-sites merged Montgomery, which made the pinned checker run out of memory in earlier versions of this PR.",
+  "prior_art": [
+    {
+      "reference": "research/submissions/mldsa-nttinv256-biascarry-32303.json",
+      "relationship": "Credited live frontier at 32,303 gas. This submission extends its artifact with a lazy lane-1 first-pass sum and merged Montgomery at 12 selected sites, saving 548 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream MIT-licensed nttInvMontPackedRawFused, the pinned 52,828-gas reference. Its twiddle table, biases, Montgomery reduction and final scaling define the dataflow that this program reproduces."
+    }
+  ],
+  "research_direction": "Lower the worst-case Prague gas of the packed ML-DSA inverse NTT while keeping the all-calldata Z3 equivalence proof fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Live incumbent, beaten by 648 gas (-1.97%). Source of the first-pass word block, the MSIZE shift trick and the canonicalisation sequence used here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM nttInvMontPackedRawFused (packed Montgomery inverse NTT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream reference implementation whose exact dataflow (twiddles, biases, reductions, final scaling) the candidate must reproduce.",
+        "priority_evidence": "Pinned upstream commit f85ca80c named by the ratchet baseline."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/f2a48e1/baselines/mldsa-nttinv256-packed-evm",
+        "title": "Pinned packed ML-DSA inverse NTT EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the ABI, the 52,828-gas baseline, the 530-gas min_step_delta, the 6,000-gas hard bound and the source rebuild rule.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "On 2026-12-15 checked live frontier: credited mldsa-nttinv256-packed-evm record is 32,303 gas (min step 530, ceiling 31,773); open PRs claim as low as 29,642 (#716). Candidate was generated from the credited frontier artifact only; open PR code was not read. Div-256 scaling and merged Montgomery constants are known techniques; no priority claimed beyond the combination and site selection."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazy-merged12-31755.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazy-merged12-31755.json rebuilds the 21,864-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off). Local simulator matched frontier output/success on 65 inputs at exactly 31,755 gas; pinned local checker OOM-killed in a 6 GiB VM for stronger variants, frontier control passed locally. pnp preflight 843 --wait runs the pinned isolated hosted checker (12 GB) and is authoritative.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x860D4c13540f17A3Af9f65D65Ca001048152FfDd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, generated and tested by an AI coding agent working for the owner of GitHub account ages1982, extending the credited 32,303-gas frontier artifact."
+  },
+  "limitations": "Equivalence covers success flag and 2,048 return bytes for every calldata at call value 0; revert payloads and reverting-call gas are not compared. Metric is worst-case Prague execution-frame gas; deployment/calldata gas and rest of ML-DSA verification are out of scope. Source is a Yul object with verbatim generated bytecode blocks; generator is not part of artifact. Stronger variants (30,895 and 31,662 gas) made the hosted checker OOM (SIGKILL); this checker-light 31,755-gas variant must still confirm equivalence in hosted preflight. Open PRs claim lower figures (best 29,642, PR #716); if one is credited first this rung may no longer clear the step. No optimality claimed."
+}
