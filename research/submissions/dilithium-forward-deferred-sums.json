@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-44 forward NTT with deferred intermediate sums",
+  "claim": "The candidate measures 68,078 successful frame gas and 2,322 runtime bytes. The preceding credited result is 71,662 gas. The measured reduction is 3,584 against a required step of 2,650.",
+  "novelty": "The 20 selected additions retain ordinary unsigned representatives until a subsequent field operation. All selected additions fit in 256 bits. A later operation reduces modulo 8,380,417 before the result reaches any output lane.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/131",
+      "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/124",
+      "relationship": "Direct predecessor for the lane guard, term-identical forward butterfly and use of stack-resident twiddles. This implementation changes the transform decomposition, register schedule and intermediate layout."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream modular transform and bit-reversed twiddle constants."
+    }
+  ],
+  "research_direction": "Reduce successful EVM frame gas for ethdilithium-nttfw256-evm under its enrolled bytecode cap.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/131",
+        "title": "ETHDILITHIUM forward NTT in two radix-16 passes at 71,662 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+        "priority_evidence": "Credited in pr-131-07b996c936e3-91b61bb1408e at 71,662 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/124",
+        "title": "ETHDILITHIUM forward NTT (n = 256) at 74,524 gas: 3+2+3 Cooley-Tukey decomposition, stack-preloaded Pass B/C twiddles, and zero-SWAP pre-pushed-q butterflies",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Direct predecessor for the lane guard, term-identical forward butterfly and use of stack-resident twiddles. This implementation changes the transform decomposition, register schedule and intermediate layout.",
+        "priority_evidence": "Credited ledger entry pr-124-3928b3925869-eded111bcc39 predates this run."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttFw",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Upstream modular transform and bit-reversed twiddle constants.",
+        "priority_evidence": "The enrolled target pins commit f9f4fe1d84e68304b425e054c273c276fe44ba11."
+      }
+    ],
+    "discovery_basis": "Checked the ledger, the public PRs, the pinned upstream reference and the Proof LEGO milestone index. The index returned no matching brick."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dilithium-forward-deferred-sums.json",
+    "reproduce": "Run pnp check research/submissions/dilithium-forward-deferred-sums.json and pnp preflight PR_NUMBER --wait. An independent symbolic execution compared the accepted calldata domain and every returned lane to the credited predecessor, with an overflow and congruence check for each changed addition.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-131-07b996c936e3-91b61bb1408e",
+      "use": "Extends the credited runtime and preserves its ABI, field operation and output order.",
+      "importance": "Provides the preceding credited implementation and its measured cost."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x736B78a2c848773411385894c1fAe9adc917044A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, working for M1kuW1ll, implemented and measured this schedule and checked its output and acceptance behavior."
+  },
+  "limitations": "Gas covers successful calls to this standalone kernel. The independent proof and corpus replay accompany local development. The pinned hosted checker must certify the exact revision before it can be signed."
+}
