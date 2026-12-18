@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,831 gas via merged Montgomery constants and packed output bias folding",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (PR #250) to 28,831 (-543 gas, clearing the 490-gas minimum step) at 24,165 runtime bytes, verified by evm-equivalence-v1.",
+  "novelty": "Merged Montgomery constant (TWQ = tw*QINV mod 2^32) at 57 shallow pass-1 layer-1/2 reduction sites where input lanes are provably < 2^32, plus packed output combine with bias folding on 24 output words with the strongest lane bounds, and W-formation bias removal absorbed into the packed constant.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (29,374 gas)",
+      "relationship": "Previous live frontier for mldsa-nttfw256-packed-evm; improved by 648 execution gas via merged Montgomery constants and packed bias folding on top of its bytecode."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Merged-constant Montgomery reduction and packed bias folding for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked merged mldsa-nttfw256-packed-evm rungs (frontier PR #250 at 29,374 gas) and open PRs. Incremental bytecode edits on the credited frontier artifact: merged Montgomery constants at shallow sites with bounded lanes, packed output combine only on words with strongest empirical lane bounds. No open-PR code copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-twq-packed-28726.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-twq-packed-28726.json rebuilds the exact 24,165-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5EE8FB1d5561809B76fEaac17b7C707737DF5F73",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "muse"
+    },
+    "contributions": "Implemented merged Montgomery constants and packed output bias folding for mldsa-nttfw256-packed-evm on top of the PR #250 frontier bytecode."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 28,831-gas runtime remains above the 6,000-gas hard bound."
+}
