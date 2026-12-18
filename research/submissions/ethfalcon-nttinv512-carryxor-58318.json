@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 58,318 gas via carry-vector XOR AND-accumulator ingress over the four-lane lazy inverse NTT",
+  "claim": "The ethfalcon-nttinv512-evm kernel (n = 512, q = 12289, selector 0xd477f5cb) executes in 58,318 Prague EVM execution gas on successful calls, 6,573 below the merged 64,891 frontier and clearing the 5,900 min step by 673, at 2,369 runtime bytes within the 2,378 cap. Measured on anvil (Prague) against the frontier bytecode on identical calldata: zero input frame totals 83,478 vs 90,051, and 83,478 minus 21,000 intrinsic minus 4,160 calldata equals 58,318; the frontier figure reproduces its credited 64,891 exactly by the same arithmetic. Source rebuilds byte-identical with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague. Equivalence is supported locally by 81 differential cases against the frontier bytecode (valid random and boundary inputs, invalid lanes at q, 0x7fff, 0x8000, 0xb001 and 0xffff in scattered positions including top lanes, wrong selector, truncated, overlength and empty calldata) with zero mismatches, plus an exhaustive ingress-lemma check (1,048,576 lane-in-context cases, 200,000 random words, 20,000 accumulator polynomials, zero counterexamples). The pinned evm-equivalence-v1 checker and hosted preflight are the authoritative equivalence and gas verdicts.",
+  "novelty": "Ingress-only change; the transform kernel from the merged 64,891 record is reused byte-identically at the same offset, with identical stack, memory scratch (last calldata word at 0x80) and MSIZE = 0xc0 state at kernel entry, so equivalence reduces to the range predicate. The predicate is a carry-vector extraction, distinct from the sign-bit borrow, sign-bit add and dual-parity slot formulations in open same-target claims: per calldata word w with BIAS = 0xcfff per 16-bit lane (2^16 - q), SIGN = 0x8000 per lane and MASK = 0x8001 per lane, compute t = (w + BIAS) XOR w, which equals BIAS XOR the carry-in vector of the packed addition, then t' = t AND NOT (w AND SIGN), and AND-accumulate t' over all 32 words into one accumulator. All lanes are below q iff (acc AND MASK) == MASK: MASK selects lane sign bits and lane-boundary carry bits, valid lanes set every selected bit, and an invalid lane clears its sign bit (middle range via carry into bit 15, high range via the NOT sign mask) regardless of carry-in from a neighbouring lane. Four words are unrolled per loop iteration at concrete calldata displacements from a loop base; there is no data-dependent memory or calldata addressing and no multiplication in the check.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Merged 64,891 frontier. Source of the transform kernel, reused byte-identically; only the ingress range check is replaced. Its scalar odd-lane flag-byte check is what this ingress removes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/488",
+      "relationship": "Open same-target claim, 57,944 via SWAR sign-bit borrow test ((x|H)-K)|x. Different identity: subtraction borrow, OR accumulator. No code used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/738",
+      "relationship": "Open same-target claim, 57,517 via sign-bit add acc |= (w + 0x4fff..) | w. Different identity: sign-bit add, OR accumulator. This candidate was redesigned after finding that formulation already claimed. No code used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/748",
+      "relationship": "Open same-target claim, 58,500 via dual-parity 32-bit-slot carry check. Different identity: even/odd lane separation. No code used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/765",
+      "relationship": "Open same-target claim, 58,943 via per-word dual-parity branch. Different identity. No code used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/479",
+      "relationship": "Open same-target claim, 58,661 via packed odd-field validation. Different identity. No code used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/569",
+      "relationship": "Open same-target claim, 58,944, checker-friendly SWAR ingress, formulation not stated in its body. Disclosed for duplicate review. No code used."
+    }
+  ],
+  "research_direction": "Gas minimization of the ETHFALCON inverse NTT ingress range check with checker-concrete addressing.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+        "title": "ethfalcon-nttinv512-evm 64,891 four-lane lazy inverse NTT",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Merged frontier kernel reused byte-identically; ingress replaced.",
+        "priority_evidence": "Merged into pq-ratchets research branch; artifact ethfalcon-nttinv512-fourlane-64891.json."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttinv512-evm/target.json",
+        "title": "ethfalcon-nttinv512-evm target definition",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Defines ABI, selector, min step 5,900, hard bound 12,000, max codesize 2,378 and evm-equivalence-v1 checker.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 3."
+      }
+    ],
+    "discovery_basis": "Built 2026-12-15 from the merged 64,891 frontier artifact (ethfalcon-nttinv512-fourlane-64891, PR #420): kernel bytes from offset 0xcf reused byte-identically at the same offset, ingress replaced with a carry-vector XOR AND-accumulator range check over the 32 calldata words. Open same-target claims #488, #569, #738, #748, #765 and #479 were read in body only for duplicate checking; no code from any open PR was used, and the single-add formulation of #738 was deliberately not built. Local evidence: solc 0.8.37 byte-identical rebuild, 81 anvil Prague differential cases against frontier bytecode with zero mismatches, exhaustive ingress-lemma check over 1,048,576 lane-in-context cases plus random mixed words and full polynomials with zero counterexamples, exec gas 58,318 by the same arithmetic that reproduces the frontier 64,891."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-carryxor-58318.json",
+    "reproduce": "solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague on artifact.source rebuilds artifact.bytecode byte-identically; anvil Prague differential against the merged frontier bytecode (81 cases, zero mismatches) measures 58,318 exec gas on success; pnp check and hosted preflight run the pinned evm-equivalence-v1 checker.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5fC7D78CC3676325401eDf47044CB6fc0956a696",
+    "contributions": "Designed the carry-vector XOR AND-accumulator ingress, proved and exhaustively checked its range lemma, assembled the bytecode over the merged frontier kernel, and ran differential and gas measurement against the frontier. Work done by an AI coding agent operated by the account holder.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Measures execution gas of successful Prague zero-value calls, excluding intrinsic and calldata gas and deployment. Reverting calls return empty data; failure-path gas differs from the frontier. Local evidence is differential testing against the frontier bytecode, not the pinned symbolic checker; if any open same-target claim merges first, the frontier and threshold move below this figure and this rung no longer clears the step."
+}
