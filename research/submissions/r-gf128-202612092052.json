@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Fold the leanPCS eight-point coset in 11,788 gas with overlapping limb stores and paired-byte Horner steps",
+  "claim": "The pinned Prague evm-equivalence-v1 checker proves the 1,893-byte runtime equivalent to the pinned foldCoset8 reference under the target’s calldata model at call value zero. Its exact worst successful execution costs 11,788 gas in both the symbolic checker and the revm witness. This saves 149,405 gas against the 161,193-gas reference and 1,659 against luclu’s credited 13,447-gas PR #173. The gain exceeds the required 1,600-gas step by 59. The verifier folds eight evaluations to one across three challenge levels and returns the folded value and sumcheck flag.",
+  "novelty": "The new multiplier places the low, high and XOR limbs in overlapping fixed-address words. Four unaligned reads present successive pairs of input bytes. A fixed sparse product broadcasts each isolated octet. The second byte and its challenge masks carry an eight-bit shift, allowing both bytes to share each two-bit Horner advance. Thirteen masks stay on the stack, with the other three accessed at fixed addresses. The three Karatsuba factors start at bit offsets 0, 80 and 159. One XOR with an 80-bit right shift exposes both tower coordinates. The first operand of each round passes through the inherited logical mask builder into the common multiplier. The three reduced intermediates are bounded with alternating single-coefficient masks before further multiplication. PR #173 uses separate byte groups. Open PR #130 reports 14,834 gas using a nibble table, and open note #211 compares scalar sign masks.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/173",
+      "relationship": "Direct 13,447-gas coset-fold frontier with a two-bit Horner schedule."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Pinned upstream leanPCS MULFIELD draft defining the tower field and canonical encoding."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/130",
+      "relationship": "Open 14,834-gas nibble-table claim for this ratchet."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/211",
+      "relationship": "Open research note on the checker’s treatment of reference mask representations."
+    }
+  ],
+  "research_direction": "Paired-byte Horner evaluation and fixed-offset limb extraction in binary-tower WHIR folds",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/173",
+        "title": "leanPCS coset-8 fold at 13,447 gas: stack-resident K=2 challenge masks, deferred reduction, and inlined HM-consuming tower reduction",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Direct source of the validation, stack-resident challenge processing, deferred fold tree and tower reduction schedule extended here.",
+        "priority_evidence": "Credited as pr-173-a12fcdbfd927-aca78de8f604 at 13,447 gas on 2026-12-09 before this run."
+      }
+    ],
+    "discovery_basis": "Searched the five credited coset-fold rungs, the sibling leanPCS privacy-PIOP implementations, the pinned upstream specification, and the supplied 2026-12-09 open-PR snapshot. Compared #130’s nibble-table claim and #211’s mask proof note with #173’s multiplier source. The search used the local board snapshot."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-gf128-202612092052.json",
+    "reproduce": "Run pnp check research/submissions/r-gf128-202612092052.json to rebuild the single-file Yul runtime with solc 0.8.37+commit.f401782d in strict assembly mode for Prague (optimizer off), run evm-equivalence-v1, and replay the successful worst-case execution on revm.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-173-a12fcdbfd927-aca78de8f604",
+      "use": "Entry validation, four deferred reductions and role-flipped multiplication form the starting code.",
+      "importance": "The new multiplier replaces the arithmetic body of this implementation and retains its validation and fold order."
+    },
+    {
+      "id": "pr-146-da93996efd34-4a74dc56bc5a",
+      "use": "The four-reduction fold tree and deferred tower recombination are retained through #173.",
+      "importance": "The four-reduction schedule saves three full tower reductions on each eight-point fold."
+    },
+    {
+      "id": "pr-132-cc454eea649f-c172b31422ab",
+      "use": "The three-lane Karatsuba field product and parallel tower reduction are extended through #173.",
+      "importance": "Packing the three Karatsuba factors lets one sequence of Boolean operations form all three partial products."
+    },
+    {
+      "id": "pr-116-cb17ae1df5e3-8bf392704323",
+      "use": "Reuses the earlier packed carry-less digit-broadcast approach through #132 and #173, and adapts #116’s even/odd coefficient split to the three reduced fold intermediates.",
+      "importance": "The packed digit method is part of the multiplication lineage, and the coefficient split gives the checker explicit bit boundaries."
+    },
+    {
+      "id": "pr-69-849c5248db9c-9e86fab85cbf",
+      "use": "Earlier packed field-product and coset-fold lineage reused through #116 and later same-target rungs.",
+      "importance": "This rung established the earlier coset-fold use of packed field products and challenge-bit masks."
+    },
+    {
+      "id": "pr-152-3f0de3c1a6ea-5794f2b0232f",
+      "use": "The per-challenge register mask and multi-bit Horner strategy came to the coset kernel through #173.",
+      "importance": "The sibling implementation supplied the pre-shifted challenge masks and two-bit Horner design used by the direct parent."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Equivalence covers the success flag and exact return bytes on success at call value zero. Revert payloads, revert-path gas, transaction and calldata charges, deployment, and other verifier stages lie outside this metric. The 11,788-gas worst case exceeds the 3,000-gas hard bound by 8,788."
+}
