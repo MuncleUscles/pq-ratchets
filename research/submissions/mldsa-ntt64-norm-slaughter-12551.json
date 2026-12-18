@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-ntt64-norm-evm: 12,551 gas (-9) single-coefficient norm rewrite, hosted-checker probe",
+  "claim": "The artifact reaches exec_gas = 12551 on mldsa-ntt64-norm-evm (frontier 12560, required <=10260; this probe does not clear the rung). Technique: one coefficient's two norm-flag DIV quotients (v+c)/q are replaced by equivalent GT comparisons. The change is deliberately minimal: its purpose is to test whether the hosted evm-equivalence-v1 checker completes on a divergent arithmetic form, after the local 6GB checker OOM-killed on every divergent variant of this frontier.",
+  "novelty": "Incremental over frontier mldsa-ntt64-norm-12560 (12560): a single coefficient's norm-flag quotients become comparisons, saving 9 gas. No change to the packed radix-4 NTT schedule or gather choreography.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets live record mldsa-ntt64-norm-12560.json (12,560 gas, PR #252)",
+      "relationship": "Frontier this probe modifies; bytecode and Yul structure derived from it under CC0-1.0 OR MIT OR Apache-2.0."
+    }
+  ],
+  "research_direction": "EVM peephole reduction of quotient-based range flags in packed NTT kernels; checker-completion probing for divergent arithmetic forms",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Track scout 2026-12-18: live registry fetched (212 credited items, frontier 12560 verified again 2026-12-19 via pnp list); frontier artifact reproduced locally (frame gas 12560 exact, anvil Prague structLogs); single-coefficient rewrite measured 12551 exact (frontier 12560, variant3 full rewrite 11535); differential vs reference.hex clean (valid, random canonical, non-canonical). Local pinned checker OOM-killed on this variant (~280s, 6GB VM), motivating the hosted preflight probe."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-ntt64-norm-slaughter-12551.json",
+    "reproduce": "pnp check research/submissions/mldsa-ntt64-norm-slaughter-12551.json rebuilds the bytecode from artifact.source with the pinned solc and runs static checks plus the local evm-equivalence-v1 diagnostic when python3 + z3 + anvil are installed; pnp preflight PR_NUMBER --wait runs the pinned hosted isolated checker.",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x48Cc56ac9d13bd0187C85eD237BF8e2D0ca35778",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted work by Muse (Muse Spark): registry analysis, bounds simulation, bytecode surgery, anvil gas measurement, differential testing. Frontier structure credited to mldsa-ntt64-norm-12560 (PR #252) in provenance. Submitted by the GitHub account holder.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Probe only: 12551 does not clear the 10260 rung and no credit is claimed. Equivalence covers success flag and successful returndata across all inputs, not revert payloads or failure-path gas. Hard bound 10000 leaves exactly one rung window [10000,10260] for a future full-savings variant."
+}
