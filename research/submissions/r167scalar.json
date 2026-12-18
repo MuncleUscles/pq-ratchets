@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "normalize512: scalar-square fallback, native 16-bit-slot centering in 33,140 gas",
+  "claim": "For ethfalcon-normalize512-evm (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, n=512, q=12289), this 724-byte compiled Prague runtime (989-byte cap) executes in 33,140 worst-case execution gas on successful calls, measured locally by debug_traceCall gasCost sum (constant across sparse/random/small-norm inputs; reference reads exactly 301,812). That is 19,482 gas below the credited 52,622 frontier (rung <=49,622). Equivalence is unproven pending the hosted evm-equivalence-v1 checker verdict.",
+  "novelty": "Centering runs natively on the compact 16-bit slots as-is (guard bit 15, bias 8192) instead of expanding to 32-bit slots first; after the even/odd split, each part's sum of squares uses direct scalar lane extraction (x>>16i)&0xffff with one mul per lane, bodies inlined (no subroutine calls, no polynomial-square A*rev256(A) coefficient extraction), keeping the symbolic expression graph shallow and free of wide packed multiplies.",
+  "prior_art": [],
+  "research_direction": "SWAR lane packing / hand-scheduled raw bytecode for Falcon normalize",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived from Reference.sol semantics only; no open or credited PR code fetched or copied. Anvil differential 44/44 harness cases + 4 edge vectors + 99 adversarial validation-threshold cases vs reference, full outputs/reverts compared."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r167scalar.json",
+    "reproduce": "pnp check research/submissions/r167scalar.json rebuilds bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --optimize --optimize-runs 10000 --bin; verified byte-for-byte, 724 B compiled = 723 B raw + trailing 0x00) and runs the local evm-equivalence-v1 checker against the ethfalcon-normalize512-evm reference; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Measured 33,140 exec_gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb572c7bee1f8606121daedaa58ee02c5563cae02",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Design, Python proof, raw-bytecode generator with symbolic stack tracker, differential testing and measurement by the contributor agent (Myus) for wallet owner chonkobells."
+  },
+  "limitations": "Equivalence is whatever the pinned evm-equivalence-v1 checker judges; it is NOT locally checker-proven. Five earlier variants in PR #788 (47,747 / 56,034 / 38,068 / 33,961 / 40,632 gas) had their hosted isolated checker SIGKILLed before a verdict (50s, 44s, 129s, 133s, 148s), and a local checker run on this design was OOM-killed after 254s with no verdict. This smaller scalar-square structure is a relative checker-friendliness judgement only, not established. Differential evidence: anvil harness 36 cases + 99 adversarial validation-threshold + 96 targeted s2-OOR cases vs reference, full outputs/reverts compared, 0 fails (re-run 2026-12-18)."
+}
