@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Dependency-independent lazy ADDMOD site selection for ETHDILITHIUM forward NTT",
+  "claim": "Revision 2: local interpreter measures 64,910 gas (4,096 less than credited #242, 1,446 below required 66,356 threshold), 2,318 bytes. 558 valid full-input comparisons, 515 invalid cases and trailing-data behavior passed. Official equivalence and gas remain pending.",
+  "novelty": "On exact credited #242 code, build the static ADDMOD dataflow graph from its fixed successful execution path, following stack and memory aliases and resetting edges at canonical modular operations. Only pre-final sites with a dead modulus producer in their preceding stack-only block are eligible. Exhaustive maximum-weight independent set over 33 eligible sites and 55 edges selects 23 static sites (512 dynamic calls); no selected result feeds another selected addition without a modular reduction. Each removed reduction saves 5 gas, and the deleted modulus producer saves 3. The bounded one-hop lazy representation (<2q) limits expansion versus arbitrary consecutive lazy sums. Stack projection preserves all unaffected entries and retargets jump addresses. This is an explicit graph-based extension of #242, informed by the selected lazy sums idea in #161, not a claim that lazy reduction is novel by itself.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/242",
+      "relationship": "Credited 69006 gas frontier; reference-term scalar stack frames, comparison only."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/131",
+      "relationship": "Earlier credited 71662 gas two-pass scalar radix-16 schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/161",
+      "relationship": "Open selected lazy sums on this target; distinct from packed Montgomery architecture."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/262",
+      "relationship": "Related Montgomery term folding on the distinct Epoch 2 packed NTT target. No source copied; the current design retains the conventional masked product correction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/258",
+      "relationship": "Related packed inverse NTT on different target; no code copied."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Pinned upstream semantics and twiddle order."
+    }
+  ],
+  "research_direction": "Verifier-friendly dependency-independent lazy reduction selected by exact stack-dataflow optimization.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/242",
+        "title": "Stack-preloaded forward NTT at 69,006 gas",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct bytecode and stack-scheduling base; all original techniques explicitly retained and credited.",
+        "priority_evidence": "Merged and credited on 2026-12-10; official Submission Tracker reports 150 points and 69,006 gas before this candidate."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/161",
+        "title": "ML-DSA-44 forward NTT with deferred intermediate sums",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Prior lazy-sum proposal on the same target; distinct scalar method.",
+        "priority_evidence": "Open PR already public before development; claimed 68,078 gas relative to earlier #131 frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/262",
+        "title": "ML-DSA packed forward NTT with twiddle-folded Montgomery reduction",
+        "authors": [
+          "Adinkkk725"
+        ],
+        "relationship": "Known related Montgomery arithmetic on a different registered target; no implementation reused.",
+        "priority_evidence": "Open PR posted before this candidate, on Epoch 2 mldsa-nttfw256-packed-evm; its hosted checker failed."
+      }
+    ],
+    "discovery_basis": "Read #242's credited exact artifact, #131 attribution, #161 lazy-sum prior proposal and its hosted failure. Calibrated local interpreter to 69,006 gas. Traced all 2,048 dynamic ADDMODs, classified stages and direct additive dependencies, enumerated 33 eligible stack-only rewrites and exhaustively solved maximum-weight independent set. Tested the exact rewritten bytecode."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-mont4-lazy.json",
+    "reproduce": "Use pnp check research/submissions/ethdilithium-nttfw256-mont4-lazy.json or hosted preflight. The source includes exact original PC list, dependency selection and stack projection algorithm. Local interpreter reproduced 69,006 baseline and 64,910 candidate; 558 valid comparisons, 515 invalid calls and trailing data passed.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2e91d81d8caac7d854cc2370956c4d24c68b1f88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Derived dependency-independent site selection and automated dead-modulus stack rewrite, measured and tested exact runtime. Direct credited code from #242 explicitly acknowledged."
+  },
+  "limitations": "Revision 1's packed Montgomery candidate failed with SIGKILL; no proof or credit. Revision 2 is locally tested in a custom EVM interpreter, not an official checker verdict. Solc/revm unavailable locally. Zero-callvalue equivalence and failure flag scope match the checker. May still hit hosted proof limits."
+}
