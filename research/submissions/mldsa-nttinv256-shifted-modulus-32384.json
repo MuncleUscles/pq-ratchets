@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: shifted-modulus ingress at 32,384 exec_gas",
+  "claim": "The mldsa-nttinv256-packed-evm artifact reaches 32,384 worst-case successful Prague exec_gas in local measurement, down 567 gas from the credited 32,951-gas frontier (PR #325) and 37 gas below the 32,421-gas rung threshold for the 530-gas minimum step. Runtime is 24,459 bytes. The construction keeps the frontier arithmetic DAG and aligned memory pattern: eleven constants are held in bottom stack slots and duplicated instead of re-pushed, the eight final row values are stored to aligned scratch memory [2048,2304) and loaded per final column (lowering final stack depth so large canonicalization/bias constants become DUP-reachable), and 43 of 64 ingress words use shifted-modulus MULMOD/ADDMOD (moduli q<<64, q<<128, q<<192 with correspondingly shifted twiddles) so the three packing SHLs per transformed word are eliminated. All output stores are aligned with frontier offsets and order; there are no overlapping stores. Local equivalence testing found bit-identical outputs on 204 valid cases and identical reverts on 576 invalid cases; the pinned hosted evm-equivalence-v1 preflight is the production evidence.",
+  "novelty": "Relative to the credited PR #325 frontier, the transform arithmetic and butterfly dataflow are retained. The new elements are (1) shifted-modulus ingress: producing packed lanes directly at their 64/128/192-bit positions via MULMOD/ADDMOD with shifted moduli instead of scalar results plus packing shifts, applied to as many words as the EIP-170 codesize budget allows, and (2) codesize management that funds those larger constants: bottom-slot constant duplication plus final row scratch storage that makes frontier big-constant pushes DUP-reachable. This is distinct from twiddle-folded Montgomery reduction; no Montgomery site is changed.",
+  "prior_art": [
+    {
+      "reference": "Credited PR #325, mldsa-nttinv256-packed-evm frontier at 32,951 exec_gas",
+      "relationship": "This rung starts from the credited frontier construction and reschedules constant placement, final row storage, and ingress packing; it does not claim the frontier arithmetic or earlier credited optimizations."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM pinned upstream nttInvMontPackedRawFused (MIT)",
+      "relationship": "The pinned reference defines the required packed inverse NTT semantics, input domain (lanes < 2^52), and canonical output representation; the candidate is an equivalent EVM scheduling optimization, not a new transform."
+    },
+    {
+      "reference": "Open pq-ratchets PRs for mldsa-nttinv256-packed-evm checked 2026-12-12, including lower uncredited claims",
+      "relationship": "Open claims were reviewed at ledger/title level for target selection and overlap awareness, but no open-PR artifact or code was copied; this candidate was derived locally from the credited frontier by constant-placement analysis and shifted-modulus ingress rewriting."
+    }
+  ],
+  "research_direction": "EVM constant placement, codesize budgeting, and checker-friendly memory layout for packed ML-DSA NTT kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search covered the live pnp ledger records for mldsa-nttinv256-packed-evm (174 records checked 2026-12-12; credited frontier PR #325 at 32,951 gas, minimum step 530, rung threshold 32,421), the credited frontier artifact, and open PRs against research checked on 2026-12-12. The candidate was derived locally by reproducing the credited frontier in a Prague gas simulator, profiling constant pushes and stack depth, and applying shifted-modulus ingress rewriting funded by bottom-slot constant duplication and final row scratch storage. Design constraint from our mldsa-nttfw256 candidates (PR #386/#401), whose hosted preflight checker was SIGKILLed three times with overlapping output lane stores: this artifact uses only aligned stores with frontier output provenance. Limits: open-PR review was title/ledger-level for overlap awareness, not a line-by-line audit of every uncredited artifact."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-shifted-modulus-32384.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-shifted-modulus-32384.json validates the record and artifact and rebuilds artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul optimize=false) for byte comparison; with python3 + z3 + anvil it can run the local evm-equivalence-v1 diagnostic. pnp preflight PR_NUMBER --wait runs the pinned isolated hosted checker, which is the production evidence.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCBD262b2654Eeaa6966FD746250659E97eB8A76e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse",
+      "effort": "high"
+    },
+    "contributions": "Muse Spark, operating for Bobonsam, reproduced the credited frontier locally, profiled constant placement and stack depth, designed the shifted-modulus ingress transform and codesize funding scheme, built the candidate Yul/bytecode, and ran local valid/invalid equivalence tests. The contributor wallet is the GenLayer Portal agent wallet named in attribution."
+  },
+  "limitations": "The equivalence claim covers successful-call return data and revert domain as measured by evm-equivalence-v1; revert payloads and failure-path gas are not the metric. Local tests are diagnostics, not production evidence: the hosted preflight still has to prove equivalence, including the shifted-modulus MULMOD/ADDMOD sites and scratch memory image, and checker completion is unproven until it runs. Only 43 of 64 ingress words are transformed because each transformed word costs 130 codesize bytes; the 32,384-gas value remains far above the 6,000-gas hard bound, so this is one incremental rung, not a final optimum."
+}
