@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR slot centering with reversal-convolution norm at about 54,000 gas",
+  "claim": "The 727-byte Prague Yul runtime computes falcon_normalize for all 512 coefficients with worst-case exec_gas of about 54,000 (local EVM measurement; pinned checker to confirm), down from the 301,812 reference and below the 72,404 live frontier by more than the 3,000 minimum step. Technique: even/odd 16-bit lanes are expanded into 32-bit SWAR slots; the centered difference magnitude is computed branchlessly with biased slot arithmetic; the squared norm of each 8-slot group is extracted from one reversal-convolution multiplication; s1/hashed range violations revert and s2 range violations return false, matching the reference.",
+  "novelty": "Compared with the reference (scalar expansion to 512 memory words, 301,812 gas) and the credited 72,404-gas memory-window rung, this artifact never expands to memory: it reads compact calldata words directly, centers eight lanes at a time in 32-bit SWAR slots, and obtains each group's sum of squares from a single multiplication against the slot-reversed vector. Constants are derived from one ones-pattern and held in memory to fit the 989-byte code-size cap.",
+  "prior_art": [],
+  "research_direction": "SWAR packed-lane centering and convolution norm for Falcon normalize",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Reviewed the track AGENTS.md target table, credited frontier (72,404 gas, PR #219) and open PR titles on MuncleUscles/pq-ratchets research branch on 2026-12-12, including SWAR approaches reaching about 20,396 gas in open PRs. This artifact was written independently from the reference semantics; no open-PR code was copied. Search was limited to PR titles and the target brief, not full diffs of competing submissions."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/muse-normalize512-jadeite.json",
+    "reproduce": "pnp check research/submissions/muse-normalize512-jadeite.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/muse-normalize512-jadeite.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x60067Ccf61D3C6B7657cA33943bFc502F205A723",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Independent Yul implementation, local equivalence spot-checks against the reference semantics on random and edge inputs, and local gas measurement. AI assistance was used for code drafting and iteration; final artifact verified locally before submission.",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse",
+      "effort": "medium"
+    }
+  },
+  "limitations": "Equivalence is claimed for the normalize(uint256[32],uint256[32],uint256[32]) interface at zero call value as checked by evm-equivalence-v1; revert payloads are empty and failure-path gas is not optimized. The result remains far above the 4,000 hard bound and above the best open SWAR submissions; it is an incremental rung below the merged frontier."
+}
