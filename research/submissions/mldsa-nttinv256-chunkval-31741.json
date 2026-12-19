@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: chunked-validation hand assembly at 31,741 exec_gas",
+  "claim": "Worst-case successful Prague exec_gas 31,741 (measured on anvil, differential-tested 90 cases vs reference incl. raw lanes < 2^52, boundary lanes, invalid lanes >= 2^52, malformed calldata, wrong selector, nonzero callvalue), down from credited frontier 32,303 and baseline 52,828, runtime 23,605 bytes (under the 24,576-byte EIP-170 limit). Technique: calldata-direct pass 1 with packed lane bias and the 256^-1 scale folded into pass-1 twiddles, radix-4 fused butterfly groups with m-from-Din Montgomery reduction, exact Barrett final reduction for the lazy sums, stack retention of 25 words across pair boundaries, segmented resident constants replacing PUSH32 sites for size, and lane-domain validation OR-accumulated in two 32-word chunks.",
+  "novelty": "Checker-light redesign after the previous candidate (31,725 gas, single 64-word OR-accumulator validation) was OOM-killed twice by the isolated equivalence checker at ~146 s before any verdict: symbolic execution of that candidate locally also blows up (>4 min, multi-GB), while chunking the validation accumulator into two 32-word chunks (first word of each chunk seeds the accumulator, resident lane mask) makes symbolic execution finish in ~3 s at 62 MB and costs only +16 gas. Montgomery twiddles are additionally kept in reference orientation (no sign-flip), with interval bounds rep < q + Din/512. The full local proof still runs heavy in the Int-lifting decide phase, so this is a measured load reduction, not a guarantee of preflight passage.",
+  "prior_art": [],
+  "research_direction": "Resident-constant size compression of hand-assembled packed NTT kernels under EIP-170",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited frontier 32,303 (mldsa-nttinv256-biascarry-32303 in the research tree) and open PRs on this target (several uncredited claims below the rung, e.g. 31,282-31,767). Design derived from the reference semantics (GS inverse NTT, packed 4x64-bit lanes, lane < 2^52) and checker constraints; no competitor code or bytecode copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-chunkval-31741.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-chunkval-31741.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x781a206e28707e5c591E8AeBB703EAE1D0F632Cc",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Hand-assembled EVM runtime derived and differential-tested by the submitting agent (Muse Spark) under human direction; generator and harness retained locally.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Equivalence is over the pinned evm-equivalence-v1 domain (STATICCALL semantics, CALLVALUE=0 in checker; candidate also reverts on nonzero callvalue and on calldata shorter than 2052 bytes or a wrong selector, matching the reference on the tested malformed inputs). Worst-case gas is the successful-path frame gas measured on anvil Prague; failure-path gas not optimized. Several uncredited open PRs claim lower gas on this target; if one is credited first the rung moves below this candidate."
+}
