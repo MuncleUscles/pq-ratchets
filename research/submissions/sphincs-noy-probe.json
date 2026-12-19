@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: pair-packed offsets and WOTS Dpack select lanes at 14,105 gas",
+  "claim": "The SPHINCS+-style FORS/WOTS/Merkle verification kernel (sphincs-fors-wots-evm) uses at most 14,105 worst-case Prague execution gas on every successful call, 1,414 gas below the 15,519-gas credited frontier (sphincs-symbolic-offset-selects). The runtime is 10,434 bytes of straight-line hand-assembled code with a single entry JUMPI; hash inputs and address words are unchanged from the frontier.",
+  "novelty": "Two FORS trees share one multiply-spread packed offset word (byte 2j = 64+32*bit_j of the 12 index bits, stride 2 so cross terms cannot carry into extracted bytes), replacing per-level offset algebra with one 9-gas BYTE extract. FORS roots are held on the stack so memory stays 128 bytes and MSIZE is the internal hash size. WOTS digits are spread into 32-bit lanes by one MUL per forsPk half, then a single multiply-mask (base + ((D*0x35900b) & inc)) converts every lane into packed keep/discard select offsets for all three chain steps, so each select store offset is one BYTE extract with no per-chain digit extraction. Merkle address patching uses two MSTORE8 writes. All packing identities were brute-force verified over their full input domains (4096 index pairs, 256 leaf indices, 65536 digit halves).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "The pinned reference fixes the ABI, tweakable hash, address words and branch-free selects. This rung keeps every hash input equal to the reference."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-symbolic-offset-selects.json",
+      "relationship": "The credited 15,519-gas frontier rung: two-valued symbolic MSTORE offsets for node ordering and WOTS chain keeping. This rung packs those offsets two trees at a time and precomputes all WOTS select offsets in SWAR lanes."
+    }
+  ],
+  "research_direction": "Packed symbolic-offset words and SWAR select lanes in straight-line hash kernels",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-symbolic-offset-selects.json",
+        "title": "sphincs-symbolic-offset-selects frontier rung",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Credited frontier artifact and generator whose semantics and layout this rung extends.",
+        "priority_evidence": "The frontier rung is credited on the research branch before this contribution."
+      }
+    ],
+    "discovery_basis": "Reviewed the credited frontier artifact/source and the pinned reference semantics; the pair-packing, stack-held roots and Dpack multiply-mask constructions were designed from those semantics. No open-PR code was copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-noy-probe.json",
+    "reproduce": "pnp check research/submissions/sphincs-noy-probe.json runs the static artifact checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic. artifact.source is the Python generator that emits the exact runtime bytecode.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x88C980Cbf1aE4ABb199c8113017eD7087c11e6f8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the pair-packed offset word, stack-held FORS roots and WOTS Dpack multiply-mask constructions, implemented the hand-assembled generator, brute-force verified the packing identities, and verified gas and equivalence locally (valid-input anvil test with reference-computed pkRoot, boundary inputs vs frontier, local pinned checker) with AI agent assistance.",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata for all calldata at zero call value; revert payloads and failure-path gas are not compared. The metric is the exact symbolic worst case over successful paths, not average gas. Reduced SPHINCS+ parameters are a benchmark kernel, not a secure parameter set. The result stays above the 8,000-gas hard bound."
+}
