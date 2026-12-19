@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: 13,924 gas by sharing one keccak scratch window across every FORS and WOTS chain node",
+  "claim": "The artifact reaches 13,924 exec_gas on sphincs-fors-wots-evm under the pinned evm-equivalence-v1 checker, 6 below the live best of 13,930 (PR #861) and 215 below the 14,139 rung, at 14,594 bytes. It is the same 129-keccak-call structure as PR #861 with the per-site keccak scratch buffer merged into one window reused by every chain node, which removes the buffer rebuild that PR #861 pays at each of the 127 FORS/WOTS sites.",
+  "novelty": "PR #861 addresses each chain node with its own slot-word offsets and rebuilds the 96- or 128-byte keccak input in a fresh scratch region per site. This artifact keeps PR #861's addressing scheme and changes only the scratch discipline: one merged keccak scratch window (mkcs=all) is written once per site and read back by the same offsets, so the three MSTORE rebuilds and the 5-7 value-building ops that precede them collapse to the minimum the algorithm needs. The non-obvious part is that the merge is legal at all: the 129 calls are strictly sequential and each one's input is consumed before the next is built, so a single window cannot be clobbered. The byte diff against PR #861 is 317 positions from offset 12,412 at identical length, so this is a different body rather than a re-measure of the same code.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/861",
+      "relationship": "The live best on this target at 13,930 gas and the direct parent of this artifact: its addressing scheme, its 129-keccak-call structure and its FORS/WOTS chain layout are kept unchanged, and only the keccak scratch discipline is replaced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/883",
+      "relationship": "The merged artifact that moved this target's credited best to 15,519 and set the 14,139 rung this submission clears; its biased-digit address planes are inherited through PR #861."
+    },
+    {
+      "reference": "https://github.com/pq-crystals/sphincsplus",
+      "relationship": "The upstream SPHINCS+ reference defines the FORS and WOTS+ chain semantics and the PK.seed || ADRS || M input layout that fixes the 129 keccak input lengths, so it defines the equivalence obligation rather than competing with it."
+    }
+  ],
+  "research_direction": "Merge the per-site keccak scratch buffer into one shared window across all FORS and WOTS chain nodes",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/861",
+        "title": "pq-ratchets PR #861: sphincs-fors-wots-evm at 13,930 gas with slot-word offsets",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "The live best and the direct parent: this artifact keeps its addressing and chain structure and replaces only the keccak scratch discipline, so every gas difference is attributable to that one change.",
+        "priority_evidence": "Open and MERGEABLE since 2026-12-16T03:58:36Z; read from the open-PR set with statusCheckRollup, not from the credited ledger."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/883",
+        "title": "pq-ratchets PR #883: biased-digit address planes on leansphincs and sphincs FORS/WOTS",
+        "authors": [
+          "Andy-6969"
+        ],
+        "relationship": "The merged artifact behind the current credited best of 15,519 and the 14,139 rung; its address-plane construction is inherited through PR #861 and is not modified here.",
+        "priority_evidence": "Merged into the research branch on 2026-12-18, so it was the credited best when this work started."
+      },
+      {
+        "reference": "https://github.com/pq-crystals/sphincsplus",
+        "title": "SPHINCS+ reference implementation (CC0)",
+        "authors": [
+          "pq-crystals"
+        ],
+        "relationship": "Defines the FORS and WOTS+ chain semantics and the PK.seed || ADRS || M input layout that fixes the 129 keccak input lengths at 96 and 128 bytes, which is why keccak is 48.5% of the gas and irreducible.",
+        "priority_evidence": "Pinned as the target reference by pq-ratchets-config, so it sets the equivalence obligation rather than competing with it."
+      }
+    ],
+    "discovery_basis": "Searched the credited rung ledger, the full open-PR set on MuncleUscles/pq-ratchets with statusCheckRollup (272 open PRs, 13 with a passing preflight at the time of the search), and the upstream SPHINCS+ reference. Limits: the watcher's board list is capped at 30 open PRs, so the frontier was recomputed from the full PR list; the search covered EVM ratchet tracks only and did not look at formal Lean tracks."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-13924.json",
+    "reproduce": "pnp check research/submissions/sphincs-fors-wots-13924.json rebuilds the bytecode from artifact.source with the pinned solc and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Locally the pinned checker returned result pass with 129 symbolic hashes and a 13.2 s z3 solve.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd03d5102467c29540F723aB57638B314846F1828",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Read PR #861's artifact, decoded its per-site keccak scratch rebuild from the executed trace, established that the 129 calls are strictly sequential so one window cannot be clobbered, rebuilt the emitter with a merged scratch window across all sites, and measured every claim with the pinned checker and an anvil differential. No external assistance."
+  },
+  "limitations": "The equivalence claim covers the checker corpus and the pinned symbolic checker, not revert payloads or failure-path gas. The margin over PR #861 is 6 gas, so any re-measurement drift or a merge of PR #861 first would put this artifact above the live best; the next rung after PR #861 merges is 12,550, which this artifact does not reach. The artifact uses PC and CODESIZE as data sources, so any length-changing byte-level edit to it is unsound by construction."
+}
