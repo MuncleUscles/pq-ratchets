@@ -14,15 +14,15 @@
   },
   "evidence": {
     "kind": "ratchet",
-    "artifact_path": "research/artifacts/mldsa-unpackz256-packed-evm-a30dbc.json",
-    "reproduce": "pnp check research/submissions/mldsa-unpackz256-packed-evm-a30dbc.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-unpackz256-packed-evm-a30dbc.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
-    "ratchet": "mldsa-unpackz256-packed-evm"
+    "artifact_path": "research/artifacts/shake256-keccak-perm-evm-opt.json",
+    "reproduce": "pnp check research/submissions/shake256-keccak-perm-evm-opt.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime); pnp preflight 963 --wait runs the pinned isolated checker.",
+    "ratchet": "shake256-keccak-perm-evm"
   },
   "dependencies": [],
   "attribution": {
     "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
     "license": "CC0-1.0 OR MIT OR Apache-2.0",
-    "contributions": "Replaced Reference.sol's calldatacopy (2304B), 5 heap allocations (uint256[][]), and 4x mcopy with direct calldataload, a flat single loop, direct mstore into output memory (0..8192), and a minimal Yul fallback selector/length check returning 8224 bytes. Compiled with solc 0.8.37 --evm-version prague --via-ir --optimize --optimize-runs 1000000 --metadata-hash none --no-cbor-metadata (1006 bytes runtime bytecode, sha256 466d76a92c45547bdd9fab9621f583f52a24244b0d86959edb1cbe9a224eea9f)."
+    "contributions": "Rebuilt shake256-keccak-perm-evm candidate under solc 0.8.37 --evm-version prague --via-ir --optimize --optimize-runs 1000000 --metadata-hash none --no-cbor-metadata (1387 bytes runtime bytecode, sha256 31a9542345ae)."
   },
-  "limitations": "Equivalence covers valid unpackZ(bytes32[72]) calls (calldatasize == 2308, selector 0x7bdef709) and the normOk output flag under evm-equivalence-v1; revert payloads and failure-path gas are not part of the theorem. Compiled runtime bytecode is 1006 bytes; measured exec_gas is checked against the 76592 baseline, 770 min_step_delta, and 6000 hard_bound."
+  "limitations": "Initial equivalence-safe candidate under evm-equivalence-v1; gas ratchet optimization below 70700 exec_gas pending."
 }
