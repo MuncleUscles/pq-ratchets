@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "keccak-f1600-24r-evm: local REREP sweep exploration (unverified exec_gas)",
+  "claim": "Local exploration of Reference.py with RHO4=1, LC=1 and higher REREP reduces bytecode size from 23,846 to 23,146 bytes; pinned evm-staged-keccak-v1 exec_gas and equivalence proof are pending.",
+  "novelty": "Swept REREP values (2..24) in Reference.py while keeping RHO4=1, LC=1, max stack depth 13, and 7 NOTs per round; no verified gas reduction over the 40,948 baseline is claimed yet.",
+  "prior_art": [],
+  "research_direction": "REREP lane re-replication interval tuning for keccak-f1600-24r-evm",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspected MuncleUscles/pq-ratchets upstream/main baselines/keccak-f1600-24r-evm (target.json, Reference.py, reference.hex, reference_cuts.json) and pnp list/inspect frontier (baseline 40,948, min_step_delta 410)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-rerep-check.json",
+    "reproduce": "pnp check research/submissions/keccak-rerep-check.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-rerep-check.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Ran local SHA-256 checks, Reference.py regeneration, and REREP bytecode sweeps in Colab; no PR submitted."
+  },
+  "limitations": "Local-only diagnostic draft: CaDiCaL/Z3 staged equivalence and revm exec_gas against the 40,948 baseline (min_step_delta 410, hard_bound 12,000) have not yet been verified."
+}
