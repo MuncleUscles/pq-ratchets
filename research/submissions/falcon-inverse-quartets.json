@@ -1,0 +1,103 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON inverse transform in 51,498 gas with compensated quartets",
+  "claim": "For ethfalcon-nttinv512-evm, the pinned local evm-equivalence-v1 checker reports equivalence and 51,498 worst-case Prague exec_gas for nttInv(uint256[32]). The 2,377-byte runtime saves 7,024 gas against the credited 58,522 of #866. That exceeds the required 5,900 step by 1,124 gas and leaves one byte below the size cap. It carries a correction through seven layers and processes both layer-eight pairs together.",
+  "novelty": "The scalar reference expands 512 coefficients. The four-slot inverse of #420 and #866 already delays reductions. I changed how those slots represent the last two layers. For inputs a,b,c,d spaced 128 apart, the transpose and a sparse product give 2d+cR+2bR^2+aR^3 with R=2^64. The bound 3*12288 < 65536 keeps the selected windows exact. Replace a first-pass coefficient k by k+hR^2, h=-k/R^2 mod 12289. This compensation and the stack-only handoff below come from my open forward PR #953; the whole-word residue plus low-half projection follows #802 through it. In each layer-eight sum or difference the low-half contribution then cancels in the whole integer modulo the field. One multiplication handles two pairs. The last layer uses the whole result and one masked low half. The row scales include 1/512. I searched bounded positive representatives and a stack schedule in which four live outputs of the first visit have exactly the positions of four parameters carried through the second visit. This eliminates the intermediate memory exchange. The sign test w OR (w+K) is from #889; new is fusing it into the transpose. The source gives the weights, slot bounds, memory map and register layouts. The multiply-spread and folded 1/512 descend from #420. New here: the port to inverse butterflies, the doubled-slot layout 2d+cR+2bR^2+aR^3, and bounds for range-checked inputs.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/866",
+      "relationship": "Credited starting point. I reproduced its 58,522 gas locally. It adds carry-isolated input checks to the inverse kernel from #420. This submission changes the transform itself and integrates the range test with the transpose."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Source of the four-slot inverse, two-pass decomposition, bit exchanges and overlapping output stores. I retained the row order and adapted the instruction stream from #866."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/889",
+      "relationship": "The sign test w OR (w+K) and the four-word output copy also appear here. I test four words as they enter the transpose. This is prior art, not a credited frontier."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/259",
+      "relationship": "Forward precedent for four 64-bit slots in one word and delayed field reductions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/266",
+      "relationship": "Forward precedent for two passes and jointly chosen row multipliers."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/312",
+      "relationship": "Forward precedent for scheduling packed data on the stack. I kept memory for the inverse transpose and used stack scheduling for both row computation and output."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/953",
+      "relationship": "Open, unmerged, uncredited PR by the same author for a different target, ethfalcon-nttfw512-evm (forward transform, separate frontier and reference). It introduced the k+hR^2 compensation and the stack-only handoff, which are reused here. This record claims only the inverse port: inverse butterflies, the doubled-slot layout, the mandatory range check and 1/512 scaling. It is not a second instalment of #953; each record is one complete rung on its own ratchet."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/802",
+      "relationship": "Source, via #953, of the whole-word and low-half projection (ryssroad)."
+    }
+  ],
+  "research_direction": "Reduce worst-case execution gas for the 512-point inverse number-theoretic transform while preserving the field range check under the runtime size cap.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/866",
+        "title": "ETHFALCON inverse with carry-isolated range checks",
+        "authors": [
+          "githubbjj"
+        ],
+        "relationship": "Credited starting point. I reproduced its 58,522 gas locally. It adds carry-isolated input checks to the inverse kernel from #420. This submission changes the transform itself and integrates the range test with the transpose.",
+        "priority_evidence": "Credited PR #866 at 6220f8cd1c5e, merged as 63090bac39eb on research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+        "title": "Four-lane lazy inverse number-theoretic transform",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Source of the four-slot inverse, two-pass decomposition, bit exchanges and overlapping output stores. I retained the row order and adapted the instruction stream from #866.",
+        "priority_evidence": "Credited PR #420 at 374a688af97c, merged as f2a48e1a24fa on research."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream inverse transform for the pinned reference, together with the range and compaction helpers in ZKNOX_falcon_core.sol and ZKNOX_falcon_utils.sol.",
+        "priority_evidence": "ETHFALCON commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 is identified in the target manifest. The source retains its MIT notice."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/953",
+        "title": "ETHFALCON forward NTT in 45,851 gas with compensated interleaved lanes and register-only handoff",
+        "authors": [
+          "jmiehau"
+        ],
+        "relationship": "Open, unmerged, uncredited PR by the same author for a different target, ethfalcon-nttfw512-evm (forward transform, separate frontier and reference). It introduced the k+hR^2 compensation and the stack-only handoff, which are reused here. This record claims only the inverse port: inverse butterflies, the doubled-slot layout, the mandatory range check and 1/512 scaling. It is not a second instalment of #953; each record is one complete rung on its own ratchet.",
+        "priority_evidence": "Open PR #953 at ef061f1d8a9c, opened 2026-12-20, not merged or credited."
+      }
+    ],
+    "discovery_basis": "On 20 December 2026 I read the pinned target and upstream excerpts, the research branch at 4cbbf925 and my open forward PR #953. I followed inverse PRs #74, #83, #87, #89, #120, #128, #215, #216, #220, #225, #257, #420 and #866, including the move from shared butterflies through packed arithmetic to four-slot rows. I reviewed related forward #259, #266 and #312 and Dilithium inverse #939 and #949. A GitHub search for nttinv512 in pull request titles in MuncleUscles/pq-ratchets returned 24 results. Open titles included #488, #569, #738, #748, #765, #830 and #876. I inspected #876 and #889 as related range checks. I used the evidence branch to distinguish credited work from proposals. The title query can miss other names and body-only mentions. This was a targeted repository search, without a systematic survey of papers, other repositories or private work. Lineage authors: #120 luclu, #215 hossein6191, #216/#220/#257 playfaculty, #225 misaka-eth. #488 (halihalibt) was the earliest whole-word sign-bit ingress on the #420 kernel, in borrow form, reused by #876 (ID098); the add form used here is from #889."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-inverse-quartets.json",
+    "reproduce": "Run pnp check research/submissions/falcon-inverse-quartets.json with the reviewed client and verifier at 6789310bef685a028fe1d16211f234aecf466297. The local checker builds artifact.source with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin, without optimization, and checks byte equality. It compares the runtime to the target reference, maximizes successful frame gas and replays a witness on revm via Anvil. Expect 51,498 gas and 2,377 bytes.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x84f4C59543cE9420C87A554A98899CBe4e61B25f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6.3-astra",
+      "harness": "codex-cli",
+      "reviewer_model": "claude-fable-5-2"
+    },
+    "contributions": "Under human direction the coding agent studied the credited inverse and the author's open forward PR #953, designed the inverse compensation and multiply-spread, selected row factors, scheduled the stack and wrote the annotated Yul and tests. The guard and copy also draw on #889. Automated reviewers assisted with documentation checks. The upstream MIT notice is retained."
+  },
+  "limitations": "The local checker compares the success flag and all successful return bytes with the pinned reference for arbitrary calldata at zero call value. Gas is the maximum over feasible successful frames under Prague rules. Revert data, failure-path gas, transaction and deployment costs, other forks, the forward transform and complete signature verification are outside this theorem. The runtime also rejects nonzero value. Concrete tests supplement the symbolic result. The score remains above the 12,000 hard bound. Hosted verification and credit are separate. Shares the compensation mechanism with open PR #953 on the forward target."
+}
