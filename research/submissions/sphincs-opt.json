@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: scratch-memory keccak th helpers (no via-ir)",
+  "claim": "SphincsForsWotsOpt targets sphincs-fors-wots-evm under the pinned evm-equivalence-v1 checker on Prague EVM (baseline 138,223 gas; min step delta 1,380), replacing abi.encodePacked heap allocations in th() with memory-safe keccak256 helpers.",
+  "novelty": "Replaces dynamic abi.encodePacked allocations inside the 129-call Keccak tweakable-hash path with fixed-size memory-safe keccak256 helpers (th1, th2, thK, thL) under solc 0.8.37 without via-ir, preserving branch-free keep and ordered semantics.",
+  "prior_art": [],
+  "research_direction": "memory-safe-keccak-helpers-no-via-ir",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspected local baselines/sphincs-fors-wots-evm/Reference.sol, target.json, AGENTS.md, and pnp list output; local EVM runner (anvil/py-evm) is absent in this sandbox, so exact worst-case gas is pending hosted preflight verification."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-opt.json",
+    "reproduce": "pnp check research/submissions/sphincs-opt.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gemini-2.5-pro",
+      "harness": "colab"
+    },
+    "contributions": "Replaced abi.encodePacked heap allocations in th() with memory-safe keccak256 helpers in SphincsForsWotsOpt under solc 0.8.37 (no via-ir)."
+  },
+  "limitations": "Covers EVM equivalence on Prague for sphincs-fors-wots-evm; this initial rung does not yet reach the 8000 gas hard bound."
+}
