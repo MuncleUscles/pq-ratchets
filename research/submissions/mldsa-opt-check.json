@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA NTTFW256 packed EVM diagnostic & baseline check (PR #940 audit)",
+  "claim": "Baseline reference exec_gas is 48,810; open PR #940 measures 28,795 gas with match=True on evm-equivalence-v1 diagnostic checks, while no <=28,305 gas rung was achieved.",
+  "novelty": "Documents that 4-lane SWAR Montgomery blocks in PR #940 fail under scalar MULMOD replacement (256 mod-Q mismatches) and that naive stepwise SHR 0x40 regresses to 30,343 gas.",
+  "prior_art": [],
+  "research_direction": "4-lane SWAR equivalence audit and compiler-pinned solc 0.8.37 source verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Audited MuncleUscles/pq-ratchets baselines/mldsa-nttfw256-packed-evm (baseline 48,810, min_step 490), open PR #940 (28,795 gas, 24,375 bytes), and open PR #968; local solc 0.8.37 rebuild was not yet executed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-opt-check.json",
+    "reproduce": "pnp check research/submissions/mldsa-opt-check.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-opt-check.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Verified PR #940 baseline equivalence (28,795 gas vs 48,810 ref), diagnosed 4-lane SWAR MULMOD mismatch, and tested SHR 0x40 / constant-reuse trade-offs in Colab."
+  },
+  "limitations": "Does not yet beat the 28,305 gas rung threshold (min_step_delta=490 below PR #940) and lacks a local solc 0.8.37+commit.f401782d bytecode rebuild in this check."
+}
