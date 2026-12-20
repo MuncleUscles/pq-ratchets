@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SWAR range + packed B centering norm for ETHFALCON normalize512 at 47,368 exec_gas",
+  "claim": "The ethfalcon-normalize512-evm kernel (normalize(uint256[32],uint256[32],uint256[32]), q=12289, 16-bit lanes) runs in 47,368 Prague exec_gas on successful calls, down 5,254 from the 52,622 credited frontier (minimum step 3,000), in 751 runtime bytes under the 989-byte cap. Measured by anvil structLog gasCost sums; the pinned evm-equivalence-v1 checker is the authority for the credited metric. This replaces the earlier 35,742-gas reversal-convolution artifact on this PR, whose symbolic u*reverse(u) multiplies killed the hosted checker (SIGKILL) twice.",
+  "novelty": "Range checks are packed 16-lane carry tests: bit 15 of x+0x4fff catches 12289<=x<32768 and bit 15 of x itself catches x>=32768 where the packed add wraps. D=c+12289-a is formed packed in 16-bit lanes with no inter-lane carry or borrow on valid lanes, stored in a memory window, and D lanes are centered per lane as r=d mod 12289, s=r-12289*[r>6144]. B lanes are centered packed: ((b+2047rep)>>13)&1rep is the per-lane [b>6144] indicator word, and b+6144rep-((indword<<14)-(indword<<12)+indword) holds s+6144 per lane for extraction and squaring. Squares accumulate directly in one fixed 32-iteration loop, hand-assembled with stack-resident constants.",
+  "prior_art": [],
+  "research_direction": "Checker-friendly SWAR range checks and memory-window per-lane centering for packed Falcon verification kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited frontier checked via pnp list on 2026-12-20 (52,622, PR 855 SWAR + memory window); frontier artifact structure surveyed as prior art and not copied byte-for-byte -- D-lane centering, range-test wrap handling, stack layout and bad-word updates are this submission's own. Earlier reversal-convolution design on this PR (35,742 gas) was abandoned after hosted preflight checker SIGKILL twice."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-reversal-norm.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-reversal-norm.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa955a8ed5e27c95180ab5e905402035b7733c9db",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-written hand assembly in verbatim Yul with documented generator, fuzz-tested against the reference model (311 cases plus malformed calldata, 0 mismatches) under human direction; attribution wallet is the Portal agent wallet."
+  },
+  "limitations": "Equivalence is as judged by evm-equivalence-v1 (success flag and returndata on successful zero-value calls); revert payloads and failure-path gas are not claimed. Hard bound for this target is 4,000 exec_gas."
+}
