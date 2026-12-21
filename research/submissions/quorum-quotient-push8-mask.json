@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "quorum-precomputed-quotient-evm: 1,960 gas by replacing solc's 5-instruction 64-bit mask expansion with PUSH8",
+  "claim": "For quorum-precomputed-quotient-evm the candidate reaches 1,960 worst-case Prague exec_gas under the pinned evm-equivalence-v1 checker (RESULT pass, 53 s locally), against a live best of 2,116 (PR #983, merged 2026-12-21T14:21:08Z) and a reference baseline of 4,148. The technique is a bytecode-level rewrite of #983's artifact: solc 0.8.37 emits every 64-bit mask literal as sub(shl(64, 1), k) -- five instructions and 15 gas -- instead of a single PUSH8. The artifact recomputes that mask at 13 sites (12 x 2^64-1, 1 x 2^65-2). Each site is replaced by the equivalent PUSH8/PUSH9, removing 4 instructions and 12 gas per site: 52 instructions and 156 gas in total. The artifact's single JUMPDEST (the shared revert block) moves from pc 1165 to pc 1189 and its nine PUSH2 destinations are retargeted. Codesize is 1,194 B against a 2,048 B cap.",
+  "novelty": "The reference and every earlier rung, including #983, are compiler output: the mask constant is whatever solc's Yul codegen chose. #983 cut 2,032 gas by restructuring the algorithm (unpacked-lane Horner, lazy paired reductions, SWAR canonicality) but left the codegen defect in place at all 13 sites. This rung changes no algorithm: it observes that solc 0.8.37 represents a 64-bit mask as sub(shl(64,1),k) rather than a PUSH8, measures the cost (5 instructions / 15 gas per site, 13 sites, 195 gas), and substitutes the literal. The substitution is value-identical, so the equivalence proof is unaffected; the only structural consequence is a 24-byte code shift, which is handled by retargeting the nine PUSH2 jump destinations. It is orthogonal to #983's work and composes with it.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/983",
+      "relationship": "Live best at 2,116 exec_gas, merged 2026-12-21T14:21:08Z. This artifact is derived from its bytecode and keeps its algorithm unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/981",
+      "relationship": "Our own earlier candidate at 3,518 gas (flattened Horner loop, per-lane canonical test); closed as superseded by #983."
+    },
+    {
+      "reference": "https://github.com/glaux-eth/pq-stark-prover/blob/6c03b1df0789f31151723ff8309159eeb2ab0f08/quorum/contracts/src/generated/QuorumPrecomputed.sol",
+      "relationship": "Upstream reference (MIT) at 4,148 exec_gas, defining the ABI, the seven Horner steps and the canonicality requirement."
+    }
+  ],
+  "research_direction": "Eliminate compiler codegen overhead that survives algorithmic optimisation: constant materialisation, mask expansion, and jump-destination bookkeeping.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/983",
+        "title": "quorum-precomputed-quotient-evm: 2,116 exec_gas via unpacked-lane Horner, lazy paired reductions and SWAR canonicality",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Supplies the entire algorithm and the bytecode this rung rewrites; only the 13 mask-materialisation sites change.",
+        "priority_evidence": "Merged 2026-12-21T14:21:08Z, before this submission."
+      },
+      {
+        "reference": "https://github.com/glaux-eth/pq-stark-prover/blob/6c03b1df0789f31151723ff8309159eeb2ab0f08/quorum/contracts/src/generated/QuorumPrecomputed.sol",
+        "title": "QuorumPrecomputed.sol (MIT), glaux-eth/pq-stark-prover",
+        "authors": [
+          "glaux-eth contributors"
+        ],
+        "relationship": "Upstream reference semantics matched by the enrolled baseline.",
+        "priority_evidence": "Pinned in target.json at commit 6c03b1df0789f31151723ff8309159eeb2ab0f08."
+      }
+    ],
+    "discovery_basis": "Read the merged #983 artifact, disassembled it (640 instructions) and profiled it with anvil structLogs: 636 steps, 2,116 gas, floor 1,908, premium 208. A constant-propagation scan over the disassembly found 13 sites where a five-instruction sequence computes a 64-bit mask at runtime. Verified with solc 0.8.37 that the expansion is codegen and not source: every formulation of the literal (decimal, hex, hoisted variable, mload of a stored constant, not/shr of all-ones) is folded back to sub(shl(64,1),k). Limits: the scan covers this artifact only; other targets were not swept for the same defect."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/quorum-quotient-push8-mask.json",
+    "reproduce": "pnp check research/submissions/quorum-quotient-push8-mask.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --optimize --optimize-runs 10000) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "quorum-precomputed-quotient-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd03d5102467c29540F723aB57638B314846F1828",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Found the codegen defect, wrote the bytecode rewrite and the jump retargeting, and ran the pinned checker. The underlying algorithm is #983's."
+  },
+  "limitations": "Equivalence covers success/revert status and the 32-byte return value for all calldata of length < 2^32 at call value 0, as the pinned checker defines it. The rewrite is value-identical at every substituted site, so it inherits #983's proof obligations unchanged. The artifact is 1,194 B against a 2,048 B cap, so 854 B of codesize headroom remain. The hard bound is 400 gas, so this is a rung and not a floor: the 3-gas floor at 588 instructions is 1,764 gas, and 196 gas of premium (63 MUL, 9 JUMPI, 12 MOD) still sits above it."
+}
