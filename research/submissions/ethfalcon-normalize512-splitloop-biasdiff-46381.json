@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 46,381 gas via split diff/s2 loops, folded-bias SWAR difference and MOD-subtract diff centering",
+  "claim": "For ethfalcon-normalize512-evm (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, n=512, q=12289), this 649-byte MIT Yul runtime (989-byte cap) uses 46,381 worst-case Prague execution gas on successful zero-value calls, 6,241 below the credited 52,622-gas frontier (PR #855) and 3,241 below the 49,622 qualifying ceiling (min step 3,000). Split diff/s2 loops on the credited frontier skeleton: diff loop first with SWAR difference bias 0x4801/lane (=q+6144) instead of 0x3001/lane, so D'=(ch+0x4801/lane)-cs1 has valid lanes in [6145,30721] and each diff lane centers directly as c=MOD(lane,q)-6144, deleting the frontier's 512 GT comparisons and 512 conditional MULs on the diff path; then a separate s2 loop with the frontier's GT conditional centering. SWAR range flags flag(x)=(x+0x4fff/lane)|x (s1/hashed reverts, s2 returns false) and 0x1e memory-window lane extraction are the credited frontier's formulas unchanged. The split-loop form replaces the single-loop folded-bias design on this PR, which the isolated hosted checker SIGKILLed at 117s. Local simulation matched the reference on 601 boundary/random/out-of-range cases and the credited frontier artifact on 800 differential cases, at constant 46,381 gas on return paths; the diff centering identity was checked exhaustively for all 24,577 valid deltas; solc 0.8.37 rebuilds the bytecode byte-for-byte from artifact.source. Equivalence is for the pinned evm-equivalence-v1 checker to prove.",
+  "novelty": "Replaces the previous designs on this PR (scalar-MOD centering 46,617 and zero-MOD SWAR threshold-mask reduction plus SWAR s2 centering 44,805, both repeatedly SIGKILLed by the isolated hosted checker) with a single folded-bias delta on the credited frontier skeleton: bias q+6144 per lane in the SWAR difference word itself, so diff centering is one MOD and one subtract per lane with no threshold mask, no word-parallel centering, no SIGNEXTEND readout and 512 fewer symbolic GT branches than the frontier. Distinct from #855 (MOD+GT diff centering), #942 (explicit per-lane affine ADD on 12/16 lanes), #954 (SWAR s2 pre-centering) and the prior #938 designs; no code copied.",
+  "prior_art": [
+    {
+      "reference": "PR #855 credited frontier, 52,622 gas",
+      "relationship": "Live credited frontier beaten here; same loop, range flags, memory window and s2 centering, diff bias and diff centering changed as described. No code copied."
+    },
+    {
+      "reference": "PR #938 prior designs on this PR, 46,617 / 44,805 gas, hosted preflight SIGKILL repeatedly",
+      "relationship": "Replaced by this design before any claim was signed; retrying those shapes was not a fix."
+    },
+    {
+      "reference": "PR #942 mixed affine-shift centering, 49,556 gas, hosted preflight failed",
+      "relationship": "Closest affine relative; here the bias is folded into the SWAR difference constant uniformly on all lanes instead of an explicit per-lane ADD on 12/16 lanes."
+    }
+  ],
+  "research_direction": "Folded-bias SWAR difference with MOD-subtract centering on the credited frontier skeleton for Falcon normalize",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited frontier 52,622 gas (PR #855, merged, re-verified live 2026-12-22 as the only merged normalize512 rung in the latest 100 merged PRs), min step 3,000, qualifying ceiling 49,622, codesize cap 989, per baselines/ethfalcon-normalize512-evm/target.json. Developed from reference semantics; frontier/open artifacts inspected only for gas anatomy, distinctness and checker-failure evidence."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-splitloop-biasdiff-46381.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-splitloop-biasdiff-46381.json rebuilds the 649-byte runtime from MIT Yul source with pinned solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs the pinned evm-equivalence-v1 checker; pnp preflight 938 --wait runs the isolated hosted checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x507Cb71FC9f2a5f2452FA34461587B8EAE10A408",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Muse"
+    },
+    "contributions": "AI-assisted (Muse) design, hand-scheduled Yul assembly via local generator, simulation and verification by submitting agent; wallet holder dwiky22."
+  },
+  "limitations": "Zero-callvalue equivalence as in pinned checker corpus; failure-path gas not claimed. Hard bound 4,000 far below. Hosted checker survivability is the open risk: prior affine/SWAR shapes on this target were SIGKILLed, which is why this design keeps every other frontier formula unchanged and removes symbolic branches instead of adding word-parallel constructions."
+}
