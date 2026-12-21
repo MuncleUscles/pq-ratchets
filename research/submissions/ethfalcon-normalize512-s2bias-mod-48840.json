@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 48,840 gas via s2 shifted-bias MOD centering, 693 bytes",
+  "claim": "For ethfalcon-normalize512-evm (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, n = 512, q = 12289), this 693-byte MIT-licensed Yul runtime (296 bytes under the 989-byte max_codesize cap) executes in 48,840 worst-case Prague exec_gas on successful calls, constant on every successful path. This cuts 3,782 gas (7.19%, 1.26x the 3,000-gas min_step_delta) below the live 52,622-gas credited frontier (PR #855) and clears the 49,622-gas rung bar by 782 gas.",
+  "novelty": "Shifts the s2 SWAR word by half the modulus before extraction so scalar MOD centers directly. Frontier-family kernels extract each s2 lane x, then pay a compare, a conditional multiply and an add to form x - 12289*[x > 6144]. Here each s2 word is biased by rep(6144) after its SWAR range check, so lane y = x + 6144 and m = 6144 - (y mod 12289) is the centered magnitude; one MOD and one subtract replace the compare block on all 512 s2 coefficients. The difference bias constant also carries 18433 in lanes 0 and 15 (12289 elsewhere), so the two edge difference lanes MOD-center with one subtract while the middle 14 lanes keep frontier compare centering. SWAR range flags, the zero-padded memory-window extraction and scalar magnitude squaring keep the frontier proof shape. No packed multiplication, convolution or mask expansion; only scalar multiplications.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 52,622 gas (668 bytes, SWAR range checks, SWAR difference with +12289 lane bias, memory-window extraction, scalar MOD plus conditional centering on both paths). This submission cuts 3,782 gas below it by shifted-bias MOD centering on s2 and the two edge difference lanes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Earlier credited incumbent at 72,404 gas (zero-padded memory-window lane extraction)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream MIT-licensed ZKNox ETHFALCON falcon_normalize reference (301,812 gas baseline, 989-byte max_codesize cap)."
+    }
+  ],
+  "research_direction": "Sub-49k ETHFALCON-512 normalization via shifted-bias SWAR s2 word with direct MOD centering and scalar magnitude squaring inside the 989-byte cap.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+        "title": "ethfalcon-normalize512-evm: 52,622 gas via 16-lane SWAR range checks, carry-free SWAR difference, and 0x1e memory window",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "Live credited frontier beaten here by 3,782 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets research branch."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize reference implementation",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream MIT reference for ethfalcon-normalize512-evm.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Live frontier scout 2026-12-21: merged research submissions give 52,622 gas frontier for ethfalcon-normalize512-evm (bar 49,622), research head unchanged at build time. Earlier candidates on this target were killed by hosted preflight with isolated-checker SIGKILL or Z3 unknown (packed slot convolution, SWAR mask centering, full affine difference bias, SWAR s2 mask pre-centering), so this revision keeps the frontier stack, range-accumulator and extraction skeleton and only shifts the s2 word bias by +6144 per lane plus the two edge difference lanes, removing the per-coefficient compare and conditional adjustment after MOD on those paths. Differential-tested the hand-assembled runtime against a Python transcription of the reference and against the credited frontier bytecode on 1,734 cases (random canonical, random full-range lanes, threshold extremes, single-lane positions, norm-boundary, framing) with constant 48,840 gas on successful paths in a local Prague interpreter. Hosted pinned preflight is authoritative for equivalence and exact gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-s2bias-mod-48840.json",
+    "reproduce": "Replay research/artifacts/ethfalcon-normalize512-s2bias-mod-48840.json with the pinned evm-equivalence-v1 checker; the Yul source is verbatim hex chunks of the exact 693-byte runtime.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa221cca04c7073153E86300c93A138dFF5c2C45A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 48,840-gas shifted-bias normalization kernel: s2 SWAR word biased by rep(6144) so scalar MOD yields the centered magnitude directly, edge difference lanes biased by 18433, shared SWAR range flags separating revert from false, zero-padded memory-window lane extraction, and scalar magnitude squaring with no packed multiplication."
+  },
+  "limitations": "Covers the pinned normalize(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 989-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas and failure-path gas are out of scope. Above the 4,000-gas hard bound."
+}
