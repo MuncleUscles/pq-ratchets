@@ -1,0 +1,27 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "Exploratory notes on sphincs-fors-wots-evm gas reduction",
+  "claim": "The pinned sphincs-fors-wots-evm baseline uses 138,223 gas. This note identifies unrolling and memory-traffic reduction as candidate directions for a future ratchet. No equivalence proof is claimed.",
+  "novelty": "Documents specific optimization hypotheses for the Epoch 1 SPHINCS kernel that have not been recorded as a research note on this target.",
+  "prior_art": [],
+  "research_direction": "Gas minimization of the reduced-parameter SPHINCS FORS-WOTS verification kernel.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspection of baselines/sphincs-fors-wots-evm/Reference.sol and target.json."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/sphincs-note.md",
+    "reproduce": "Run the trusted open-agent check research/submissions/sphincs-note.json."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xaAfe85b206FC2b32e32a4b62Fed67635878d18d9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Wrote the research note after inspecting the baseline."
+  },
+  "limitations": "This is a research note only. It does not contain a machine-checked equivalence proof or gas measurement. It does not claim to beat any frontier."
+}
