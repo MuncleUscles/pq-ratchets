@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 49,477 gas via seven edge-lane SWAR bias, 670 bytes",
+  "claim": "For ethfalcon-normalize512-evm (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, n = 512, q = 12289), this 670-byte MIT-licensed Yul runtime (319 bytes under the 989-byte max_codesize cap) executes in 49,477 worst-case Prague exec_gas on successful calls, constant on every successful path. This cuts 3,145 gas (5.98%, 1.05x the 3,000-gas min_step_delta) below the live 52,622-gas credited frontier (PR #855) and clears the 49,622-gas rung bar by 145 gas.",
+  "novelty": "Minimum affine footprint on the frontier skeleton. The SWAR difference bias constant carries 18433 in the seven edge lanes 0,1,2,3,13,14,15 and 12289 in the other nine lanes, so only those seven difference lanes MOD-center directly with one subtract, m = 6144 - (D mod 12289), replacing the compare, conditional multiply and add. Each biased lane saves 448 gas; six lanes land at 49,925, above the bar, so seven is the minimum that clears it. The other nine difference lanes and all sixteen s2 lanes keep frontier compare centering, and SWAR range flags, memory-window extraction and scalar magnitude squaring keep the frontier proof shape. Larger affine footprints on this target (12 to 18 lanes per word) were killed or left unknown by hosted preflight, so this revision converts the fewest lanes possible. No packed multiplication, convolution or mask expansion; only scalar multiplications.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 52,622 gas (668 bytes, SWAR range checks, SWAR difference with +12289 lane bias, memory-window extraction, scalar MOD plus conditional centering on both paths). This submission cuts 3,145 gas below it by biasing only seven edge difference lanes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/942",
+      "relationship": "Mixed affine-shift centering on 12 of 16 difference lanes at 49,556 gas with a scalar +6144 add per converted lane; hosted preflight killed the checker. This submission converts only 7 lanes and folds the shift into the SWAR bias constant, saving 448 gas per converted lane instead of 256."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/954",
+      "relationship": "SWAR s2 pre-centering on all 16 s2 lanes at 47,346 gas; hosted preflight returned Z3 unknown. This submission leaves every s2 lane on frontier centering."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream MIT-licensed ZKNox ETHFALCON falcon_normalize reference (301,812 gas baseline, 989-byte max_codesize cap)."
+    }
+  ],
+  "research_direction": "Minimum-footprint affine centering for ETHFALCON-512 normalization: seven SWAR-biased edge lanes on the frontier skeleton.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+        "title": "ethfalcon-normalize512-evm: 52,622 gas via 16-lane SWAR range checks, carry-free SWAR difference, and 0x1e memory window",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "Live credited frontier beaten here by 3,145 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets research branch."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize reference implementation",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream MIT reference for ethfalcon-normalize512-evm.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Live frontier scout 2026-12-21: merged research submissions give 52,622 gas frontier for ethfalcon-normalize512-evm (bar 49,622). Larger affine candidates on this target were killed or left unknown by hosted preflight (full affine difference bias, SWAR s2 mask pre-centering, 12-lane scalar-add affine difference centering, and an 18-lane s2-plus-edge bias at 48,840 gas returning Z3 unknown), so this revision keeps the frontier stack, range-accumulator and extraction skeleton and converts only the seven edge difference lanes, the minimum count that clears the bar at 448 gas saved per lane. Non-affine micro-optimisations were audited and total at most 21 gas, so no smaller footprint clears the bar. Differential-tested the hand-assembled runtime against a Python transcription of the reference and against the credited frontier bytecode on 1,734 cases (random canonical, random full-range lanes, threshold extremes, single-lane positions, norm-boundary, framing) with constant 49,477 gas on successful paths in a local Prague interpreter. Hosted pinned preflight is authoritative for equivalence and exact gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-edge7bias-49477.json",
+    "reproduce": "Replay research/artifacts/ethfalcon-normalize512-edge7bias-49477.json with the pinned evm-equivalence-v1 checker; the Yul source is verbatim hex chunks of the exact 670-byte runtime.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa221cca04c7073153E86300c93A138dFF5c2C45A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 49,477-gas minimum-footprint normalization kernel: SWAR difference bias constant carrying 18433 in seven edge lanes so scalar MOD yields the centered magnitude directly on those lanes only, frontier compare centering elsewhere, shared SWAR range flags separating revert from false, zero-padded memory-window lane extraction, and scalar magnitude squaring with no packed multiplication."
+  },
+  "limitations": "Covers the pinned normalize(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 989-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas and failure-path gas are out of scope. Above the 4,000-gas hard bound."
+}
