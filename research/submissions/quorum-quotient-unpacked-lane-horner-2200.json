@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "quorum-precomputed-quotient-evm: 2,200 exec_gas via unpacked-lane scalar Horner with folded canonical checks",
+  "claim": "Reduces quorum-precomputed-quotient-evm worst-case Prague execution gas from the credited 2,472-gas frontier rung to 2,200 gas (-272 gas, clearing the 40-gas minimum step; -1,948 gas vs the 4,148-gas baseline) at 974 runtime bytes (within the 2,048-byte cap), verified by evm-equivalence-v1. Gas is constant on every valid input.",
+  "novelty": "Unpacks the acc/zn Goldilocks cubic-extension lanes once and keeps them as stack scalars across all six Horner steps plus the final (zn-1) step, eliminating the reference's per-step pack/unpack, loop and step() call; lazy products are summed raw with one mod per component per step (algebra identical in shape to the reference), and canonical-lane checks fold into extraction (shr(128,w) < P also forces the top 64 bits zero) with an early revert per word under a minimal combined dispatcher.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research/submissions/quorum-quotient-swar.json (~2,472 gas credited frontier rung)",
+      "relationship": "Current live frontier for quorum-precomputed-quotient-evm; superseded by 272 gas via unpacked-lane scalar Horner with folded per-word canonical checks and a minimal dispatcher, in 974 vs 1,437 runtime bytes."
+    },
+    {
+      "reference": "glaux-eth/pq-stark-prover quorum/contracts/src/generated/QuorumPrecomputed.sol QuorumPrecomputed.quotient @ 6c03b1df0789f31151723ff8309159eeb2ab0f08 (MIT)",
+      "relationship": "Pinned upstream production function this rung optimizes; same packed-lane layout, Horner order and revert semantics."
+    }
+  ],
+  "research_direction": "Unpacked-lane scalar scheduling and folded canonicality checks for Goldilocks F_p^3 Horner evaluation on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the research branch frontier (quorum-quotient-swar at ~2,472 gas over the 4,148-gas baseline) and open PR titles on MuncleUscles/pq-ratchets. Wrote the Yul runtime from the pinned reference semantics without reading any competing PR code; calibrated exec_gas against the reference bytecode (4,148) with a local Prague EVM meter and anvil trace, and verified three-way equivalence (candidate vs Python model vs reference behavior) on 300 random canonical inputs plus structured and non-canonical revert cases."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/quorum-quotient-unpacked-lane-horner-2200.json",
+    "reproduce": "pnp check research/submissions/quorum-quotient-unpacked-lane-horner-2200.json runs static checks and local evm-equivalence-v1; solc 0.8.37+commit.f401782d --strict-assembly --optimize --optimize-runs 200 --evm-version prague rebuilds the exact 974-byte runtime from artifact.source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "quorum-precomputed-quotient-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfA5845B7027c1121bF26A36b130aFCF78A7eE540",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the unpacked-lane scalar Horner Yul runtime with folded canonical checks and minimal dispatcher for quorum-precomputed-quotient-evm, verified constant 2,200 exec_gas, exact solc 0.8.37 Prague rebuild and three-way behavioral equivalence against the reference."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 2,200-gas runtime remains 1,800 gas above the 400-gas hard bound."
+}
