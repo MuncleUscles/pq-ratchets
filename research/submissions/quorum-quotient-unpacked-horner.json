@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "quorum-precomputed-quotient-evm: unpacked-lane unrolled Horner",
+  "claim": "Artifact reaches 4,000 exec_gas on quorum-precomputed-quotient-evm (baseline 4,148, saving 148 >= min step 40), measured as exact frame gas on revm/anvil Prague; pinned evm-equivalence-v1 preflight is the production evidence. Technique: accumulator lanes kept unpacked across all six Horner steps plus specialized final (zn-1) multiply, fully unrolled.",
+  "novelty": "Reference packs/unpacks the accumulator every step and loops; this keeps (a,b,c) unpacked across steps, unrolls all six steps, specializes the final multiply by (zn-1) with zero k lanes, and uses a cheaper canonical-lane check (gt lane > P-1).",
+  "prior_art": [],
+  "research_direction": "Goldilocks F_p^3 Horner evaluation gas optimization",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked live frontier (baseline 4,148, no credited rungs yet) and open PRs against research on 2026-12-21: no open quorum PR. Candidate algorithm verified against reference formula on 20,000 random canonical cases plus edge lanes before submission."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/quorum-quotient-unpacked-horner.json",
+    "reproduce": "pnp check research/submissions/quorum-quotient-unpacked-horner.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/quorum-quotient-unpacked-horner.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "quorum-precomputed-quotient-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x218a64C04CB2b5706a9E9E7Da3C0e6C8468DeB17",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Wrote and verified the optimized Solidity/Yul candidate; AI-assisted (Muse Spark) under contributor direction."
+  },
+  "limitations": "Equivalence is checker-proven over canonical packed lanes; non-canonical inputs revert as reference. Rung stays far above the 400 hard bound; further rungs likely possible with deeper arithmetic tricks."
+}
