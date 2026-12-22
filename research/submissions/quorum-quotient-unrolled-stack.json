@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "quorum-precomputed-quotient-evm: unrolled stack-resident F_p^3 Horner evaluation",
+  "claim": "On quorum-precomputed-quotient-evm (pinned evm-equivalence-v1 checker, Prague EVM, 1,133-byte runtime under the 2,048-byte EIP-170 cap), unrolls all 6 Horner steps with stack-resident (a, b, c) limbs, precomputed 2*y and 2*z, constant calldata offsets, and omitted zero-addition in the final (zn - 1) multiply. Exact exec_gas relative to the 4,148 baseline is pending pinned hosted verification.",
+  "novelty": "Eliminates per-step 256-bit pack/unpack bit-shifts, loop counter overhead, dynamic calldata offset arithmetic, and redundant shift-by-1 operations for y and z compared to the upstream QuorumPrecomputed.sol reference while keeping exact canonicality checks and per-step mod P reduction.",
+  "prior_art": [],
+  "research_direction": "EVM bytecode / Yul optimization of Goldilocks cubic extension F_p^3 Horner quotient evaluation",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked open PRs on MuncleUscles/pq-ratchets and baselines/quorum-precomputed-quotient-evm (target.json and Reference.sol from glaux-eth/pq-stark-prover@6c03b1df0789). No conflicting open PR was listed for quorum-precomputed-quotient-evm. Local optimization rebuilt byte-for-byte with solc 0.8.37+commit.f401782d."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/quorum-quotient-unrolled-stack.json",
+    "reproduce": "pnp check research/submissions/quorum-quotient-unrolled-stack.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/quorum-quotient-unrolled-stack.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "quorum-precomputed-quotient-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Unrolled all 6 Horner steps for quorum-precomputed-quotient-evm with stack-resident (a, b, c) limbs, precomputed 2*y and 2*z, constant calldata offsets, and omitted zero-addition in the final (zn - 1) multiply. Rebuilt byte-for-byte with solc 0.8.37+commit.f401782d (1,133 bytes runtime, MIT license). Assisted by Gemini."
+  },
+  "limitations": "Single-file Solidity/Yul optimization targeting exec_gas under the 2,048-byte EIP-170 cap while preserving exact canonicality checks and Goldilocks F_p^3 arithmetic; does not yet apply lazy reduction across steps. Pending pinned hosted evm-equivalence-v1 verification and gas measurement relative to the 4,148 baseline and 400 hard bound."
+}
