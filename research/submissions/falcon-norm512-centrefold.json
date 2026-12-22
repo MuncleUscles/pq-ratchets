@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Fold the centering conditional into the reduction: 49,476 -> 46,116 exec_gas on ethfalcon-normalize512-evm",
+  "claim": "46,116 exec_gas on ethfalcon-normalize512-evm under the pinned evm-equivalence-v1 checker (codesize 989 B, unchanged; 14,931 steps, unchanged), against the live best 49,476 (PR #999) and the rung 46,476. The technique: the body reduces a product mod q and then centers it with r - q*(r > 6144), which costs MOD + MSIZE + DUP2 + GT + DUPm + MUL + SUB = 24 gas at 15 of the 31 centering sites. Because q = 12289 and the threshold is (q-1)/2 = 6144, the centered residue equals ((x + 6144) mod q) - 6144 exactly, so the same value is produced by MSIZE ADD MOD MSIZE SUB = 15 gas: one MOD instead of MOD + GT + MUL, and the q operand no longer has to be duplicated up the stack. The 2 freed bytes per site are filled with JUMPDEST so the instruction stream keeps its exact length and every PC-supplied offset and absolute jump destination stays valid. 15 sites x 32 groups x 7 gas = 3,360 gas.",
+  "novelty": "The reference and every credited rung center the reduced residue with a comparison (GT against the MSIZE-supplied 6144) followed by a multiply by q and a subtract. This submission removes the comparison and the multiply entirely by using the identity r - q*(r > (q-1)/2) == ((x + 6144) mod q) - 6144 for q = 12289, which turns the two-step reduce-then-center into a single reduction of a pre-biased dividend. It is a local rewrite of the centering idiom, not a change of the window/prefix algorithm, and it is length-preserving so the PC-relative addressing scheme of the reference survives untouched.",
+  "prior_art": [],
+  "research_direction": "Algebraic folding of the centered-residue conditional into the modular reduction",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read the live board (22 targets, 2 open) and the credited best for this target (49,476, PR #999, merged 2026-12-22). Decoded the artifact source (Yul, verbatim blocks) and the dynamic opcode census: 2,112 MUL, 1,024 GT, 1,024 MSIZE, 512 MOD, 14,931 steps, premium 4,683. The 1,024 GT + 1,024 MSIZE + 1,024 of the MULs are all the same centering idiom. Limits: the local pinned checker returns \"Z3 returned unknown\" on this candidate (the baseline passes in 72 s), so the hosted preflight is the judge; 181 random-input differential cases against the baseline show zero output differences."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-norm512-centrefold.json",
+    "reproduce": "pnp check research/submissions/falcon-norm512-centrefold.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/falcon-norm512-centrefold.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd03d5102467c29540F723aB57638B314846F1828",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Decoded the artifact source and the dynamic opcode census, identified the centering idiom (GT + MUL + SUB against the MSIZE-supplied 6144) at 31 static sites, proved the identity r - q*(r > (q-1)/2) == ((x + 6144) mod q) - 6144 for q = 12289, rewrote 15 of the 31 sites as a length-preserving bytecode patch padded with JUMPDEST, regenerated the Yul source so it recompiles to the patched bytecode byte for byte, and ran the differential corpus (20 official vectors + 181 random inputs, zero differences)."
+  },
+  "limitations": "The local pinned checker returns \"Z3 returned unknown\" on this candidate while the baseline passes in 72 s, so the equivalence proof is left to the hosted preflight. The rewrite is applied only to the 15 sites whose dividend is a fresh product; the 16 sites whose dividend is already a canonical 16-bit digit keep the comparison form because folding them there would need a second MOD and cost 2 gas more. The hard bound is 4,000 and this artifact is at 46,116, so it clears the rung (46,476) by 360 gas and the live best by 3,360, but it is not near the bound: the remaining premium is dominated by the 1,024 squares and the 1,024 q*flag multiplies at the untouched sites."
+}
