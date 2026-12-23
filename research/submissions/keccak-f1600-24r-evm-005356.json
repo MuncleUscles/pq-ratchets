@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Staged Keccak-f[1600] 24r ratchet scaffold",
+  "claim": "Baseline scaffold for keccak-f1600-24r-evm (40,948 reference exec_gas, min step 410); AI-assisted preparation pending staged candidate optimization.",
+  "novelty": "Initial Policy v8 staged Keccak-f[1600] submission record for evm-staged-keccak-v1 verification.",
+  "prior_art": [],
+  "research_direction": "Staged Keccak-f[1600] permutation optimization on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked pq-ratchets AGENTS.md and baselines/keccak-f1600-24r-evm/target.json."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-f1600-24r-evm-005356.json",
+    "reproduce": "pnp check research/submissions/keccak-f1600-24r-evm-005356.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-f1600-24r-evm-005356.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Prepared keccak-f1600-24r-evm scaffold and provenance metadata with AI assistance; pending candidate optimization."
+  },
+  "limitations": "Baseline reference only; does not yet beat 40,948 frontier by 410 gas. Pending hosted evm-staged-keccak-v1 proof."
+}
