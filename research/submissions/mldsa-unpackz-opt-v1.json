@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-unpackz256-packed-evm: zero-copy direct-calldataload packed decoder with AND-accumulated normOk",
+  "claim": "Decodes 2,304-byte ML-DSA-44 z directly from calldata to output memory (0..8224) with zero heap allocation, zero mcopy, and AND-accumulated _B24 norm check.",
+  "novelty": "Eliminates zBytes heap copy, 4x uint256[64] allocations, and 4x mcopy passes; replaces per-word XOR norm accumulation with a single AND-accumulated okBits mask and removes redundant dst add/sub pairs.",
+  "prior_art": [],
+  "research_direction": "Zero-copy EVM calldata streaming and branch-free SIMD range-check optimization for ML-DSA-44 z unpacking",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked MuncleUscles/pq-ratchets open PRs (#121 at 40,501 gas, #178 at 33,765 gas, #379, #742) and merged PRs (#36 at 45,617, #63 at 44,079, #172 at 34,632); live frontier best is 23,296 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz-opt-v1.json",
+    "reproduce": "pnp check research/submissions/mldsa-unpackz-opt-v1.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-unpackz-opt-v1.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and compiled single-file zero-copy Yul/Solidity candidate for mldsa-unpackz256-packed-evm with solc 0.8.37."
+  },
+  "limitations": "Requires hosted pnp preflight (evm-equivalence-v1) for authoritative equivalence proof and revm exec_gas witness."
+}
