@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SWAR 16-bit lane-safe normalization for ethfalcon-normalize512-evm",
+  "claim": "Reaches 101,071 measured exec_gas on Anvil Prague (822 B runtime bytecode, within 989 B cap) for ethfalcon-normalize512-evm using packed SWAR modular reduction, branch-free centering, and inline norm accumulation.",
+  "novelty": "Replaces per-element Solidity loop/bounds overhead with packed 16-bit SWAR range checks, lane-safe modular reduction without cross-lane mul convolution, and compact centering helper.",
+  "prior_art": [],
+  "research_direction": "SWAR SIMD lane packing and branchless modular reduction in Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked pq-ratchets baselines/ethfalcon-normalize512-evm (target.json, Reference.sol) and recent pnp list entries; local Anvil/fuzz equivalence verified, pending hosted evm-equivalence-v1 checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-evm-85c211.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-evm-85c211.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-evm-85c211.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "SWAR lane-packing and centering optimization for ethfalcon-normalize512-evm (822 B runtime, 101,071 measured exec gas on Anvil Prague), tested with AI assistance and verified locally."
+  },
+  "limitations": "Local Anvil/fuzz equivalence checked on edge cases and random seeds; pending hosted pinned checker (solc 0.8.37, evm-equivalence-v1) and hard-bound verification."
+}
