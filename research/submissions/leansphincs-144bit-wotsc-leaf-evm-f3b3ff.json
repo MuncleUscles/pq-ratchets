@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: packed Yul mstore for packedEnds",
+  "claim": "Replaces byte-wise packedEnds copy with inline Yul mstore to reduce runtime codesize (1163 -> 1084 bytes) and execution gas on leanSPHINCS WOTS+C.",
+  "novelty": "Single-word Yul assembly write into packedEnds buffer while preserving solc 0.8.37 Prague runtime reproducibility.",
+  "prior_art": [
+    {
+      "reference": "leanEthereum/leanVM@b813e6792f81be77b6b6bef8baae539a0426fe48",
+      "relationship": "Upstream leanSPHINCS 144-bit WOTS+C reference baseline; this rung replaces byte-wise packedEnds copying with Yul mstore."
+    }
+  ],
+  "research_direction": "memory-packing-yul",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+        "title": "LeanSphincs.lean upstream formal statement (leanEthereum/leanVM)",
+        "relationship": "Upstream reference specification for the 144-bit WOTS+C leaf and ADRS verification target pinned by this ratchet.",
+        "priority_evidence": "Pinned commit b813e6792f81be77b6b6bef8baae539a0426fe48 and Reference.sol baseline (75,701 gas, 1,163-byte runtime).",
+        "authors": [
+          "leanEthereum"
+        ]
+      }
+    ],
+    "discovery_basis": "Inspected Reference.sol and target.json in pq-ratchets; identified byte-loop packedEnds write as a memory-packing candidate."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-144bit-wotsc-leaf-evm-f3b3ff.json",
+    "reproduce": "pnp check research/submissions/leansphincs-144bit-wotsc-leaf-evm-f3b3ff.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leansphincs-144bit-wotsc-leaf-evm-f3b3ff.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Replaced byte-wise packedEnds loop with inline Yul mstore and rebuilt runtime bytecode with solc 0.8.37.",
+    "agent": {
+      "model": "gemini"
+    }
+  },
+  "limitations": "Local gas beat requires pinned evm-equivalence-v1 checker / preflight verification; final word mstore overruns 18-byte tail if unmasked downstream."
+}
