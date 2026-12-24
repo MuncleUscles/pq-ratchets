@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 19,220 gas via pattern-addressed nibble-table products",
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm (verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256): 6-round GF(2^128) sumcheck PIOP, Keccak-256 Fiat-Shamir transcript and PCS_claim over K = GF(2)[Y]/(Y^64 + Y^4 + Y^3 + Y + 1), E = K[X]/(X^2 + YX + 1)), the candidate uses 19,220 Prague execution gas on the worst successful call (symbolic worst case), 2,761 gas (12.56%) below the 21,981-gas live frontier (PR #868; required step 2,750, threshold <= 19,231) and above the 3,500-gas hard bound. Runtime bytecode is 1,824 bytes (cap 2,048) and rebuilds byte for byte from the embedded Yul source. Symbolic multiplication count is 0.",
+  "novelty": "Keeps the frontier transcript, round semantics, ok folding and PCS_claim exit. An early selector and calldata-size branch runs before the combined calldata copy and transcript keccak, so the fallthrough path condition proves the selector and calldata size for hash sharing. All six rounds use pattern-addressed nibble-table GF(2^128) products, with separate pattern slots for the two lookup copies, alternating accumulator stack order between rounds to remove per-round glue swaps, folded validation of the high bits with the validation accumulator seeded by the final round c0 word, and PC-aligned push widening worth 30 gas. The stored nibble field is shifted up one bit (pattern shifts 6 and 2) so each 2-bit subfield slices inside one pattern byte instead of straddling a byte boundary, with table entry addresses re-encoded to match (lo stride 64, hi stride 256). Equivalence on 803 harness cases plus 200 crafted-valid cases and 220 targeted validation cases, zero mismatches.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the 6-round sumcheck, GF(2^128) tower, Fiat-Shamir transcript and PCS_claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/868",
+      "relationship": "Live credited frontier on this target (21,981 gas, coset8 scatter-Horner products); guard, transcript and round semantics reused, product replaced."
+    }
+  ],
+  "research_direction": "Pattern-addressed nibble-table lookup products with an early selector branch for hash sharing in the PIOP sumcheck.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/868",
+        "title": "leanPCS privacy PIOP sumcheck at 21,981 gas: coset8 scatter-Horner products on the flipped-k2 round loop",
+        "authors": [
+          "gaengji7512"
+        ],
+        "relationship": "Live frontier; semantics and round framework reused.",
+        "priority_evidence": "Credited 2026-12-17."
+      }
+    ],
+    "discovery_basis": "Checked the evidence index and open PRs on MuncleUscles/pq-ratchets on 2026-12-21: live best on this target is PR #868 (21,981 gas, credited 2026-12-17). Open PRs on this target claim 21,924 to 22,820 gas, none below the 19,231 threshold. Search limited to this repository, its ratchet history and the upstream leanPCS draft."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-packed-clmul-product.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-packed-clmul-product.json rebuilds the 1,824-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and runs the local evm-equivalence-v1 diagnostic (19,220 worst-case exec_gas, 0 symbolic multiplications). Local differential tests against the frontier bytecode: 803 harness cases plus 200 crafted-valid cases and 220 targeted validation cases, zero mismatches in success flag and return data; early selector and size reverts use 58 gas.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-868-45cd81d40c68-22e1479fd5c9",
+      "use": "Live credited frontier on this target (21,981 gas); semantics reused, improved by 2,761 gas.",
+      "importance": "Direct baseline frontier on the same target."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xD8fe1BcaD49d6417810be5ADaf0d100b1880cb09",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Produced by an AI coding agent run by the contributor of record. The agent rebuilt the GF(2^128) product as pattern-addressed nibble-table lookups, assembled the runtime, and ran differential tests against the frontier bytecode."
+  },
+  "limitations": "Equivalence covers the success/revert flag and the 64-byte (pcsClaim, ok) payload; deferred high-bit validation reverts at the final check, so revert payloads and revert-path gas on those paths are not compared. Selector and short calldata revert early. Worst successful call is 19,220 Prague execution gas, above the 3,500-gas hard bound; no optimality claim."
+}
