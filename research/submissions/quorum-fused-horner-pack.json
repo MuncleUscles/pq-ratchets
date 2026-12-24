@@ -1,0 +1,87 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Quorum quotient in 1,487 gas with fused canonical representative",
+  "claim": "For quorum-precomputed-quotient-evm the 1,182-byte Prague runtime uses 1,487 gas on its only successful path. That saves 8 gas against the 1,495 credited in #1002. It eliminates redundant modular reduction of canonical x in Step 1.",
+  "novelty": "Relative to #1002, canonical representative x is proven to satisfy x < P by the input validation guard, making x mod P an identity operation. Replacing PUSH8 P DUP5 MOD SWAP11 with DUP4 SWAP11 saves 8 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/991",
+      "relationship": "Closest credited implementation at 1,536 gas. I retain its joint lane and padding mask, raw first high product, paired reductions and final store pattern. I change the lifetime of the input words, the stack schedule and the validation branch."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/990",
+      "relationship": "The 1,579-gas version pairs reductions and overlaps output stores. It also targets a zero-value caller. I use the combined mask from #991 in place of its two validation passes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/988",
+      "relationship": "Earlier packed reads, staged operands and retained words in the 1,652-gas implementation."
+    },
+    {
+      "reference": "https://github.com/glaux-eth/pq-stark-prover/blob/6c03b1df0789f31151723ff8309159eeb2ab0f08/quorum/contracts/src/generated/QuorumPrecomputed.sol#L132-L154",
+      "relationship": "The pinned MIT source defines the evaluator, field, coefficient order and encoding. The benchmark wrapper adds canonicality checks."
+    }
+  ],
+  "research_direction": "Stack scheduling and combined calldata validation for the Quorum quotient",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/991",
+        "title": "Quorum quotient in 1,536 gas with a joint lane and padding test",
+        "authors": [
+          "JoshMelton"
+        ],
+        "relationship": "Closest credited implementation at 1,536 gas. I retain its joint lane and padding mask, raw first high product, paired reductions and final store pattern. I change the lifetime of the input words, the stack schedule and the validation branch.",
+        "priority_evidence": "Merged into research on 2026-12-21."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/990",
+        "title": "quorum-precomputed-quotient-evm: 1,579 exec_gas via post-Step-1 x%P 2-step deferred MOD, packed borrow-check stack reuse, and overlapping-MSTORE Step 7",
+        "authors": [
+          "JoshMelton"
+        ],
+        "relationship": "The 1,579-gas version pairs reductions and overlaps output stores. It also targets a zero-value caller. I use the combined mask from #991 in place of its two validation passes.",
+        "priority_evidence": "Merged and credited on 21 December 2026 under PR #990 before this follow-up."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/988",
+        "title": "Quorum precomputed quotient in 1,652 gas using packed borrow checks and a staged Horner stack",
+        "authors": [
+          "JoshMelton"
+        ],
+        "relationship": "Earlier packed reads, staged operands and retained words in the 1,652-gas implementation.",
+        "priority_evidence": "Merged and credited on 21 December 2026 before this follow-up."
+      },
+      {
+        "reference": "https://github.com/glaux-eth/pq-stark-prover/blob/6c03b1df0789f31151723ff8309159eeb2ab0f08/quorum/contracts/src/generated/QuorumPrecomputed.sol#L132-L154",
+        "title": "QuorumPrecomputed.quotient",
+        "authors": [
+          "glaux-eth"
+        ],
+        "relationship": "The pinned MIT source defines the evaluator, field, coefficient order and encoding. The benchmark wrapper adds canonicality checks.",
+        "priority_evidence": "Pinned upstream revision in the track description and reference implementation."
+      }
+    ],
+    "discovery_basis": "I compared the pinned wrapper with credited Quorum entries including #988, #990 and #991 and checked open pull requests. I searched orderings of retained inputs, coefficient updates, final stores, checks and immediate widths. This is an incremental implementation result relative to that search. It does not establish a lower bound or priority outside the sources examined."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/quorum-fused-horner-pack.json",
+    "reproduce": "Run pnp check research/submissions/quorum-fused-horner-pack.json with Anvil 1.7.1, Python and the pinned solver dependencies for the local diagnostic. Extract with pnp export-source research/artifacts/quorum-fused-horner-pack.json and compile with solc 0.8.28+ --strict-assembly --evm-version prague --bin, without optimization.",
+    "ratchet": "quorum-precomputed-quotient-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0C16DfddD415353E6e2545Abdc624df035f80da6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex",
+      "reviewer_model": "gemini-4-neon-xhigh"
+    },
+    "contributions": "Eliminated identity reduction x mod P in Step 1."
+  },
+  "limitations": "The helper is for STATICCALL with value zero. It omits the nonpayable CALLVALUE check and must not be exposed as a standalone payable entry point. The theorem covers success and successful return bytes for all calldata at zero value. Revert payloads, deployment and transaction overhead are outside the metric. Changing instruction widths may change PC operands. The runtime is 227 bytes larger than #991 and still 1,095 gas above the 400 hard bound."
+}
