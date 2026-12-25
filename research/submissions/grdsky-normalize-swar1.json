@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Scalar memory-window schedule + SWAR range for ethfalcon-normalize512-evm",
+  "claim": "The ethfalcon-normalize512-evm kernel uses at most 65338 execution gas on successful Prague EVM calls within 838 runtime bytes (cap 989), down from the 72404 credited frontier (min step 3000) and the 301812 baseline. Hand-scheduled scalar memory-window kernel: per-lane addmod difference and signed centering squares in the credited frontier's schedule shape, batch s2 extraction/squares, with SWAR per-word range checks for s1/hashed/s2 replacing scalar out-of-range checks. Revised after the earlier SWAR slot-centering artifact (53554 gas) was not judged: the isolated equivalence checker was SIGKILLed / Z3 unknown on that structure; this reference-shaped scalar form is submitted for hosted preflight.",
+  "novelty": "Incremental vs the credited frontier: keeps the frontier's scalar lane schedule (checker-friendly) and saves gas by replacing per-lane scalar out-of-range checks with SWAR per-word range flags, plus a frontier-style final form.",
+  "prior_art": [],
+  "research_direction": "Checker-friendly scalar scheduling for Falcon norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs and open PR titles/claims on the pnp ledger for this target before building; technique derived from the pinned reference semantics. No open-PR artifact code was inspected or copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/grdsky-normalize-swar1.json",
+    "reproduce": "pnp check research/submissions/grdsky-normalize-swar1.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/grdsky-normalize-swar1.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7011BE457A028F24F4F57316bacd18081Fe391C9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original implementation by grdsky agent: hand-scheduled scalar memory-window Yul, SWAR range checks, differential testing (98/98 vs reference) and local gas measurement on anvil (Prague)."
+  },
+  "limitations": "Equivalence covers success flag and success return data at zero call value; revert payloads and failure-path gas are not claimed. Local pinned checker returned Z3 unknown on this variant (frontier artifact passes locally); hosted preflight requested to judge. Gas 65338 remains far above the 4000 hard bound."
+}
