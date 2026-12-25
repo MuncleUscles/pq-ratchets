@@ -1,0 +1,98 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT in 27,392 gas via twiddle-folded Montgomery and Horner packing",
+  "claim": "The mldsa-nttinv256-packed-evm implementation uses 27,392 worst-case successful execution gas on Prague. It saves 607 gas against the 27,999-gas record #1023 and preserves the pinned reference success conditions and return bytes under the zero-value call model.",
+  "novelty": "Two changes on #1023. (1) Twiddle-folded Montgomery at all 160 remaining packed sites in the later passes: precompute K_w = w*(-q^-1) mod 2^32 per twiddle so the masked product (x*K_w) mod 2^32 yields the Montgomery m lanes directly, saving 3 gas/site (480 total). Lane multiplicands there are <= ~2^29 (empirical max 301,140,323 over random/extreme inputs; lineage bound <=64q from the earlier fold analysis), so x_j*K_w < 2^64 and no cross-lane spill occurs. (2) First-pass Horner lane packing: header PUSH1 0x20;MLOAD loads 0 from empty memory and sets MSIZE=64, so ((r3<<64|r2)<<64|r1)<<64|r0 replaces r3<<192|r2<<128|r1<<64|r0 at 24 vs 26 gas/group (-128 over 64 groups); the first MSIZE store offset is patched to PUSH1 0xc0 (+1). Net -607 gas, runtime 24,228 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1023",
+      "relationship": "Starting point and credited 27,999-gas implementation (JoshMelton packed two-slot dot products). This work folds its 160 remaining Montgomery sites and repacks its first-pass outputs Horner-style."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Starting point and credited 32,303-gas implementation. Reuses its biased row outputs and the entire 13,110-byte suffix including the two later passes. Replaces the arithmetic and loading schedule of the first pass."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Earlier credited 32,951-gas implementation. The MSIZE shift count and output canonicalization reach this work through #515."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/716",
+      "relationship": "Concurrent 29,642-gas claim using MOD on ingress and a division-by-256 identity in the last stage. Here all four ingress outputs use packed linear combinations and the last stage stays identical to #515."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/743",
+      "relationship": "Related first-pass optimization using raw weighted differences, folded Montgomery constants and div-256 scaling. This submission instead combines pairs of 128-bit slots in each product and leaves the later reductions intact."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/457",
+      "relationship": "Related packed-pair projection on the separate compact ETHDILITHIUM inverse target. This four-lane implementation projects with a wrapping MUL and an ordinary MOD after adding a carry-checked multiple of q."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "MIT upstream implementation supplying the reference transform, inverse twiddles and Montgomery dataflow. The benchmark adds the ABI and bounds checks."
+    }
+  ],
+  "research_direction": "evm-packed-linear-combinations",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1023",
+        "title": "mldsa-nttinv256-packed-evm: 27,999 gas via packed two-slot dot products",
+        "authors": [
+          "JoshMelton"
+        ],
+        "relationship": "Starting point and credited 27,999-gas implementation.",
+        "priority_evidence": "Public pq-ratchets PR #1023 merged before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Starting point and credited 32,303-gas implementation. Reuses its biased row outputs and the entire 13,110-byte suffix including the two later passes. Replaces the arithmetic and loading schedule of the first pass.",
+        "priority_evidence": "Public pq-ratchets PR #515 available before this submission. Status at comparison was merged."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Earlier credited 32,951-gas implementation. The MSIZE shift count and output canonicalization reach this work through #515.",
+        "priority_evidence": "Public pq-ratchets PR #325 available before this submission. Status at comparison was merged."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ETHDILITHIUM packed inverse NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "MIT upstream implementation supplying the reference transform, inverse twiddles and Montgomery dataflow. The benchmark adds the ABI and bounds checks.",
+        "priority_evidence": "Pinned upstream commit f85ca80c446c2d59fcd68b5efe565275599bb1f9 for the Epoch 2 target."
+      }
+    ],
+    "discovery_basis": "Compared merged #1023 bytecode against the twiddle-fold technique previously applied to the #325 frontier (224 sites) and found 160 unfolded sites remaining in the later passes; Horner packing found by MSIZE inventory of the first pass. Comparison limited to the benchmark and available public descriptions. No global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-invntt-folded-horner.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-invntt-folded-horner.json with the pinned Z3, Anvil and solc 0.8.37+commit.f401782d. The compiler rebuilds the Yul using --strict-assembly --evm-version prague --bin. Run pnp export-source research/artifacts/mldsa-invntt-folded-horner.json to inspect the commented source. Use pnp preflight PR_NUMBER --wait for hosted verification.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x78C97D399355aE7Db38980cabE31BA1Ef5B40478",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "yeji (Muse Spark via Muse) applied twiddle-folded Montgomery to the 160 remaining packed sites in #1023, added Horner lane packing with an MSIZE=64 header, and verified gas and output equivalence locally with an EVM interpreter (282 differential cases) and Anvil trace gas accounting. All other structure is credited in prior_art."
+  },
+  "limitations": "Standalone execution gas excludes deployment, transaction overhead and the full signature verifier. Runtime 24,228 bytes, leaving 348 bytes under EIP-170. The checker models calls with zero value. No optimality claim."
+}
