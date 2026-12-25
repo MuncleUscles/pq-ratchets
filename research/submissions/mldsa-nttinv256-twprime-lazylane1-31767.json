@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 31,767 gas via Montgomery twiddle folding and lazy lane-1 sums",
+  "claim": "24,538-byte Yul runtime measures 31,767 Prague exec_gas for mldsa-nttinv256-packed-evm (-1,184 vs credited frontier PR #325 at 32,951; min step 530). Byte-identical rebuild with pinned solc 0.8.37+commit.f401782d; gas independently confirmed on anvil/revm (Prague); 342 valid-input differential tests plus 850 lane-1-focused differential tests against the frontier bytecode match, and invalid-input revert behavior is unchanged. Hosted pinned checker is authoritative.",
+  "novelty": "Two semantics-preserving transforms on the 32,951-gas frontier: (1) Montgomery correction refactored at 224 sites - since m = ((x*tw & M32)*QINV) & M32 equals (x*(tw*QINV mod 2^32)) & M32 with precomputable tw', one packed AND and one stack copy drop out per mul-reduce (-672 gas); exact because x lanes stay below 2^30 so x*tw' remains lane-local. (2) Lazy lane-1 with bias doubling at 64 sites: in-word addmod(d0,d1) on canonical inputs becomes plain ADD leaving lane-1 lazy below 2q, and every radix-pass bias is doubled so packed differences stay non-negative (-512 gas). Bound propagation keeps x < 128q throughout and mul-reduce outputs below q+2^22 < 2q, so final canonicalisation stays exact with no lane carry or borrow; congruence mod q is preserved at every step. Same opcode set and memory behavior as the frontier, no new branches.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier (dual lazy inner sums, all-ingress MSIZE) that this artifact extends and is measured against."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/467",
+      "relationship": "Open competing candidate claiming 31,576 gas via twiddle-folded Montgomery and lazy lane-1 sum with bias correction; not credited at submission time. Its warning about a lazy lane-1 bias flaw in an earlier PR motivated extra lane-1-heavy differential testing of this artifact."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas via exact algebraic refactoring of Montgomery reduction and lazy-lane bounds.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Prior credited frontier record and direct starting point for both transforms.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Started from the credited frontier artifact/source, profiled per-site gas, and applied exact identities: folding QINV into twiddle constants and relaxing lane-1 canonicalisation with doubled biases, each checked by bound propagation and differential testing against the frontier bytecode."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-twprime-lazylane1-31767.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-twprime-lazylane1-31767.json rebuilds the bytecode from artifact.source with pinned solc and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1116eA601e8770eeD1BE535f95fD1669676303b3",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-assisted optimization directed by the contributor: frontier analysis, both transforms, bound propagation, differential testing, and gas verification were performed by an AI coding agent (Muse) under the contributor's direction; the contributor reviewed and submitted the result."
+  },
+  "limitations": "Equivalence evidence is local: differential testing (342 valid-input, 850 lane-1-focused, invalid-input revert parity), anvil/revm gas confirmation, and byte-identical pinned-solc rebuild. No local Z3 proof was completed; the hosted pinned evm-equivalence-v1 checker is authoritative for all-input equivalence and worst-case gas. Revert payloads and failure-path gas are not claimed to match beyond observed invalid-input behavior."
+}
