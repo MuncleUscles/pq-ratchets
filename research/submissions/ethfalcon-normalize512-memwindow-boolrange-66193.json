@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: memory-window scalar norm + per-word boolean SWAR range at 66,193 gas",
+  "claim": "The ethfalcon-normalize512-evm kernel uses 66,193 execution gas on successful Prague EVM calls (818 runtime bytes, within the 989-byte cap), down from the 301,812-gas reference and below the 72,404-gas credited frontier by 6,211 gas, more than the 3,000-gas minimum step. It returns exactly the reference result: revert iff a compact s1 or hashed lane is >= 12289, otherwise whether every s2 lane is < 12289 and ||hashed-s1||^2 + ||s2||^2 <= 34,034,726 over centered representatives. Local differential testing against the reference semantics (3,192 cases: random and boundary lanes including 12288/12289/32767/32768/65535, single-lane out-of-range at every one of the 512 positions in each polynomial, near-norm-bound lanes, short/extra calldata, wrong selector) showed no mismatch in success flag or return data, and gas is constant on successful calls.",
+  "novelty": "Checker-light rung on the credited memory-window schedule: the frontier (PR #219, 72,404 gas) validated s2 lanes with 512 scalar LT checks while s1/hashed used a SWAR packed test whose full 256-bit range word was OR-accumulated across all 32 words. This revision folds s2 into that same packed test -- per 16-bit lane, bit15 of (v | ((v & 0x7fff) + 0x4fff)) is set iff v >= 12289, with no cross-lane carry -- and, for both the s1/hashed and s2 tests, immediately masks each word's range word with 0x8000.. per lane and reduces it to a single boolean (ISZERO/ISZERO) before accumulation, so every range accumulator stays one bit wide instead of a 32-deep OR chain of 256-bit words. Everything else (zero-padded memory-window lane extraction, ADDMOD centered scalar norm) is the frontier schedule unchanged. The 65,245-gas revision without boolean reduction (PR #723) died in hosted preflight with SIGKILL and no counterexample, as did the 50,275-gas convolution (PR #711) and 55,963-gas SWAR-magnitude (PR #715) revisions; this revision trades 948 gas for boolean accumulators to lighten the symbolic proof.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "The pinned MIT reference fixes the ABI, range semantics and norm bound; this candidate is an independent SWAR implementation of the same function."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream falcon_normalize and falcon_checkCompactRange at the pinned commit; the SWAR range carry test follows the upstream construction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited frontier rung at 72,404 gas (memory-window scalar schedule, PR #219); this rung keeps its schedule, folds s2 range validation into the SWAR packed test, and reduces each word's range word to a boolean before accumulation."
+    }
+  ],
+  "research_direction": "SWAR packed-lane norm kernels for post-quantum signature verification on the Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+        "title": "ETHFALCON normalize512 reference",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned reference defining the target function and semantics.",
+        "priority_evidence": "The target reference is pinned by the track."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX falcon_core",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream production function being optimized.",
+        "priority_evidence": "Pinned upstream commit in the track guide."
+      }
+    ],
+    "discovery_basis": "Checked the live frontier on ethpq.org (72,404 gas, minimum step 3,000, cap 989 bytes) and open pull requests on the track before choosing this target; the packed magnitude/convolution schedule was derived and tested locally against the reference bytecode."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-memwindow-boolrange-66193.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-memwindow-boolrange-66193.json. The artifact embeds the complete MIT-licensed Yul source (verbatim schedule, as in the credited frontier artifact) rebuilding to the 818 runtime bytes under solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --optimize --optimize-runs 200 --bin (solc appends a trailing STOP byte, as with the frontier); evm-equivalence-v1 is expected to prove all-calldata equivalence and witness 66,193 Prague execution gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa9b6b9721Cbc1c52Dec330df34579Bb8ECDfA3D2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Designed, implemented and locally verified by an AI agent (Muse Spark via Muse) operated by the contributor: packed centered-magnitude derivation, convolution square-sum, Yul implementation, differential testing against the pinned reference."
+  },
+  "limitations": "Equivalence covers the zero-value call success flag and return data; revert payloads differ from the reference. Earlier revisions by this contributor: 62,487 gas failed opcode scan (0xcf data segment); 50,039 gas (PR #706) left bias slot 0 zero so lanes 0/1 escaped range check (Z3 counterexample, now covered by single-lane out-of-range tests at all 512 positions per polynomial); 50,275 gas convolution (PR #711), 55,963 gas SWAR magnitude + scalar square-sum (PR #715), and 65,245 gas memory-window with 256-bit OR-accumulated SWAR range words (PR #723, checker killed SIGKILL after 128s) all passed local verification but hosted preflight died with SIGKILL and no counterexample, so this revision trades gas for per-word boolean range reduction. Hosted preflight of this revision has not been run yet at submission time."
+}
