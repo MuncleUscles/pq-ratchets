@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,222 gas via packed-output combine",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 to 28,222 (-1,152 gas, clearing the 490-gas minimum step) at 23,782 runtime bytes, verified by evm-equivalence-v1.",
+  "novelty": "Replaces SHL/OR output lane packing in all 64 scalar kernels with signed packed-digit arithmetic using five packed constants materialised once with PUSH32/MSTORE.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (mldsa-nttfw256-dag-handoff-29374, 29,374 gas)",
+      "relationship": "Previous live frontier; improved by 1,152 execution gas via packed-output combine."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Signed packed-digit output combine for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Started from the live frontier artifact at 29,374 gas and replaced its per-kernel output packing with packed-digit arithmetic, verified locally against the frontier output. Constants are PUSH32 immediates stored once to memory; an earlier raw CODECOPY table appended after the REVERT was rejected by preflight because unreachable bytes are scanned as code (0xff at the table start)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-packed-combine-28222.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-packed-combine-28222.json rebuilds the exact 23,782-byte runtime with solc 0.8.37 (--strict-assembly --evm-version prague) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6d8f30Dca66861C1A50A55B9C3Fc7E325072442a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Implemented packed-output combine for mldsa-nttfw256-packed-evm, verified byte-for-byte with solc 0.8.37 Prague."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas."
+}
