@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 64,672 gas via SWAR word guard for second-polynomial range validity",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 64,672 worst-case Prague EVM execution gas with 804 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap). This cuts 7,732 gas below the live credited frontier of 72,404 gas, exceeding the 3,000-gas minimum step (required <= 69,404).",
+  "novelty": "Two local changes to the credited memory-window frontier. (1) Second-polynomial range validity is checked with the same SWAR word guard the frontier already uses for s1/hashed: per packed word, guard = w|(w+bias) with bias lanes 0x4fff is OR-ed into an accumulator, and the final result ANDs norm<=threshold with (acc & ~mask7fff)==0. A lane >= q sets its guard bit (bias addition flags lanes in [q,45056], the OR with w flags lanes >= 32768, and lane carries only set guard bits in higher lanes), so the accumulator guard bits are nonzero iff some s2 lane is out of range; out-of-range s2 returns false, never reverts, matching the reference. This deletes the 16 per-coefficient LT/ISZERO/OR checks per iteration. (2) The s1/hashed SWAR guard drops the lane AND mask (redundant for the final guard-bit boolean, same carry argument).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction); this candidate is derived from that MIT-licensed artifact and cuts 7,732 gas below it."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR range guards on the packed polynomials.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live credited frontier beaten by 7,732 gas; source artifact MIT-licensed.",
+        "priority_evidence": "Credited on the live pq-ratchets frontier (pr-219) at 72,404 exec_gas."
+      }
+    ],
+    "discovery_basis": "Checked live open PRs on research 2026-12-14: lower normalize512 claims exist but none has a passing hosted preflight; credited frontier remains 72,404 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-midguard-64672.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-midguard-64672.json with the pinned evm-equivalence-v1 checker to symbolically prove equivalence to the reference and measure 64,672 execution gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x10AcA8B4766Ffc8B931c8410190E7b6AdEc281cB",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived from the credited MIT-licensed 72,404-gas memory-window artifact; SWAR word guard for second-polynomial range validity and unmasked SWAR guard."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
