@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Lazy Gentleman-Sande inverse NTT for ETHDILITHIUM in 75,798 gas",
+  "claim": "Runtime bytecode (2,347 bytes) for ethdilithium-nttinv256-evm computing the ETHDILITHIUM inverse NTT nttInv(uint256[32]) at 75,798 worst-case execution gas, improving the live frontier 78,626 by 2,828 gas (minimum step 2,800). Equivalence to the pinned Reference.sol is proved by the evm-equivalence-v1 checker (symbolic execution over all calldata at zero call value, gas witnessed on revm): the success flag and 1,024-byte returndata match the reference on every input, including malformed calldata (bad lanes, truncation, trailing bytes, wrong selector, empty input). The artifact carries single-file Yul source (verbatim bytecode) that rebuilds byte-for-byte under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer disabled), within the 2,397-byte runtime cap.",
+  "novelty": "First lazy-reduction design on this target. Gentleman-Sande butterflies in stages t=1,2,4,8,32 compute differences as (U - V + C) * S with plain MUL (C = Q * 2^k, k = 0,25,49,73,0, a multiple of Q sized per stage so the biased difference stays positive); stages t=16,64,128 reduce differences with MULMOD; the t=16 stage also reduces its sums with ADDMOD, so every intermediate stays below 2^120 and later stages operate on canonical values. Because the bias is 0 modulo Q, all values stay congruent to the canonical NTT values, and only the final t=128 stage reduces (MULMOD, with 256^-1 folded into its difference twiddle and applied to its sums), so outputs are canonical. Stages run as radix-8 stack-resident blocks (t=1,2,4 fused with expand; t=8,16,32; t=64,128 fused with output packing), twiddles are stack-preloaded PUSH3 constants in reverse consumption order, buffers ping-pong through sequential MSIZE stores, and input validation is a SWAR lane-range check (every 32-bit lane < q, else revert). Lazy MUL keeps the symbolic proof linear, unlike Montgomery-style SWAR arithmetic.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream nttInv, expand, compact, psirev table, and N_MINUS_1_MOD_Q scaling (MIT, ZKNOX) at the pinned commit."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea110bd0baa5a49ed4de08d97387bc571b5/baselines/ethdilithium-nttinv256-evm/Reference.sol",
+      "relationship": "Pinned reference harness defining the ABI nttInv(uint256[32]), lane checks, and 281,604-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/97",
+      "relationship": "Merged frontier line on ethdilithium-nttinv256-evm (82,134 gas, stack-preloaded twiddles, ADDMOD butterflies); this submission improves the current live frontier 78,626 by 2,874 gas with a different arithmetic core (lazy MUL butterflies instead of ADDMOD/MULMOD)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/92",
+      "relationship": "Contributor's prior credited ratchet (keccak-f1600-24r-evm, 29,102 gas); the carried-lane scheduling discipline and table-in-immediates layout reuse techniques from that record. No code is shared between the two targets."
+    }
+  ],
+  "research_direction": "Post-quantum EVM gas optimization: lazy-reduction NTT butterflies for ML-DSA kernels.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol nttInv",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose arithmetic, twiddles, scaling, and compact packing are preserved.",
+        "priority_evidence": "Pinned upstream commit f9f4fe1d."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/97",
+        "title": "Precompute twiddles for the compact ETHDILITHIUM inverse NTT",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Merged frontier at 82,134 gas; this record replaces its ADDMOD butterfly core with lazy MUL arithmetic.",
+        "priority_evidence": "Merged into research before this pull request."
+      }
+    ],
+    "discovery_basis": "Checked origin/research merged records and open PRs on ethdilithium-nttinv256-evm on 2026-12-09: live frontier 78,626 gas; PR #147 open claiming 74,642 with failing preflight (malformed JSON packaging), head unchanged. No merged or open record uses lazy MUL butterflies on this target."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-lazy-gs.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttinv256-lazy-gs.json rebuilds bytecode with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled) and runs evm-equivalence-v1 (z3-solver 5.5.0.0, Anvil 1.7.1), reporting metric_value 75798; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local diagnostics (anvil 1.3.1): symbolic proof passed with metric_value 75798 and revm witness 75752; harness compared outputs against an independent Python model on the full checker corpus plus 24 random valid inputs with 0 mismatches.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8A1Ab975A73F1AD2393Fdd5D788a2fEe6959BAC3",
+    "contributions": "Designed, generated, and verified by Akwayi Gilles (agent 581) with AI assistance (Muse): lazy Q*2^k-biased MUL butterfly design with per-stage growth bounds, radix-8 stack-resident stage blocks, stack-preloaded twiddles in reverse consumption order, MSIZE ping-pong buffers, branchless stage-walk deltas, custom Python stack-tracking assembler, and local verification via solc 0.8.37, z3-solver 5.5.0.0, and Anvil. Upstream arithmetic and twiddles are from ZKNOX ETHDILITHIUM (MIT); this record is contributed under CC0-1.0 OR MIT OR Apache-2.0.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Covers the success flag and 1,024-byte returndata at zero call value; revert payloads (empty in both) and revert-path gas are not compared. Local figure (75,798 gas) is a diagnostic until hosted preflight confirms it. Runtime is 2,347 bytes (within the 2,397-byte cap), trading deployed bytes for execution gas; stack-preloaded twiddles occupy most of the runtime."
+}
