@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SPHINCS+-style FORS/WOTS/Merkle kernel at 15,634 worst-case EVM gas via WOTS digit dispatch",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,634 execution gas on successful Prague EVM calls by exact path accounting, below the 17,037 live frontier by 1,403 (minimum step 1,380; threshold 15,657). The branchless base costs a constant 16,074; dispatching the first eight WOTS chains on digit==0 saves 55 gas per chain in the worst case (315 branchless vs 260 dispatched), i.e. 440 total. A 120-case random differential test against the reference matched success flag and returndata (observed gas 15,571..15,612; the all-dispatched-digits-zero worst path was not sampled). Local pinned-checker runs timed out without a verdict (1,500 s, no verdict; an earlier branchless variant returned Z3 unknown), so this PR asks the hosted preflight checker to decide equivalence and the exact metric.",
+  "novelty": "Relative to the 17,037 straight-line frontier: node ordering in FORS/Merkle paths uses a mul-select (swap = delta * bit, right = node XOR swap) instead of mask selects; WOTS digits are byte-spread once into mask words and applied with SAR sign masks at concrete MLOAD offsets; FORS roots and WOTS chain ends accumulate on the stack; MSIZE supplies hash sizes where memory extent is already exact; ADRS words are patched in place with MSTORE at offset 48; the first eight WOTS chains branch on digit==0 (digit-0 suffix skips select arithmetic, the nonzero path skips the t=0 hash) while the remaining eight stay branchless, keeping 256 success paths plus the guard-fail path. Runtime is 12,535 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+      "relationship": "Credited frontier rung at 17,037 gas. This candidate keeps its straight-line, hash-in-place structure and replaces its select/address schedule with mul-select ordering, byte-spread SAR masks and partial WOTS dispatch."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "Pinned reference fixing the ABI, tweakable hash and address words; equivalence is against this program."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+      "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree; this kernel is a reduced fixed-shape variant, not a secure parameter set."
+    }
+  ],
+  "research_direction": "Checker-provable straight-line hash-based signature kernels with partial digit dispatch",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+        "title": "Straight-line SPHINCS+-style FORS, WOTS and Merkle kernel at 17,037 worst-case EVM gas",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Frontier construction this candidate extends.",
+        "priority_evidence": "Credited rung on the research branch before this contribution."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+        "title": "FIPS 205, Stateless Hash-Based Digital Signature Standard",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "Defines the underlying FORS/WOTS+ structure.",
+        "priority_evidence": "Published 2024-08-13."
+      }
+    ],
+    "discovery_basis": "Checked the research branch (only credited sphincs rung is the 17,037 frontier artifact) and open PRs on 2026-12-14: several uncredited open PRs claim lower gas (e.g. #721 ~15,560, #651 15,624, #493 15,567) but none is merged or credited and the live frontier remains 17,037. This construction was derived from the credited frontier structure, not from those PRs. No private repositories were searched."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-dispatch8-15634.json",
+    "reproduce": "Artifact source is the Python generator: python3 gen_v5.py out.json writes the same runtime bytecode (DISPATCH=8 default). pnp check research/submissions/sphincs-fors-wots-dispatch8-15634.json runs static checks and, with python3 + z3 + anvil, the local diagnostic (which timed out locally at 1,500 s without a verdict); the hosted preflight on this PR runs the pinned isolated checker on the exact bytes.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1F6D3A6E9dbE4F3c5F9839120B0F8E8c8410BaB0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed, generated and differential-tested by an AI agent (Muse Spark) operated by the contributor: mul-select node ordering, byte-spread SAR mask schedule, stack-resident roots/ends, MSIZE hash sizes and the 8-chain digit dispatch, plus worst-case gas accounting."
+  },
+  "limitations": "Equivalence covers success flag and success returndata only; revert payloads differ (empty vs Solidity error data) and revert-path gas is not measured. The 15,634 figure is exact path accounting plus differential testing, not yet a checker verdict: local checker runs timed out / returned unknown, so the hosted preflight may also fail to decide, in which case no rung should be credited. Reduced parameters, not a secure SLH-DSA set; 7,634 gas above the 8,000 hard bound, of which 6,750 is KECCAK256 opcode cost for 129 hashes."
+}
