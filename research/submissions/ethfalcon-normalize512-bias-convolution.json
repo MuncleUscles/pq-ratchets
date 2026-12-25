@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Bias-lane SWAR centering + scalar squares normalize512 at 58,340 gas",
+  "claim": "The ethfalcon-normalize512-evm kernel uses 58,340 worst-case successful-call execution gas in a 449-byte Prague runtime, down from the 301,812 baseline and below the 72,404 credited frontier by more than the 3,000 min step. Centered coefficients are kept as v=centered+8190 in 16-bit lanes with branchless SWAR compares and range checks; squares are scalar per lane. 1,378 differential cases and anvil/revm replay agree at exactly 58,340. Pinned checker is production evidence. (Earlier convolution variant at 27,729 was checker-killed; this simpler design trades gas for provability.)",
+  "novelty": "Biasing by 8190 keeps centered values positive in-lane so centering/range stay packed SWAR while squaring stays scalar and checker-friendly; no lane expansion to memory.",
+  "prior_art": [
+    {
+      "reference": "ZKNoxHQ/ETHFALCON falcon_normalize at 5d60fa17, src/ZKNOX_falcon_core.sol (pinned reference, MIT)",
+      "relationship": "This rung reimplements the pinned reference semantics in packed-lane Yul; no code was copied from frontier or open-PR artifacts, which were not read. Generic SWAR lane-compare and convolution sum-of-squares techniques are standard."
+    }
+  ],
+  "research_direction": "Packed-lane SWAR arithmetic for post-quantum verification kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Developed independently from the pinned Reference.sol and AGENTS.md only; frontier and open-PR artifacts for this target were deliberately not read. Prior-art search was limited to the target table/frontier value in AGENTS.md and the credited ledger best (72,404); overlap with concurrent open PR techniques cannot be excluded."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-bias-convolution.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-bias-convolution.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimize:false) and, with python3+z3+anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8EcB820a21651bEE8093599A429219d4Dff9628F",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Independent Yul implementation and differential testing by the contributor's coding agent (Muse Spark) from the pinned reference; upstream reference is ZKNoxHQ/ETHFALCON (MIT), SPDX header retained in source."
+  },
+  "limitations": "Equivalence covers success flag/returndata at zero value; revert payloads not compared. Above 4,000 hard bound. Optimizer disabled (rematerializes packed constants)."
+}
