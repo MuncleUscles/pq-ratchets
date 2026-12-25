@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Reduce the three-round SHAKE Keccak slice to 4,767 execution gas",
+  "claim": "A 2,018-byte Prague EVM runtime for the pinned three-round SHAKE Keccak interface measured 4,767 execution gas across the eight valid round offsets in a local reference comparison. This is 722 gas under the merged 5,489-gas rung. The same ABI state packing and success/revert conditions are preserved by the candidate design.",
+  "novelty": "Extends PR #42 by combining a rotating-lane duplication and left shift into a single constant multiplication where profitable, replacing theta column broadcast and top-lane rotate with disjoint shifted products, sharing an immutable mask on the stack, and grouping round-constant decoding and validation. Retains the earlier packed-row layout and chi schedule.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/42",
+      "relationship": "Merged 5,489-gas frontier and parent bytecode generator. The packed-row layout and chi schedule are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+      "relationship": "Pinned ABI, FIPS 202 round behavior, admissible round offsets, and reference gas target."
+    }
+  ],
+  "research_direction": "Reduce execution gas for the pinned three-round Keccak SHAKE kernel by using disjoint products to pack and move 64-bit lanes.",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Reproduced PR #42 at 5,489 gas before measuring per-lane replacements under the 2,048-byte cap.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/42",
+        "title": "Merged packed-row three-round SHAKE Keccak runtime",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Parent generator and implementation baseline. Its stack representation and chi computation are shared by the new candidate.",
+        "priority_evidence": "Merged as pq-ratchets PR #42 before this extension."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+        "title": "PnP reference for the three-round SHAKE slice",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Defines the comparison function, valid calldata and output word order.",
+        "priority_evidence": "Pinned reference on the track main branch."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/shake256-multiply-packed-routing.json",
+    "reproduce": "pnp check research/submissions/shake256-multiply-packed-routing.json, then run the hosted Open-Mathematics-Check against the exact PR head. The embedded Python generator prints runtime bytecode as hex.",
+    "ratchet": "shake256-keccak-perm-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-42-dd613a4be5be-781e32c026f2",
+      "use": "Uses the verified 5,489-gas rung's packed-row generator, state representation and chi schedule as the source baseline.",
+      "importance": "Credited predecessor, implementation dependency, and live frontier for this optimization."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Adapted the generator from hrishikeshio's PR #42. Added packed constant multiplication routing and theta operations, shared mask, fused checks, and reference comparisons."
+  },
+  "limitations": "Locally measured execution-frame gas on successful Prague calls excludes calldata intrinsic gas and deployment costs. The 528 valid test calls and invalid-input tests are separate from the all-input equivalence requirement."
+}
