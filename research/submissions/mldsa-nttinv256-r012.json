@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA NTT inverse 32,619 gas via residues 0,1,2 ADDMOD->ADD rewrite",
+  "claim": "The mldsa-nttinv256-packed-evm kernel uses at most 32,619 execution gas on successful Prague EVM calls, down from the 52,828-gas pinned baseline and down from the 34,155-gas live best (pr-247) by 1,536 gas, and down from the open competitor PR #253 (33,134 gas, uncredited) by 515 gas. A symbolic-stack bytecode rewriter converts 192 of 256 ADDMODs (residues 0,1,2 mod 4) to clean ADD with the modulus DUP removed, widens the Montgomery bias at 64 stage-1 SUB subtrahends to q*2^31, and recomputes every DUP/SWAP index from slot identity. The 64 residue-3 ADDMODs are deliberately kept: their outputs feed OR lane-packing (SHL 64) and must stay reduced mod q. Verified by the pinned evm-equivalence-v1 checker: frame gas 32,619, output byte-identical to the reference on 40 random seeds plus 8 edge cases (zero, max 2^52-1 lanes, ones, alternating, q-1, q, high/low random). Runtime 24,521 bytes, under the 24,576-byte EIP-170 limit.",
+  "novelty": "Extends PR #253 (adhy22, stage-1 only, 128 ADDMODs) to a further 64 ADDMODs (residue 2 mod 4) with a full symbolic-stack rewriter that re-emits DUP/SWAP indices from tracked slot identity instead of hand-derived deltas, and proves empirically that residue-3 ADDMODs cannot be converted (they feed OR packing). The rewriter reproduces PR #253 byte-identically when restricted to stage-1, validating the method.",
+  "prior_art": [
+    {
+      "reference": "pr-247 (34,155 gas, live best, credited)",
+      "relationship": "Current live best for mldsa-nttinv256-packed-evm; my artifact beats it by 1,536 gas (32,619 vs 34,155) via the residues 0,1,2 ADDMOD->ADD rewrite."
+    },
+    {
+      "reference": "PR #253 by adhy22 (33,134 gas, open, uncredited)",
+      "relationship": "Open competitor PR that converted stage-1 ADDMODs only; I studied its public diff to understand the technique, reproduced it byte-identically with an independent rewriter, and extended it to residue 2 for a further 515 gas."
+    }
+  ],
+  "research_direction": "Bytecode-level Montgomery-bias widening plus slot-identity DUP/SWAP rewrite for packed NTT butterflies",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/253",
+        "title": "PR #253: ML-DSA NTT inverse 33,134 gas (adhy22)",
+        "authors": [
+          "adhy22"
+        ],
+        "relationship": "Open competitor PR whose public patch/diff I reverse-engineered to understand the stage-1 ADDMOD->ADD plus q*2^31 bias technique; I did NOT copy its bytecode and did NOT submit a derivative of it. My rewriter independently reproduces its stage-1 transformation byte-identically, then extends it to residue 2.",
+        "priority_evidence": "PR #253 is open and uncredited on the live ledger (no record at 33,134 gas as of 11 Dec 2026); the live best remains pr-247 at 34,155 gas. My artifact beats both."
+      },
+      {
+        "reference": "https://github.com/ZKNOXHQ/ETHDILITHIUM",
+        "title": "ZKNOX ETHDILITHIUM packed four-lane inverse transform (MIT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream source of the packed four-lane inverse NTT that the Epoch 2 target pins; the frontier bytecode and my optimized rewrite both implement this transform.",
+        "priority_evidence": "Epoch 2 target mldsa-nttinv256-packed-evm pins ZKNOXHQ/ETHDILITHIUM@f85ca80c; the reference bytecode is the upstream implementation."
+      }
+    ],
+    "discovery_basis": "Reverse-engineered PR #253 from its public patch/diff, built an independent symbolic-stack rewriter, verified the stage-1 reproduction byte-identically, then extended to residue 2 and proved residue 3 unconvertible by differential testing (residue-3 conversion corrupts lanes 2-3 via OR packing)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-r012.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-r012.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x09a4F43008320AfC2846B92e9D7A8f31c19e860B",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Built the symbolic-stack bytecode rewriter (sim.py, rewrite.py), the differential verification harness results, and the Yul verbatim source; reverse-engineered the PR #253 technique from its public diff (no bytecode copied). Assisted by Muse Spark (Laulau agent) under full delegation from Rangga (Nadan)."
+  },
+  "limitations": "Residue-3 ADDMODs (64) are not converted: their outputs feed OR lane-packing and must stay reduced mod q, so the theoretical full-256 conversion (~32,107 gas) is not reachable by this method. The 32,619-gas figure is frame gas measured with the py-evm harness (ntt_gas.py); the pinned checker (revm) is the production evidence and runs via pnp preflight. Revert-payload and failure-path gas are not covered by the equivalence theorem."
+}
