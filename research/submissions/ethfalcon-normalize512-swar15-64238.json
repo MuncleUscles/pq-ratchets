@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 64,238 gas via fused SWAR15 range checks and per-lane centered squares",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 64,238 worst-case Prague EVM execution gas with 885 bytes of runtime code, 8,166 gas (-11.27%) below the credited 72,404-gas frontier and 104 bytes under the 989-byte cap. Reverts iff a compacted s1 or hashed lane is >= q, returns false on out-of-range s2 lanes, and otherwise returns ||hashed-s1||^2 + ||s2||^2 <= 34,034,726 over centered representatives.",
+  "novelty": "Fuses the s2 polynomial into the same 32-iteration, 16-lane-unrolled loop as the hashed-s1 difference, with zero-padded memory-window lane extraction for all three polynomials (ws/wh/w2 at 0x20/0x60/0xa0). Range checking for s1, hashed and s2 is a single SWAR15 word check per polynomial word: a lane x >= q iff bit 15 of x | ((x & 0x7fff) + 0x4fff) is set, with no carry crossing lanes; s1/hashed flags revert and s2 flags return false. This replaces per-lane s2 range comparisons and stack-lane scheduling with one word-level check and direct memory extraction, while keeping per-lane addmod difference and centered squares (v + [v > 6144] * (-q))^2.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window per-lane extraction). This fused SWAR15 range-check design cuts 8,166 gas (-11.27%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via fused per-lane processing and SWAR range checks.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "phee24"
+        ],
+        "relationship": "Credited 72,404-gas frontier beaten by 8,166 gas via SWAR 32-bit-field reversed-vector dot products.",
+        "priority_evidence": "Credited record on MuncleUscles/pq-ratchets research branch."
+      }
+    ],
+    "discovery_basis": "Designed independently from the pinned Reference.sol semantics and the credited 72,404-gas frontier record; no open-PR source was read. Fusing s2 into the diff loop with SWAR15 word-level range checks for all three polynomials gives 64,238 worst-case gas in 885 bytes."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar15-64238.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar15-64238.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 885-byte runtime (<= 989 B), symbolically prove equivalence to Reference.sol, and verify concrete Prague execution at 64,238 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7a9f789B5ACf1999331a2918942353ef75177f59",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the fused three-polynomial memory-window layout, SWAR15 range checks for s1/hashed/s2, and hand-assembled 16-lane unrolled centered-square loop, achieving 64,238 worst-case Prague gas in 885 bytes of MIT-licensed Yul with AI assistance.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
