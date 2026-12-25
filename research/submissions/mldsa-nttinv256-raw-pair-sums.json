@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Packed ML-DSA inverse NTT in 33,323 gas via raw pair sums and doubled packed bias",
+  "claim": "For nttInv(uint256[64]) on mldsa-nttinv256-packed-evm, this 24,233-byte Yul implementation uses 33,323 worst-case Prague execution gas under evm-equivalence-v1. It keeps the first in-word pair sums x0 and x1 as raw representatives below 2q instead of reducing them with ADDMOD, and doubles every packed Q4 butterfly bias constant so lane differences stay nonnegative without borrows.",
+  "novelty": "Extends the credited 34,155-gas frontier rung (PR #247: backwards DAG stack scheduling, on-stack last-row hand-off, MSIZE address synthesis) with lazy raw pair sums: the first in-word pair sums x0 and x1 are kept as raw representatives below 2q via plain ADD instead of ADDMOD, removing two ADDMOD reductions per packed word, and every packed Q4 butterfly bias constant is doubled so lane differences remain nonnegative without cross-lane borrows. Net saving 832 gas against the frontier, clearing the 530-gas minimum step.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+      "relationship": "Credited live frontier at 34,155 gas; backwards DAG scheduling, on-stack hand-off and MSIZE synthesis extended here with raw pair sums and doubled packed bias."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/171",
+      "relationship": "Earlier rung at 34,696 gas introducing overlapping calldata windows."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned MIT reference specification (52,828 gas baseline)."
+    }
+  ],
+  "research_direction": "Minimize packed ML-DSA inverse NTT gas via lazy raw pair-sum representatives and doubled packed butterfly bias.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+        "title": "Packed ML-DSA inverse NTT in 34,155 gas via backwards DAG stack scheduling",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Credited frontier extended here.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNox ETHDILITHIUM packed inverse NTT reference",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream pinned MIT reference.",
+        "priority_evidence": "Pinned commit f85ca80c446c2d59fcd68b5efe565275599bb1f9."
+      }
+    ],
+    "discovery_basis": "Started from the credited frontier artifact in research/artifacts/mldsa-nttinv256-onstack-handoff-34155.json, replaced ADDMOD pair-sum reductions with raw ADD representatives below 2q and doubled packed Q4 bias constants; validated against the frontier on random and edge-case inputs with a local EVM interpreter, gas 33,323."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-raw-pair-sums.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-nttinv256-raw-pair-sums.json. The artifact embeds the complete Yul source rebuilding byte-for-byte to 24233 runtime bytes under solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin; evm-equivalence-v1 proves all-calldata equivalence and measures Prague execution gas on revm.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3B0760A6903c1358eAef782Ba83F1f17b3337784",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "gamespan88 with Muse designed and implemented the raw-pair-sums lazy reduction and doubled packed-bias change on top of the credited PR #247 frontier rung, and validated it locally against the frontier artifact."
+  },
+  "limitations": "Proves equivalence of zero-value call success flag and canonical return data across all calldata under Prague; revert payloads and revert-path gas are not compared. Term-preserving schedule keeps all 69 pairs in QF_BV (no integer pairs), leaving delayed-reduction algebraic rewrites (which exceeded proof-memory budgets) for future work."
+}
