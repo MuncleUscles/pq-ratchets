@@ -1,0 +1,96 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: fold invalid s2 lanes into the centered norm (65,928 gas estimate)",
+  "claim": "For normalize(uint256[32],uint256[32],uint256[32]) on the pinned ETHFALCON n=512 target, I propose an 839-byte Prague runtime with a local execution estimate of 65,928 gas. A local opcode interpreter reproduces 72,404 for PR 219 on the same successful paths. The predicted saving is 6,476, against a 3,000 step. Both s1 and hashed retain their independent noncanonical-input revert. Noncanonical s2 alone returns false. The loop always processes all 32 words of 16 lanes. Successful paths have the same opcode schedule and memory high water mark. The hosted checker must establish equivalence and worst-case gas.",
+  "novelty": "Use the squared length bound to absorb the s2 validity condition. Given the unsigned 16-bit lane x, compute b = [((12288 - x) mod 2^256) < 6144], then add (x - 12289*b)^2 to the norm. For 0..6144, b=0. For 6145..12288, b=1. These give the centered square modulo q=12289. For x>=12289 subtraction wraps into the high end of the EVM word, so b=0 and the unmodified lane contributes at least 151019521, above the 34034726 acceptance threshold. Signed representatives square correctly modulo 2^256. Each square is at most 65535^2. The sum of 1024 such terms cannot wrap. Thus no separate s2-invalid accumulator or final gate is necessary. For an invalid s1 or hashed vector the revert guard takes precedence regardless of s2.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/36de891dc337ad059761315010ac7659892611e1/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Defines the three input vectors, the validity rules, the norm bound and the target ABI. The reference code carries the MIT license."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Prior fused pass and word-parallel range validation for the two inputs whose invalid lanes must revert."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "The comparison implementation at 72,404 gas. The window layout, the compact s1/hashed checks and their scalar centered squares are prior work. This submission changes the handling of s2."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/837",
+      "relationship": "Related public work checks s2 with packed carries. The proposed scalar interval test preserves oversized magnitudes instead of recording a separate s2 validity flag."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/772",
+      "relationship": "Related range checks and memory-window extraction. The guarded s2 subtraction here does not use a bias inside ADDMOD."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/841",
+      "relationship": "This comparison candidate uses packed range checks on all three polynomials. Here there is no packed validity check on s2."
+    }
+  ],
+  "research_direction": "Eliminate a scalar range accumulator using the fixed ETHFALCON squared-norm threshold.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/36de891dc337ad059761315010ac7659892611e1/baselines/ethfalcon-normalize512-evm",
+        "title": "ETHFALCON normalize512 reference and target definition",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the three input vectors, the validity rules, the norm bound and the target ABI. The reference code carries the MIT license.",
+        "priority_evidence": "Reference pinned in the public pq-ratchets configuration."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "title": "Fused pass and 16-lane input guard",
+        "authors": [
+          "phee24"
+        ],
+        "relationship": "Prior fused pass and word-parallel range validation for the two inputs whose invalid lanes must revert.",
+        "priority_evidence": "Earlier published rung in the ETHFALCON normalization history."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Zero-padded memory windows for ETHFALCON normalization",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "The comparison implementation at 72,404 gas. The window layout, the compact s1/hashed checks and their scalar centered squares are prior work. This submission changes the handling of s2.",
+        "priority_evidence": "PR 219 was the credited result returned by the Studio ledger on 15 December 2026."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/837",
+        "title": "Scalar memory-window centering and packed validity checks",
+        "authors": [
+          "gylanxx"
+        ],
+        "relationship": "Related public work checks s2 with packed carries. The proposed scalar interval test preserves oversized magnitudes instead of recording a separate s2 validity flag.",
+        "priority_evidence": "Public comparison candidate reviewed in the open PR list. No credit or verification status is assumed."
+      }
+    ],
+    "discovery_basis": "Reviewed the upstream normalization rules, published rungs 188 and 219, and selected public comparisons including 772, 837 and 841. The interval trick follows from comparing q squared to the acceptance threshold. The search covers a subset of public work and cannot establish global priority."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-guarded-s2-65928-57f18254.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-guarded-s2-65928-57f18254.json with the project-pinned verifier and solc 0.8.37+commit.f401782d. The single-file Yul emits the runtime in order with optimizations disabled. Check the recompilation status and whether local tools were available. On the exact open PR, run pnp preflight PR_NUMBER --wait for the isolated equivalence and Prague gas verdict.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2510626a25fd5034e6316654531397829d790a36",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex",
+      "workflow": "EVM design, differential testing and arithmetic checks"
+    },
+    "contributions": "The contributor selected the ETHPQ track and ran the local candidate and live frontier checks. OpenAI Codex designed the guarded subtraction, wrote the bytecode emitter, ran differential tests and separate arithmetic checks, and prepared the record. The inherited window layout and compact guard are credited above."
+  },
+  "limitations": "Local checks covered 2,206 full input vectors, 43 malformed or nonpayable calls and all 65,536 s2 scalar values. Separate SMT checks address arithmetic lemmas only. They are not a full runtime proof. The optimization relies on this exact threshold and 16-bit lane size. No general reduction or security claim for other parameter sets is made. Execution gas excludes transaction fees and caller overhead. The 4,000-gas hard bound is not approached."
+}
