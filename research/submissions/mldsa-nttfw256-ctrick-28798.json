@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas via folded Montgomery constant (C-trick)",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (current frontier) to 28,798 (-576 gas, clearing the 490-gas minimum step by 86 gas) at 24,383 runtime bytes.",
+  "novelty": "Folds the Montgomery reduction constant into the twiddle: with C = tw*QINV mod 2^32, the lane-wise multiplier m = (x*C) & M32 is bit-identical to m = ((x*tw & M32) * QINV) & M32, so each of the 192 packed Montgomery multiplications drops two instructions (one AND and one dup/push fetch) with unchanged stack effect, preserving the existing backwards-DAG schedule, guards, and in-word stage verbatim.",
+  "prior_art": [
+    {
+      "reference": "mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Previous live frontier for mldsa-nttfw256-packed-evm; improved by 576 execution gas via the folded-constant Montgomery motif."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Folded-constant packed Montgomery reduction for ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Started from the credited 29,374-gas artifact in research/artifacts; identified that its Montgomery motif recomputes ((x*tw & M32)*QINV) & M32, which folds to (x*(tw*QINV mod 2^32)) & M32 lane-wise, and rewrote all 192 motifs in place."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-ctrick-28798.json",
+    "reproduce": "Rebuilds byte-for-byte with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin); local Python EVM measures 28,798 gas on valid inputs (frontier artifact measures exactly 29,374 in the same harness) and output/revert behaviour matches the reference on 211 random-valid, edge, invalid, short/extra-calldata and bad-selector cases. Local verify_ratchet.py --local-dev was OOM-killed (exit 137, ~481s, 6GB); hosted pnp preflight requested on this PR.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcf5a3EF75A6AC801669282741Ff914C8AA9BD06c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Folded-constant Montgomery motif rewrite of the 29,374-gas schedule; solc byte-for-byte rebuild and local gas/equivalence measurement."
+  },
+  "limitations": "Local verify_ratchet.py --local-dev run was OOM-killed after ~481s in a 6GB environment (exit 137); hosted preflight required and the folded-constant motif may make the Z3 miter heavier. Equivalence evidence so far is local EVM testing (211 cases) plus the algebraic identity m = (x*(tw*QINV mod 2^32)) & M32. Runtime 24,383 bytes is within the 24,576-byte cap; gas remains above the 6,000-gas hard bound."
+}
