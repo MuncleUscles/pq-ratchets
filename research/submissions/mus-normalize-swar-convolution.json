@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: scalar memory-window normalize with biased-addmod centering (67,790 gas)",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 67,790 worst-case Prague EVM execution gas with 989 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 4,614 gas below the credited 72,404-gas frontier (beyond the 3,000-gas min step) and 230,938 gas below the 301,812-gas baseline. Every coefficient is processed scalar: x = addmod(hashed, q - s1, q), centered via biased addmod m = addmod(hashed, 18433 - s1, q) - 6144, norm += m * m, and likewise m = addmod(s2, 6144, q) - 6144 for s2.",
+  "novelty": "Compared with the credited 72,404-gas memory-window rung, this keeps its per-lane s2 range tests and stack schedule, but replaces the branchless centering m = x - (x > 6144) * q (compare, multiply, subtract per coefficient) with biased addmod centering m = addmod(hashed, 18433 - s1, q) - 6144 and m = addmod(s2, 6144, q) - 6144, saving 3 gas per coefficient. The earlier SWAR pair-squaring variant on this PR (60,201 gas) was replaced because the isolated symbolic checker ran out of memory on its wide packed-lane multiplications; this scalar variant keeps every multiplication per-coefficient.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/641",
+      "relationship": "Open PR claiming 68,303 gas via memwindow scalar on the same target; this rung is an independent implementation at 67,790 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited 72,404-gas frontier: zero-padded memory-window lane extraction with per-lane s2 range tests, which this variant extends with biased-addmod centering."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization with checker-friendly scalar arithmetic",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited frontier via pnp list (best credited 72,404) and open PR titles before choosing the target; scalar memory-window technique developed from the reference semantics and the credited memory-window prior art cited above. Open PRs claim similar or lower values; this rung may be superseded if those credit first."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mus-normalize-swar-convolution.json",
+    "reproduce": "pnp check research/submissions/mus-normalize-swar-convolution.json rebuilds bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimizer off) and runs the local evm-equivalence-v1 diagnostic; pnp preflight 683 --wait runs the pinned isolated checker. Gas measured on anvil: 101,142 total for the all-zero successful call minus 21,000 intrinsic minus 12,352 calldata = 67,790 exec gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0f9a9daf5bce0e0159a2e30679e59436d441bded",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and hand-assembled the scalar memory-window artifact with biased-addmod centering, verified equivalence against the reference on anvil over the full deterministic corpus (20/20) plus randomized and boundary inputs. AI-assisted (Muse Spark agent) under the account holder direction."
+  },
+  "limitations": "Equivalence covers success flag and returndata at zero call value; revert payloads are not compared. The value remains far above the 4,000 hard bound and above several open-PR claims, so further rungs are expected."
+}
