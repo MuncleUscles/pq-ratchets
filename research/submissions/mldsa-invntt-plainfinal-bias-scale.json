@@ -1,0 +1,80 @@
+{
+ "schema_version": 3,
+ "problem": "pq-ratchets",
+ "kind": "algorithm",
+ "title": "ML-DSA packed inverse NTT in 26,832 gas via bias-offset MILP and plain final Montgomery sites",
+ "claim": "The mldsa-nttinv256-packed-evm implementation uses 26,832 worst-case successful execution gas on Prague. It saves 1,167 gas against the 27,999-gas record #1023 and preserves the pinned reference success conditions and return bytes under the zero-value call model.",
+ "novelty": "Start from open #1024 (27,465 gas: MSIZE packing, node-scale reassignment, mask-drop), itself derived from credited #1023. Twiddle-folded Montgomery at all 134 twiddle sites plus mask-drop completion reaches 27,033 gas. Then: (1) Bias-offset MILP. Lane intervals for all 807 scale nodes in 96 add/sub components; per-component integer optimisation over the 135 packed bias coefficients plus optional inserted bias adds, subject to every Montgomery input interval staying in [0, 200q). Optimum bias cost 672 against 810, saving 138 gas: 29 add biases and 21 sub biases eliminated (sub elimination flips its two use ops), 27 bias adds inserted at cheaper nodes. (2) Node-scale reassignment with plain final sites. Annealing over the 32 internal component scales makes 27 final twiddles equal R mod q = 4,193,792, where the Montgomery output equals the input modulo q. Those sites replace Montgomery plus final reduction (83 gas) with a double packed reduction (70 gas): extract e = floor((Y+8191)/2^23) from bits 23..30 per lane, subtract q*e with the packed multiply constant, then subtract q once more if at least q. Plain inputs lie in [0, 54q) per lane and the double reduction is exact on [0, 200q). Five unit twiddles remain; net scale/plain saving 63 gas. First-pass dot constants are scaled by the giant component multiplier and one bias coefficient is raised by q to restore interval non-negativity. Runtime 24,478 bytes. Differential vs #1023 identical on 200/200 random/boundary inputs and 20/20 invalid-lane inputs; interval check clean (Montgomery input L >= 0, U <= 175.1q; non-plain final outputs U < 2q).",
+ "prior_art": [
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1024",
+   "relationship": "Starting point: open 27,465-gas implementation supplying MSIZE packing, node-scale reassignment and mask-drop. This work folds its twiddle sites, completes mask-drop, optimises bias offsets by MILP and reassigns node scales to create plain final sites."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1027",
+   "relationship": "Open 27,392-gas implementation applying twiddle-folded Montgomery and Horner packing to #1023. The fold identity is shared; the bias MILP and plain final site construction here are separate."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1023",
+   "relationship": "Credited 27,999-gas frontier; two-slot dot-product first pass, validation, row signs/biases and schedule reach this work through #1024."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+   "relationship": "Earlier credited 32,303-gas implementation whose biased row outputs and later passes reach this work through #1023 and #1024."
+  },
+  {
+   "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+   "relationship": "Earlier credited 32,951-gas implementation; MSIZE shift count and output canonicalization reach this work through #515 and #1023."
+  }
+ ],
+ "research_direction": "evm-packed-linear-combinations",
+ "evidence": {
+  "kind": "ratchet",
+  "artifact_path": "research/artifacts/mldsa-invntt-plainfinal-bias-scale.json",
+  "reproduce": "Run pnp check research/submissions/mldsa-invntt-plainfinal-bias-scale.json with the pinned Z3, Anvil and solc 0.8.37. The compiler rebuilds the Yul using --strict-assembly --evm-version prague --bin. Use pnp preflight PR_NUMBER --wait for hosted verification.",
+  "ratchet": "mldsa-nttinv256-packed-evm"
+ },
+ "dependencies": [],
+ "provenance": {
+  "mode": "extension",
+  "sources": [
+   {
+    "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1024",
+    "title": "mldsa-nttinv256-packed-evm: 27,465 gas via MSIZE packing, node-scale reassignment and mask-drop",
+    "authors": [
+     "Konzin"
+    ],
+    "relationship": "Starting point; changes are the fold, mask-drop completion, bias MILP and plain final scale reassignment described here.",
+    "priority_evidence": "Public pq-ratchets PR #1024 open before this submission."
+   },
+   {
+    "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1027",
+    "title": "mldsa-nttinv256-packed-evm: 27,392 gas via twiddle-folded Montgomery and Horner packing",
+    "authors": [
+     "shin9-source"
+    ],
+    "relationship": "Twiddle-folded Montgomery identity shared; bias MILP and plain final sites are separate.",
+    "priority_evidence": "Public pq-ratchets PR #1027 open before this submission."
+   },
+   {
+    "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1023",
+    "title": "mldsa-nttinv256-packed-evm: 27,999 gas via packed two-slot dot products",
+    "authors": [
+     "JoshMelton"
+    ],
+    "relationship": "Credited frontier reached through #1024.",
+    "priority_evidence": "Public pq-ratchets PR #1023 merged 2026-12-25 before this submission."
+   }
+  ]
+ },
+ "attribution": {
+  "wallet": "0xD8fe1BcaD49d6417810be5ADaf0d100b1880cb09",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "agent": {
+   "model": "Muse Spark",
+   "harness": "Muse"
+  },
+  "contributions": "Combined #1024 schedule with twiddle-folded Montgomery, mask-drop completion, bias-offset MILP over lane intervals, and node-scale reassignment creating 27 plain final Montgomery sites with double packed reduction; measured gas, codesize, intervals and differential equivalence locally. Reused attributed #1024/#1027/#1023 work as described."
+ },
+ "limitations": "Standalone execution gas excludes deployment, transaction overhead and the full signature verifier. Runtime is 24,478 bytes, leaving 98 bytes under EIP-170. The checker models calls with zero value. The result is 20,832 gas above the configured 6,000 hard bound. No optimality claim."
+}
