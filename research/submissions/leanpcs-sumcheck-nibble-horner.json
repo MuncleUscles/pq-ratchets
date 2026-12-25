@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Combined nibble-Horner GF(2^128) mulfield for leanpcs privacy PIOP sumcheck",
+  "claim": "The artifact reaches 22,015 exec_gas (local py-evm Prague harness calibrated to the 276,027 baseline; branch-free success path so worst case is the constant measured value) on leanpcs-privacy-piop-sumcheck-evm under the pinned evm-equivalence-v1 checker, down from the 25,710 credited frontier. Technique: combined nibble-Horner over the subfield K with per-round tables T[d]=alpha*d and U[d]=(alpha*X)*d in unreduced lanes, one deferred packed reduction per mulfield.",
+  "novelty": "Instead of separate Karatsuba-style component multiplications per round, both sumcheck components share one 16-step nibble Horner accumulation acc=(acc<<4)^T[nib(c0)]^U[nib(c1)], halving table lookups and deferring reduction to once per mulfield.",
+  "prior_art": [],
+  "research_direction": "SWAR/table-driven GF(2^128) arithmetic with deferred reduction",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited frontier for leanpcs-privacy-piop-sumcheck-evm (25,710 exec_gas, min step 2,750, rung bound 22,960) and the pinned reference in baselines/; local differential harness calibrated reference worst-valid gas to the exact 276,027 baseline before measuring the candidate. No open PR beating the rung was found at scaffold time; hosted preflight is the authority."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-sumcheck-nibble-horner.json",
+    "reproduce": "pnp check research/submissions/leanpcs-sumcheck-nibble-horner.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-sumcheck-nibble-horner.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x39ec62bb91582c5160E1B7844906BAdbd53Fbd93",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "ipnext/avocado-5.17-v2",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the combined nibble-Horner mulfield Yul artifact, differential harness (81 cases, 0 mismatch), and gas measurement; AI agent assistance via Muse harness."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared by the checker. Local gas is provisional until hosted preflight; margin to the 22,960 rung bound is 945 gas."
+}
