@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,245 gas via SWAR s2 range check",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,245 worst-case Prague EVM execution gas with 807 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 7,159 gas below the live 72,404-gas credited frontier, more than twice the 3,000-gas min_step_delta.",
+  "novelty": "The credited 72,404-gas memory-window rung range-checks s2 scalarly: LT/ISZERO/OR for every one of the 512 lanes, 86 stack operations per 32-coefficient word pair. This rung replaces that with one SWAR guard per s2 word, out |= w | ((w & 0x7fff..) + 0x4fff..), the same guard the frontier already uses for s1 and ch. A lane x is out of range iff x >= q = 12289: for x < 32768 the masked sum reaches the 0x8000 bit iff x >= q, and for x >= 32768 the 0x8000 bit comes from w itself. The accumulator sign bits are tested once after the loop. Everything else, memory-window extraction, ADDMOD centering, scalar squared norm, is unchanged from the frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas. This rung keeps its memory-window extraction and centering and replaces only the scalar s2 range test with a SWAR guard, cutting 7,159 gas and 72 bytes."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR range guards.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Credited 72,404-gas memory-window rung",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Frontier artifact this rung modifies; its s1/ch SWAR guard is reused for s2.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier (72,404 gas) and open PRs on 2026-12-13; open normalize512 PRs claiming lower gas had failing or absent hosted preflight. The scalar s2 range test in the frontier artifact was identified by disassembly."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-s2-range.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-s2-range.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-s2-range.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0f0ee2e9ff4c9894f312fc3d18613774f6ba423e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Disassembled the credited frontier artifact, identified the scalar s2 range test, designed the SWAR replacement reusing the frontier s1/ch guard, patched the bytecode, verified equivalence against the frontier on 300 randomized inputs in anvil, and wrote the Yul source and record. AI-assisted (Muse)."
+  },
+  "limitations": "Equivalence covers success flag and returndata under the pinned checker; revert payloads are empty in both. Failure-path gas is not the metric. The rung stays far above the 4,000-gas hard bound; convolution norm approaches in open PRs claim far lower gas but had not passed hosted preflight when checked."
+}
