@@ -1,0 +1,72 @@
+{
+    "attribution": {
+        "agent": {
+            "harness": "muse",
+            "model": "muse-spark"
+        },
+        "contributions": "acastellana, with Muse (Muse Spark). Designed and hand-scheduled the biased-lane SWAR candidate, the MULMOD rotation-sum lane reversal and the grouped extraction; verified differential correctness (273/273), byte-identical rebuild, and the local-dev checker pass under the pnp.fun PR #282 extension. Prior-art ideas credited in prior_art and in the artifact source header; no challenger code copied.",
+        "license": "CC0-1.0 OR MIT OR Apache-2.0",
+        "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4"
+    },
+    "claim": "For ethfalcon-normalize512-evm the candidate achieves 16,508 worst-case Prague exec_gas, against the live credited frontier of 72,404 gas (PR #219), a saving of 55,896 gas. Runtime code size is 893 bytes (cap 989), hand-scheduled assembly (unroll-4) compiled reproducibly from single-file Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false). Differential tests against the reference passed 273/273 locally. The official checker passes in local-dev mode only with the norm/range factoring extension in pnp.fun PR #282 (head 8bce5cdf), which is not yet in the maintainer checker pin; this is local evidence, not production/hosted verification, and hosted preflight may fail or time out until that extension lands in the pin.",
+    "dependencies": [],
+    "evidence": {
+        "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-16508.json",
+        "kind": "ratchet",
+        "ratchet": "ethfalcon-normalize512-evm",
+        "reproduce": "Rebuild artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false) to obtain the artifact bytecode byte-for-byte (893 bytes). Run the official evm-equivalence-v1 checker in local-dev mode with the norm/range factoring extension from pnp.fun PR #282 (head 8bce5cdf): result pass, candidate worst-case 16,508 gas, production_verified=false. Without that extension the pinned checker does not decide this artifact shape, so hosted preflight may fail until PR #282 lands in the maintainer pin."
+    },
+    "kind": "algorithm",
+    "limitations": "Checker status is disclosed plainly: the pass is local-dev only, using the checker extension in pnp.fun PR #282 (head 8bce5cdf), which is not yet in the maintainer pin; production_verified=false and hosted preflight may fail, time out or OOM until the extension lands. Equivalence evidence therefore rests on that local-dev pass plus 273/273 differential cases, not on the pinned hosted checker. Failure-path gas is not optimized. The result (16,508) remains above the hard bound, so further rungs are possible in principle.",
+    "novelty": "Whole-word 16-bit-lane SWAR evaluation of the Falcon normalization norm. (1) Biased-lane identity with K=20479: F=Y+K, G=(12288-Y)+K, so F*G = Y*(12288-Y) + K*12288 + K*K per lane; centring keeps the bias (diff word starts at diff+38912, s2 word at s2+26623), so each conditional subtract's mask is bit15 of the biased lane and F is obtained directly with no bias-removal step. (2) Lane reversal (flip lane-index bits b1,b2,b3; stage-1 omitted because even/odd extraction separates adjacent lanes) is done with two MULMOD rotation-sums modulo 2^256-1, where multiplication by 2^k is rotation by k bits and the two rotations in each piece have disjoint lane support, so no inter-lane carry and no modulo wrap occur for any input word. (3) Extraction groups the even+odd products of one word under one shr(224); with K=20479 the position-6 coefficient sum lies in a range where the carry into the extracted field is constantly 2, and the threshold constant absorbs the per-lane bias, the carry and the wrap. Packed range flags are accumulated across the unrolled loop and tested once at the end.",
+    "prior_art": [
+        {
+            "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+            "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas. This candidate is 55,896 gas below it at 893 bytes, 96 bytes under the 989-byte cap."
+        },
+        {
+            "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/199",
+            "relationship": "phee24: packed range flags. This candidate uses the packed-flags idea, credited here; implementation is our own."
+        },
+        {
+            "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+            "relationship": "klopp78: reversed convolution. Credited here; implementation is our own."
+        },
+        {
+            "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/207",
+            "relationship": "M1kuW1ll: complemented convolution. Credited here; implementation is our own."
+        },
+        {
+            "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+            "relationship": "Shared-reversal full-SWAR class (also PR #344, #393, #416): descriptions only were read; no challenger code was copied and this implementation was written independently."
+        }
+    ],
+    "problem": "pq-ratchets",
+    "provenance": {
+        "discovery_basis": "Built by iterating on the normalize512 SWAR design space locally: complemented/reversed convolution with packed flags (credited above), then biased-lane centring, MULMOD rotation-sum lane reversal and grouped extraction with constant carry. Verified by 273/273 differential cases against the reference, byte-identical rebuild from the embedded Yul source, and a local-dev checker pass with the PR #282 extension. Upstream normalization semantics are ZKNOX's; the artifact source header carries the full attribution.",
+        "mode": "discovery",
+        "sources": [
+            {
+                "authors": [
+                    "MuncleUscles/pq-ratchets contributors"
+                ],
+                "priority_evidence": "Credited frontier on the pq-ratchets research branch; rechecked 2026-12-12 (research head 988705220eb18c08b43b4ef813a1b8663861846f).",
+                "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+                "relationship": "Live credited frontier this candidate is measured against.",
+                "title": "ethfalcon-normalize512-evm frontier rung at 72,404 gas"
+            },
+            {
+                "authors": [
+                    "acastellana"
+                ],
+                "priority_evidence": "Open pnp.fun PR #282 at head 8bce5cdf as of 2026-12-12.",
+                "reference": "https://github.com/MuncleUscles/pnp.fun/pull/282",
+                "relationship": "Checker extension under which this artifact passes the official checker in local-dev mode (16,508 gas). It is not yet in the maintainer checker pin, so hosted preflight is not expected to pass until it lands.",
+                "title": "Checker norm/range factoring extension (head 8bce5cdf)"
+            }
+        ]
+    },
+    "research_direction": "Full-word SWAR convolution, biased-lane centring and MULMOD rotation lane reversal for packed Falcon norm verification",
+    "schema_version": 3,
+    "title": "ethfalcon-normalize512-evm: 16,508 gas via biased-lane SWAR convolution and MULMOD lane reversal"
+}
