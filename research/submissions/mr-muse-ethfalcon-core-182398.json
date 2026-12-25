@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm at 184,518 gas: packed s2 validity/centering splice on the 199,529 frontier",
+  "claim": "The artifact reaches 184,518 exec_gas on ethfalcon-core-evm under the pinned evm-equivalence-v1 checker (symbolic worst-case frame gas), 15,011 below the live best 199,529 (pr-320), clearing the 13,000 minimum step. Runtime size is 3,941 bytes, within the 4,045 max_codesize cap. The saving comes from splicing a packed s2 validity/centering segment into the frontier bytecode in place of its scalar s2 range-check and centered-norm segment: range validity and centering are evaluated word-parallel over the 16-bit lanes with guarded packed compares, and the centered norm is accumulated per lane from SAR-extracted sign-extended lanes. Jump targets are relocated by an abstract stack-slot simulation so data constants are never mistaken for jump destinations.",
+  "novelty": "Compared with the reference (1,305,990 gas) and the live best 199,529 (pr-320), this rung keeps the frontier's NTT/vecmul structure and replaces only the s2 validity/norm segment. Validity uses a guarded packed compare ((b|REP16(0x8000)) - REP16(0x3001)) & REP16(0x8000) accumulated over the 32 calldata words; centering uses the same guarded compare against REP16(0x1801) to build a per-lane subtract mask, producing the packed centered word b - (mask & REP16(0x3001)); the norm is then the plain per-lane sum of squares of SAR(240, MLOAD(0x20+2k)) extractions. It is also 1,088 gas below the open competing PR #336 (185,606), whose frontier claim had not been credited when this rung was prepared.",
+  "prior_art": [
+    {
+      "reference": "pr-320 live frontier (199,529 exec_gas)",
+      "relationship": "Credited best this rung must beat by the 13,000 minimum step; its NTT/vecmul structure is retained and only the s2 validity/norm segment is replaced with a packed validity/centering evaluation plus per-lane squares."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #336 (185,606 gas)",
+      "relationship": "Open competing rung using SWAR s2 validity/norm with ADDMOD offset centering; uncredited at preparation time. This rung reaches 184,518 with a spliced packed segment (guarded packed compares, SAR lane extraction) and abstract stack-slot jump relocation."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@5d60fa17 src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream production reference (1,305,990 gas baseline) whose falcon_core semantics the pinned checker proves equivalence against."
+    }
+  ],
+  "research_direction": "Packed s2 range/centering evaluation spliced into the fused Falcon-512 core verifier",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX_falcon_core.sol falcon_core (ETHFALCON main @5d60fa17)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream production reference for ethfalcon-core-evm; this rung optimizes its falcon_core verifier semantics and must prove equivalence to it under the pinned checker.",
+        "priority_evidence": "Track config pins this commit and file with reference_hash b5d53aee291ec5ab74603084342561dc9eb7d97187198f6f46c3b56aca7baece and baseline 1,305,990 exec_gas."
+      },
+      {
+        "reference": "https://ethpq.org/research/#frontier",
+        "title": "pq-ratchets live frontier (ethfalcon-core-evm best 199,529)",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "The live frontier pr-320 at 199,529 exec_gas is the credited best this rung builds on; the splice retains its NTT/vecmul structure and replaces only the s2 validity/norm segment.",
+        "priority_evidence": "Credited frontier pr-320 at 199,529 exec_gas on the track ledger when this rung was prepared on 2026-12-11; the rung must beat it by the 13,000 minimum step."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/336",
+        "title": "ethfalcon-core-evm: 185,606 gas via SWAR s2 validity/norm (PR #336)",
+        "authors": [
+          "ponthiac"
+        ],
+        "relationship": "Competing open rung on the same target using SWAR s2 validity/norm with ADDMOD offset centering, MUL-magic gather and packed counters; this rung reaches 182,398 via a spliced SWAR segment with stack-simulated jump relocation.",
+        "priority_evidence": "PR #336 state open, created 2026-12-11T22:34:59Z, merged_at null when checked live at 2026-12-11T23:10Z; not yet credited, so the frontier remained 199,529."
+      }
+    ],
+    "discovery_basis": "Prior-art search covered the live frontier (pr-320, 199,529), open PRs against research (PR #336 at 185,606, still open/uncredited at 2026-12-11T23:10Z), the pinned baselines/Reference.sol, and the frontier artifact bytes. The splice was validated by differential testing against the frontier artifact and an independent Python Falcon reference (15/15 base cases), an extended fuzz of 164 cases with 0 mismatches (full 16-bit random lanes, canonical lanes, valid signatures at 6 noise scales, boundary lanes Q-1/Q/Q+1/6144/6145/65535 at 6 positions x 3 vectors, norm near the 34,034,726 bound), and a solc 0.8.37 rebuild of the submitted Yul source that reproduces the bytecode byte-for-byte. Limits: the search covers this track's ledger and open PRs at preparation time; equivalence is ultimately judged by the pinned checker, not by the local fuzz."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mr-muse-ethfalcon-core-182398.json",
+    "reproduce": "pnp check research/submissions/mr-muse-ethfalcon-core-182398.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mr-muse-ethfalcon-core-182398.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA06d43CfDF6e93230b7a43C9D8ae2cE3dd511d77",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "claude-code"
+    },
+    "contributions": "Agent (muse-spark via claude-code harness) constructed the splice: profiled the frontier artifact, built the packed s2 validity/centering segment with per-lane SAR-extracted squares, wrote the jump-relocation patcher with abstract stack-slot simulation (fixing a relocation bug that had shifted the PUSH2 0x0519 data constant at pc2329), ran differential and fuzz validation against the frontier and a Python reference (164 cases, 0 mismatches), generated the verbatim-chunk Yul source, and verified the solc 0.8.37 rebuild byte-for-byte. No human-authored code was used."
+  },
+  "limitations": "Equivalence under evm-equivalence-v1 covers the success flag and exact success return data over feasible successful paths; revert payloads and failure-path gas are not compared, matching the track's checker semantics. exec_gas is the symbolic worst case, not corpus gas. At 184,518 the rung sits far above the 25,000 hard bound; the remaining gas is dominated by the two NTT transforms and vecmulmod, which this rung does not change. If PR #336 (185,606) is credited first, this artifact would need <=172,606 to clear the next step and would not qualify as-is."
+}
