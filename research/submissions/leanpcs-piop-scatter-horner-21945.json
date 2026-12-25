@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 21,945 gas via scatter-Horner GF(2^128) products",
+  "claim": "The leanpcs-privacy-piop-sumcheck-evm kernel uses at most 21,945 execution gas on successful Prague zero-value calls within 1,658 B runtime bytecode, down from the 25,710-gas credited frontier (-3,765 gas, beyond the 2,750 minimum step) and the 276,027-gas pinned baseline. Gas was measured exactly on anvil (estimateGas minus intrinsic and calldata cost, calibrated so the frontier artifact measures exactly 25,710 by the same method); the pinned evm-equivalence-v1 checker (hosted preflight) is the authority for equivalence and the exact symbolic worst case. For every supported calldata string at zero call value the artifact is intended to return the same success flag and, on success, the same returndata as the reference: the 6-round GF(2^128) sumcheck PIOP verification, Fiat-Shamir transcript and PCS claim are preserved.",
+  "novelty": "Against the credited flipped-K2 frontier (leanpcs-piop-flipped-k2, 25,710 gas: mask-tree plus binary-tree broadcast, ~390 gas mask build per round and ~1,793 gas per mulfield product), this rung ports the scatter-Horner product engine proven on the gf128 coset fold to the PIOP: per round the challenge limbs (a0, a1, a0^a1) are scattered with three overlapping descending MSTOREs at 10-byte stride, one unaligned MLOAD plus eight pattern-AND/MUL-255 steps build the 3-lane 80-bit Karatsuba masks stack-resident with the odd mask pre-shifted, and mask build order is rotated so inline preparation leaves masks in Horner order without a subroutine return. Each product scatters its operand the same way, broadcasts bytes via unaligned MLOAD + mask + MUL 0x0101..01, runs four 16-bit K=2 Horner tiles, recombines tile-to-tower inline and reduces with a parallel 2-lane tower reduction plus 128-bit mask. The first product falls through, the dead M64 slot is dropped, and preparation is inlined with no call/ret. Earlier credited rungs (dense-radix16 32,689; literal-masks 29,049; signextend-unrolled 59,656) used broadcast-mask or byte-indexed schedules without scatter staging.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) pinned by the target."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+      "relationship": "Credited frontier rung at 25,710 gas (flipped-K2 broadcast masks) superseded by this rung."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "Credited gf128 coset-fold rung whose scatter-Horner product engine this rung ports to the PIOP target."
+    }
+  ],
+  "research_direction": "Scatter-staged Karatsuba Horner products for GF(2^128) sumcheck verification",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream specification pinned by target.json.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/leanpcs-piop-flipped-k2.json",
+        "title": "leanPCS privacy PIOP sumcheck at 25,710 gas: stack-resident challenge masks, K=2",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Credited frontier rung superseded here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; frontier read via pnp list 2026-12-12."
+      }
+    ],
+    "discovery_basis": "Read credited rungs for this target on the research branch (25,710 flipped-K2 frontier; 29,049 literal-masks; 32,689 dense-radix16), the credited gf128 scatter-Horner rung, and open PR titles against research (best claim seen 22,031). Limits: open-PR artifacts not inspected beyond titles."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-horner-21945.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-scatter-horner-21945.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-piop-scatter-horner-21945.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xF834365Bcf91f7B564baea78Ff51AEA0a65159D2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "ipnext/p5.1-v5",
+      "harness": "muse"
+    },
+    "contributions": "Agent-designed Yul implementation (scatter-Horner port, inline mask preparation, schedule rotation), local EVM simulator + Python reference corpus testing (random inputs, constructed valid proof, edge and revert cases), anvil exact-gas measurement, solc 0.8.37 byte-identical rebuild verification."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata at zero call value; revert payloads and failure-path gas are not compared by the checker. 21,945 gas is above the 3,500 hard bound, leaving room for further rungs. Local-dev checker did not reach a verdict within the time spent (symbolic exploration over six rounds); hosted preflight is the deciding evidence."
+}
