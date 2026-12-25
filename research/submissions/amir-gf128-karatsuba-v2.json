@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "GF128 coset fold: packed schoolbook last round + arg-passed masks on sparse-residue Karatsuba clmul emulation",
+  "claim": "exec_gas 8780 on leanpcs-gf128-mulfield-coset8-evm (anvil differential-measured frame gas, revm-identical single path; pinned evm-equivalence-v1 checker run attached): nibble-spread carry-less multiply emulation with a two-level Karatsuba over spread lanes replaces the reference's ~21 bit-loop clmul64 calls (7 mulfield); the last round is evaluated schoolbook with both tower limbs packed into the pcl lanes (two pcl calls instead of three with an unused lane), pcl consumes the b operand in lane layout directly, the tower-limb masks are passed in as arguments rather than re-derived at each use, the reference's identically-zero and(w7, not(k128)) tail term is dropped, and the revert guard ORs the raw words before one shr(128).",
+  "novelty": "Reference spends ~21 bit-loop clmul64 calls per fold (7 mulfield). This candidate keeps the sparse-residue Karatsuba emulation of the 64-bit carry-less product (spread lane extraction with masks 0x1111..., radix-16 accumulation) and two-lane packed folding of the prior rungs, and adds: a packed schoolbook final round (two pcl calls yield all four tower-limb products, with c1 reusing the p00^p11 sum), lane-layout pcl arguments eliminating the shl(64,B)/shr(64,B) pair, mask constants threaded as arguments (the non-optimizing compiler re-derives and(x, k64)-style masks as 1<<n-1 arithmetic at every use), and removal of the provably-zero w7 tail term. Incremental over the credited scatter-horner rung (11740) and open PRs #516 (10055) and #522 (9687).",
+  "prior_art": [],
+  "research_direction": "Replace the reference's bit-loop clmul64 with a nibble-spread SWAR emulation and pack two fold lanes per multiplication.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited rung leanpcs-coset8-scatter-horner-11740 on origin/research; open PRs #516 (spread-mul24 + factorized SWAR reduction, 10055) and #522 (sparse-residue Karatsuba, 9687); pq-ratchets-config baselines Reference.sol (11740). Limit: no formal proof search beyond the pinned checker; solc 0.8.37 non-optimizing stack codegen measured as the dominant cost (DUP/SWAP traffic ~3x the real dataflow ops), explored fusions of the three pcl calls per fold multiplication and optimizer-on variants, both measurably worse (20332 and ~12400), so the winning direction was call-shape and mask-threading micro-reductions."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/amir-gf128-karatsuba-v2.json",
+    "reproduce": "pnp check research/submissions/amir-gf128-karatsuba-v2.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague, compiler.optimize=false per artifact.compiler, no metadata) and requires an exact bytecode match; it then runs the pinned evm-equivalence-v1 diagnostic (z3 miter + anvil/revm) and reports worst-case exec_gas. Differential anvil harness: /root/work/gf128 (Reference.sol vs this artifact, debug_traceCall frame-gas accounting). pnp export-source extracts the upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xE0a424C85aE233FF05BeEe9566a790a57ecb2905",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Technique design, Yul implementation, z3 equivalence checking via the pinned checker, differential anvil testing against Reference.sol, artifact preparation. Implemented by an autonomous agent (Hermes harness); wallet owner approved."
+  },
+  "limitations": "Equivalence covers success returndata and revert-vs-return behavior for all calldata (revert iff any of the 11 input words has nonzero top 128 bits or selector/size mismatch, matching the reference's ABI-decoder checks); revert payloads are not compared. Metric is the pinned checker's worst-case frame gas over successful paths; the contract is a single fixed-cost path. Verified differentially against Reference.sol on 64 random/edge calldatas plus bad-selector, short, long and zero/max-word cases. exec_gas 8780 clears the 10140 minimum and PR #516 but does not clear the 8087 bound needed to stay credit-worthy if open PR #522 (9687) merges first."
+}
