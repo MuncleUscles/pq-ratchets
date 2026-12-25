@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 normalization with parity-separated 32-bit guard slots",
+  "claim": "Local Prague execution measured 66,426 gas. Splitting even and odd s2 lanes allows two additions per word to replace sixteen independent tests.",
+  "novelty": "Starting from #219, separate the two lane parities with a repeated 32-bit mask. Unlike the 15-bit masking in #354 and #421, each full unsigned lane has room for a carry. OR both biased halves into one accumulator and select bit 16 only at the end.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Adapted the MIT memory-window kernel by playfaculty. Retained the lane extraction, centering and norm arithmetic. Replaced the scalar s2 range tests and adjusted the final flag and jump offsets."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/421",
+      "relationship": "Related packed guard using 15-bit masking. Our guard instead separates even and odd full-width unsigned lanes before addition."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/430",
+      "relationship": "Another full-word flag approach using 15-bit masking and bias. This proposal does not claim to outperform that pending result."
+    }
+  ],
+  "research_direction": "Reduce scalar validation overhead without altering centered norm arithmetic.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "relationship": "Adapted the MIT memory-window kernel by playfaculty. Retained the lane extraction, centering and norm arithmetic. Replaced the scalar s2 range tests and adjusted the final flag and jump offsets.",
+        "title": "ETHFALCON-512 zero-padded memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "priority_evidence": "Merged PR #219, artifact ethfalcon-normalize512-memwindow-72404.json on research."
+      }
+    ],
+    "discovery_basis": "Reviewed the pinned ETHFALCON reference and #219, plus related proposals including #354, #416, #421, #427 and #430. The new work is the parity-separated verification of s2 in the existing kernel. Other submissions may supersede it."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-parity.json",
+    "reproduce": "pnp check research/submissions/falcon-parity.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/falcon-parity.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xff6f52997390911a1c387da2782593e6fe29e2ca",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "codex"
+    },
+    "contributions": "Codex generated the parity guard, adapted the MIT #219 runtime and tested the new code."
+  },
+  "limitations": "Local differential tests cover 20 project cases. Z3 established the isolated range predicate. Full equivalence remains unconfirmed because the local run exhausted 8 GiB. No claim about failure gas or revert payloads. Above the 4,000 gas hard bound."
+}
