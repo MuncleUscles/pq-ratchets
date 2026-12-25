@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT in 27,465 gas via MSIZE packing, node-scale reassignment and mask-drop",
+  "claim": "The mldsa-nttinv256-packed-evm implementation uses 27,465 worst-case successful execution gas on Prague. It saves 534 gas against the 27,999-gas record #1023 and preserves the pinned reference success conditions and return bytes under the zero-value call model.",
+  "novelty": "Retain #1023's two-slot dot-product first pass, validation, row signs/biases, schedule and Montgomery forms. (1) MSIZE=64 successive lane packing in the first pass: load the initial zero word at offset 32 so MSIZE=64 throughout, pack each word as ((lane3<<64|lane2)<<64|lane1)<<64|lane0 with MSIZE shifts, saving 127 gas net. (2) Node-scale reassignment: reassign scales of five internal components (2367677, 862257, 745801, 7450699, 3707065; 16382 elsewhere, 1 at final outputs) and rescale Montgomery twiddles w to w*s_out/s_in, making the effective twiddle exactly 1 at 31 sites (PUSH/MUL dropped or shorter divide-by-R sequence) and a power of two at one site (shift), saving 265 gas. (3) Simplify the input bound check to one mask AND and drop one redundant SWAP4, saving 16 gas. (4) At 21 of the 26 final B-form divide-by-R sites, drop the DUP2/AND masking the sum to 32-bit lanes before the QINV multiply; the post-multiply lane mask keeps only low-32 lane bits, which are unchanged, saving 126 gas. Runtime is 23,992 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1023",
+      "relationship": "Starting point and credited 27,999-gas implementation. Reuses its two-slot dot-product first pass, validation, row signs/biases and overall schedule; changes only the lane-packing, node scales / twiddles and mask forms described here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Earlier credited 32,303-gas implementation whose biased row outputs and later-pass structure reach this work through #1023."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Earlier credited 32,951-gas implementation. The MSIZE shift count and output canonicalization reach this work through #515 and #1023."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "MIT upstream implementation supplying the reference transform, inverse twiddles and Montgomery dataflow. The benchmark adds the ABI and bounds checks."
+    }
+  ],
+  "research_direction": "evm-packed-linear-combinations",
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-invntt-packed-merged-plain.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-invntt-packed-merged-plain.json with the pinned Z3, Anvil and solc 0.8.37+commit.f401782d. The compiler rebuilds the Yul using --strict-assembly --evm-version prague --bin. Run pnp export-source research/artifacts/mldsa-invntt-packed-merged-plain.json to inspect the commented source. Use pnp preflight PR_NUMBER --wait for hosted verification.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1023",
+        "title": "mldsa-nttinv256-packed-evm: 27,999 gas via packed two-slot dot products",
+        "authors": [
+          "JoshMelton"
+        ],
+        "relationship": "Starting point and credited 27,999-gas implementation. Reuses its first pass, validation, row signs/biases and schedule; changes the forms described here.",
+        "priority_evidence": "Public pq-ratchets PR #1023 merged 2026-12-25 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Earlier credited implementation whose biased row outputs and later passes reach this work through #1023.",
+        "priority_evidence": "Public pq-ratchets PR #515 available before this submission. Status at comparison was merged."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas via dual lazy inner sums and all-ingress MSIZE",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Earlier credited implementation; MSIZE shift count and output canonicalization reach this work through #515 and #1023.",
+        "priority_evidence": "Public pq-ratchets PR #325 available before this submission. Status at comparison was merged."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ETHDILITHIUM packed inverse NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "MIT upstream implementation supplying the reference transform, inverse twiddles and Montgomery dataflow.",
+        "priority_evidence": "Pinned upstream commit f85ca80c446c2d59fcd68b5efe565275599bb1f9 for the Epoch 2 target."
+      }
+    ],
+    "discovery_basis": "Compared merged #1023 with the pinned ZKNOX reference and public research PRs on this target. The comparison is limited to the benchmark and available public descriptions. No global priority claim."
+  },
+  "attribution": {
+    "wallet": "0x1D01bB06984a7106d831ee33CdE294860e25a1A4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Developed the MSIZE=64 successive lane packing, the node-scale reassignment with rescaled twiddles (31 unit-twiddle sites), the bound-check simplification, and the mask-drop at 21 final divide-by-R sites, and generated the commented strict Yul. Reused the attributed #1023 first pass, schedule and Montgomery forms. Checked the runtime against #1023 on random and boundary inputs (including invalid lanes and malformed calldata) and verified the solc 0.8.37 rebuild byte-for-byte."
+  },
+  "limitations": "Standalone execution gas excludes deployment, transaction overhead and the full signature verifier. Runtime is 23,992 bytes, leaving 584 bytes under EIP-170. The checker models calls with zero value. The result is 21,465 gas above the configured 6,000 hard bound. No optimality claim."
+}
