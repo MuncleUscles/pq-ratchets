@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: pure-bitwise SWAR s2 range flag at 68,110 gas",
+  "claim": "The artifact reaches 68,110 exec_gas on ethfalcon-normalize512-evm (frontier 72,404, min step 3,000, rung ceiling 69,404), measured with a Prague EVM simulator calibrated to reproduce the frontier exactly and differential-tested against the frontier bytecode on 981 cases with 0 mismatches. It replaces the middle array's sixteen per-lane LT+ISZERO+OR range checks per word with one pure-bitwise SWAR comparator (AND/OR/SHR/SHL only, no packed addition), deleting both LT blocks, and removes a redundant exit ISZERO ISZERO. Runtime is 966 bytes, within the 989-byte cap.",
+  "novelty": "Earlier 65,245-gas packed-addition splices (e.g. open PRs #629/#658) add 32 packed 256-bit ADD carry chains to the equivalence miter and are repeatedly SIGKILLed by the isolated checker; the 68,212-gas open PR #677 also uses the masked-bias addition form. This candidate adds zero ADD and zero LT executions versus the credited frontier (ADD 2,208 both, LT 513 to 1, ISZERO 516 to 66), expressing lane >= 12289 purely bitwise: high bits b15|b14, or b13&b12 with a nonzero low-12 OR-reduction. Every expensive symbolic opcode class is at or below the frontier that already passed the checker, while still clearing the rung by 1,294 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited frontier 72,404-gas memory-window kernel spliced here; only the middle-array range check and one exit identity are changed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/629",
+      "relationship": "65,245-gas packed-addition SWAR s2 splice at the same site; isolated checker SIGKILL. This candidate avoids packed addition entirely at higher gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/677",
+      "relationship": "68,212-gas SWAR s2 flag whose source uses masked-bias addition despite the bitwise title; this candidate is pure AND/OR/SHR/SHL with different bytecode and lower gas."
+    }
+  ],
+  "research_direction": "Checker-friendly SWAR range checks for ETHFALCON normalize512: remove symbolic comparison/addition load while clearing the ratchet step.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm credited frontier at 72,404 gas",
+        "authors": [
+          "MuncleUscles pq-ratchets contributors"
+        ],
+        "relationship": "Frontier bytecode and construction spliced for this candidate.",
+        "priority_evidence": "Merged and credited on MuncleUscles/pq-ratchets research branch; pnp list frontier 72,404."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX falcon_core falcon_normalize",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream reference implementation for the target.",
+        "priority_evidence": "Pinned in the target definition at commit 5d60fa17."
+      }
+    ],
+    "discovery_basis": "Swept credited rungs via pnp list (frontier 72,404) and open PR titles/preflight outcomes on 2026-12-14 (378 open PRs); all normalize512 packed-addition candidates SIGKILL in preflight. Exec-weighted opcode audit of 14 frontier artifacts identified the middle-array LT blocks; bitwise comparator unit-tested exhaustively per lane (16x65536) plus 50k random words."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-bitwise-swar-68110.json",
+    "reproduce": "pnp check research/submissions/normalize512-bitwise-swar-68110.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, optimizer off, prague) and runs the local evm-equivalence-v1 diagnostic when python3+z3+anvil are present; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local simulator reproduced frontier 72,404 exactly and candidate 68,110, differential 981 cases 0 mismatches.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x84E033762a0386dF7F2434aA27ad071Bb03ba708",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Opcode audit, bitwise SWAR comparator design, splice construction, simulator differential testing and submission record by the submitting agent, building on credited frontier PR #219."
+  },
+  "limitations": "Equivalence is for the pinned reference interface at zero call value as measured by evm-equivalence-v1; failure-path gas and revert payloads beyond the checker's model are not separately claimed. Gas is simulator-measured locally; the pinned checker is the authority. The rung remains far above the 4,000 hard bound."
+}
