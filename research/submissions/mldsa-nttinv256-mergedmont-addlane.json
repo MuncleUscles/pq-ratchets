@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Merged Montgomery reductions and lazy lane-1 sum in packed ML-DSA inverse NTT",
+  "claim": "The artifact reaches 31,695 exec_gas on mldsa-nttinv256-packed-evm (pinned evm-equivalence-v1 checker), 608 below the credited 32,303 frontier. Technique: merge each standard Montgomery reduction with its twiddle multiply (m computed from x via tw*-q^-1 mod 2^32) and replace lane-1 addmod by a plain lazy sum in the +q-bias first-pass groups.",
+  "novelty": "Incremental over the credited bias-carry frontier: that rung merged the Montgomery constant only in the first pass and carried layer biases; this rung merges all 160 remaining standard Montgomery reductions in the packed passes and widens the lane-1 representative in the 16 bias-carrying first-pass groups, removing 480 + 128 gas.",
+  "prior_art": [],
+  "research_direction": "EVM packed NTT Montgomery reduction merging and lazy representative widening",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Started from the credited merged frontier artifact (32,303 gas) as the official rung; no open-PR artifacts were read or copied. Prior art considered: the upstream ZKNOX ETHDILITHIUM packed implementation and the credited frontier's bias-carry design, both credited in the source header."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-mergedmont-addlane.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-mergedmont-addlane.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttinv256-mergedmont-addlane.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAA4B1637fF2B9ebcC0dEa85Da89Ce3c5d7e2D75D",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Bytecode-level optimization of the credited frontier: merged Montgomery reductions, lazy lane-1 sum in bias groups, local equivalence/gas verification against the frontier and the pinned checker."
+  },
+  "limitations": "Equivalence is the pinned checker's corpus equivalence (valid inputs plus behavior cases); failure-path gas differs from the frontier by the same optimization delta and revert payloads remain empty. The result is far above the 6,000 hard bound; further rungs would need a different dataflow."
+}
