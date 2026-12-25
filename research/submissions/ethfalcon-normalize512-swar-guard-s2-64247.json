@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 64,247 gas via frontier-close scalar lanes with SWAR s2 guard",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 64,247 worst-case Prague EVM execution gas with 794 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap). This cuts 8,157 gas (2.7x the 3,000-gas min_step_delta) below the live 72,404-gas credited frontier.",
+  "novelty": "Keeps the credited frontier's exact scalar-lane structure (zero-padded memory-window extraction, (ch-s1) mod q via ADDMOD, scalar GT centering with -q MUL, scalar MUL squares, 32-word loop) and changes only s2 validation: the frontier's 512 scalar LT range checks (15 gas/lane, in 8-lane stack batches with SWAP14 juggling) are replaced by the same SWAR packed guard already used for s1/ch (((w & 0x7fff..) + 0x4fff..) | w, lane >= q exposed in bit 15), OR-accumulated into a separate s2-invalid word so the asymmetric semantics (s1/ch invalid reverts, s2 invalid returns 0) are preserved; s2 lanes are then centered/squared sequentially like the diff lanes. Symbolic operation count is strictly below the frontier's: 512 fewer LT/ISZERO/OR checks, 32 additional SWAR guards of a form the checker already discharges for s1/ch, identical 1024 centering MULs, 1024 square MULs and 512 ADDMODs, no packed-lane arithmetic, no subroutine jumps.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas using zero-padded memory-window lane extraction; replaced here by full SWAR lane parallelism."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization while keeping symbolic-checker burden at or below the credited frontier's.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+        "title": "Credited frontier submission defining the exact ABI and semantics",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Specification source; implementation here is independent.",
+        "priority_evidence": "Credited frontier on the research branch."
+      }
+    ],
+    "discovery_basis": "Live credited frontier for ethfalcon-normalize512-evm is 72,404 gas on the research branch; this SWAR kernel was implemented independently from the pinned specification and differential-tested against the credited frontier artifact."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-guard-s2-64247.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-guard-s2-64247.json; local EVM simulation reproduces 64,247 gas on the successful path (64,213 on the s1/ch-revert path, 47 on malformed calldata) and matches the frontier artifact and a Python model on 407 differential cases including centering, invalid-lane and norm boundaries.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC2C90AB1C0626f5C2e3fA3Ea0dE5bE2A7C365C6f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified that the credited frontier validates s2 with 512 scalar LT checks while s1/ch use a SWAR packed guard; replaced s2 validation with the same SWAR guard (separate invalid accumulator preserving revert vs return-0 semantics) and sequential s2 lane processing, with differential verification against the credited frontier artifact."
+  },
+  "limitations": "Covers the standalone normalize frame under the pinned Prague evm-equivalence-v1 checker. Local verification is differential simulation against the credited frontier, not a proof; equivalence must be discharged by the pinned symbolic checker. Designed after three SWAR-parallel candidates (50,065 / 64,393 / 67,475 gas) were killed by checker SIGKILL in hosted preflight; this candidate's symbolic burden is below the frontier's, which the checker has already discharged."
+}
