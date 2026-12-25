@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON core in 170,844 gas using complemented 16-bit lanes for the s2 norm",
+  "claim": "For ethfalcon-core-evm the candidate has a locally measured worst successful Prague frame cost of 170,844 gas and a runtime size of 3,869 bytes under the 4,045-byte cap. The reduction from the credited 186,499 gas of #799 is 15,655 gas. Direct equivalence to the pinned Solidity reference awaits hosted verification.",
+  "novelty": "Replace the s2 norm loop of #799 at [0xb7, 0x21a) and relocate the affected addresses. For a valid 16-bit coefficient x, let m be 0xffff for x >= 6145 and 0 otherwise. The expression (x XOR m) - (m AND 0xcffe) gives x or 12289 - x with no borrow between lanes. One packed operation centers sixteen coefficients as unsigned magnitudes. Storing the word at byte 30 puts the first magnitude at the bottom of MLOAD(0). The remaining fifteen windows use SHR 240 before scalar squaring. A separate high-bit test of W OR (W + rep16(0x4fff)) rejects any out-of-range lane. Stage cost falls from 31,284 to 15,629 gas. The NTT, s1 norm and final predicate come from #799.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+      "relationship": "Direct bytecode base by luclu, including the four-lane inverse transform. Retains the prefix, suffix and tables with address relocation."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned MIT-licensed reference for the n = 512, q = 12289 verification core."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/353",
+      "relationship": "Earlier work on packed centering and scalar squares with a modified egress norm."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/871",
+      "relationship": "Related 170,149-gas proposal using biased packed centering and scalar squares. This submission uses complemented unsigned magnitudes and retains the s1 calculation of #799."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/875",
+      "relationship": "Related signed centering approach with arithmetic shifts. The complemented magnitudes here use unsigned extraction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/906",
+      "relationship": "Related proposal using wider slots for centering. This implementation keeps all sixteen coefficients in one 256-bit word."
+    }
+  ],
+  "research_direction": "Reduce the cost of the first polynomial range and norm calculation while retaining the credited transform and final decision.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+        "title": "ethfalcon-core-evm: 186,499 gas via 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, and unit-c0 L4-L7",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "The candidate modifies the first norm stage of the credited runtime and adjusts address operands.",
+        "priority_evidence": "Merged PR #799 on the research branch, artifact ethfalcon-core-quad4lane-186499.json."
+      }
+    ],
+    "discovery_basis": "Reviewed the credited frontier and related ETHFALCON pull requests, including other packed centering proposals. The contribution is the specific complement mask, range check and extraction schedule. The search was limited to the project and its referenced implementations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-complement-170844.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-core-complement-170844.json with the pinned verifier, solc 0.8.37, Z3 and Anvil. Request pnp preflight on the PR for hosted verification. The Yul source rebuilds to runtime SHA-256 13f656dc4c75400d17e1912587293129e29acd801ae95d1bad0c3eb4fc7f6e6b.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x92f98579f47B48963aE10608890b64D548cc44f4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted design, implementation and testing of the complemented-lane s2 loop, relocation of the #799 runtime, differential comparison and worst-case gas replay."
+  },
+  "limitations": "Local checks covered the rebuild, 20 corpus vectors, 766 additional cases, a separate comparison with #799 and worst-case gas with Anvil replay. The direct local equivalence run against the reference ended without a verdict. The separate comparison is diagnostic only. The metric covers successful frame gas for the pinned ABI at zero call value and excludes deployment and calldata costs."
+}
