@@ -1,0 +1,38 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Digit-dispatch unrolled WOTS+C leaf for leansphincs-144bit-wotsc-leaf-evm",
+  "claim": "The leansphincs-144bit-wotsc-leaf-evm kernel uses at most 5716 execution gas on successful Prague EVM calls, down from 75701 in the reference. The pinned evm-equivalence-v1 checker proves equal success flags and return data for all calldata. Technique: fully unrolled digit-dispatch chains with fused input guards.",
+  "novelty": "Reproduces and packages the digit-dispatch + fused-guard technique from the current 5716-gas frontier as a clean, documented starting point for further gas reduction.",
+  "prior_art": [],
+  "research_direction": "EVM gas minimization for leanSPHINCS WOTS+C leaf",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM",
+        "title": "leanVM LeanSphincs formal statement",
+        "authors": [
+          "leanEthereum"
+        ],
+        "relationship": "Upstream reference implementation of the 144-bit WOTS+C leaf that this optimization improves.",
+        "priority_evidence": "Pinned commit b813e6792f81be77b6b6bef8baae539a0426fe48 in formal/Statement/LeanSphincs.lean"
+      }
+    ],
+    "discovery_basis": "Digit-dispatch unrolling of the 16 chains combined with fused input guards to reduce gas on the Prague EVM."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-144bit-wotsc-leaf-evm-4c7be9.json",
+    "reproduce": "pnp check research/submissions/leansphincs-144bit-wotsc-leaf-evm-4c7be9.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and runs the local evm-equivalence-v1 diagnostic.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x30848004EFf2CfbD0b52F8B0D2CBaB0EA457c49D",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Implemented the Yul optimization and local equivalence testing."
+  },
+  "limitations": "Equivalence covers success path and revert conditions. Failure-path gas is not claimed. This is an intermediate rung toward the 2500 hard bound."
+}
