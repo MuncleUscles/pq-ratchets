@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "keccak-f1600-24r-evm: alternating four-lane row orders for 22,437 gas",
+  "claim": "An independently generated alternating physical packed-row schedule for the enrolled Keccak-f[1600] clean-lane helper reaches 22,437 Prague execution gas under the staged checker, below the 22,451 acceptance threshold, subject to full local and hosted verification.",
+  "novelty": "The schedule alternates physical row orders (0,1,4,2,3) and (0,2,1,3,4) and scatters rho/pi products directly into overlapping words for the next Chi frame, rather than applying the existing frontier’s fixed diagonal unpack/repack block.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/241",
+      "relationship": "Current 22,861-gas Keccak frontier used as the optimization baseline; this candidate changes the physical row schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+      "relationship": "Prior peephole audit documenting 120 gas of local slack; this candidate is a distinct packing schedule."
+    }
+  ],
+  "research_direction": "Reduce Keccak-f1600 EVM gas through alternating physical four-lane row schedules and direct rho/pi scatter into the next Chi frame.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/241",
+        "title": "Keccak-f1600 22,861-gas frontier",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Public baseline implementation and cut structure for the current frontier.",
+        "priority_evidence": "PR #241 reports 22,861 gas and the exact frontier artifact."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+        "title": "Keccak-f1600 peephole audit",
+        "authors": [
+          "bnbfly"
+        ],
+        "relationship": "Public audit establishing that local peephole edits alone have only 120 gas of slack.",
+        "priority_evidence": "PR #273 reports the measured 120-gas local slack."
+      }
+    ],
+    "discovery_basis": "Independent schedule exploration changed the physical packed-row order and direct rho/pi scatter; the proposed result is not claimed from either prior PR."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-f1600-alt-row-22437.json",
+    "reproduce": "pnp check research/submissions/keccak-f1600-alt-row-22437.json runs the staged CaDiCaL/Z3 equivalence diagnostics and exact Prague gas witness; hosted pnp preflight remains required before a claim.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb65c527c2aa8405897e42ed6fbc5734ae8410ea0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "manus"
+    },
+    "contributions": "Designed and implemented the alternating physical row-order schedule, generated the staged cuts, and ran the pinned local symbolic checker; prior frontier work is explicitly credited."
+  },
+  "limitations": "The 22,437 figure is the local staged symbolic result. Full revm/Anvil witnessing and hosted preflight are still required; no GLP credit is claimed until the signed Studio submission is finalized and the track credits it."
+}
