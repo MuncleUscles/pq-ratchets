@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 40,830 gas via 32-bit-slot SWAR centering and reversal-convolution norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 40,830 worst-case Prague EVM execution gas with 697 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d, --strict-assembly --optimize --optimize-runs 10000 --evm-version prague). This cuts 11,792 gas below the live 52,622-gas credited frontier (PR #855, merged 2026-12-17; more than 3.9x the 3,000-gas min_step_delta, rung bar <= 49,622) and 260,982 gas below the 301,812-gas ZKNox ETHFALCON baseline. Local differential testing against the reference semantics covered 907 on-chain cases with 0 mismatches; successful-path execution gas was constant at 40,830 across all-zero, max in-range, centered-max, and s2-out-of-range inputs.",
+  "novelty": "Even/odd 16-bit lanes of each packed word are separated into 32-bit slots (8 lanes per word-half). Range flags for s1/hashed (revert) and s2 (return false) come from a slotwise +0xcfff bias whose bit-16 carry marks lanes >= q. Centered magnitudes are computed slotwise: d = hashed + q - s1 per slot, subtract q where the +0xcfff carry shows d >= q, then a branchless xor-select against q - d gives |centered| per slot; s2 magnitudes likewise. The squared norm is a reversal-convolution dot product: mul(m, reverseSlots(m)) places sum(m_i^2) in the top 32-bit slot, and every convolution coefficient is < 2^32 so no inter-slot carries occur. Slot constants live in memory (stored once) to keep runtime at 697 bytes. The main loop is a fixed 32 iterations with no data-dependent branches.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 52,622 gas (16-lane SWAR range checks, carry-free SWAR difference, 0x1e memory window). This 32-bit-slot SWAR centering plus reversal-convolution norm cuts 11,792 gas below it at 697 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Earlier credited frontier at 72,404 gas (zero-padded memory-window lane extraction, per-lane norm)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/344",
+      "relationship": "Open prior art claiming 24,028 gas via inline full-SWAR centering and shared reversal-convolution norm; cited as prior art for the convolution idea; this candidate is an independent, simpler memory-constant design and copies no code from it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via slotwise SWAR centering and convolution norm.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://ethpq.org/research/",
+        "title": "ETHPQ live frontier",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Shows the credited L2-norm frontier at 52,622 gas (8 records, min step 3,000, max_codesize <= 989 B).",
+        "priority_evidence": "Checked live on 2026-12-21 before re-triggering preflight."
+      }
+    ],
+    "discovery_basis": "Candidate originally built and differentially tested locally on 2026-12-13 against the then-live 72,404-gas frontier; hosted preflight then OOM-killed (SIGKILL) in the 6 GB isolated checker, and again at 12 GB for a packed8 variant on 2026-12-15. Re-submitted unchanged (40,830 gas, 697 B) on 2026-12-21 after the frontier moved to 52,622 gas (PR #855) and ratchet solver improvements landed in the pinned protocol, so 40,830 remains a valid rung (bar <= 49,622)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-conv-40830.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-conv-40830.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --optimize --optimize-runs 10000 --evm-version prague) to the exact 697-byte runtime (<= 989 B), symbolically prove equivalence to Reference.sol, and verify worst-case Prague execution gas of 40,830.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xe904Eb21c00324F2D865aEB2Da9400A34ACE7D4A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the 32-bit-slot SWAR range/centering scheme and reversal-convolution squared norm in original MIT-licensed Yul (697-byte runtime, 40,830 worst-case Prague gas), with AI assistance; differentially tested against the reference semantics (907 on-chain cases, 0 mismatches)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas (including the EIP-7623 floor), and NTT stages are out of scope."
+}
