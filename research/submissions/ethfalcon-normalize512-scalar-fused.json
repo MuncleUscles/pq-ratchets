@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: fused scalar memory-window centered norm, ~67,013 local gas (preflight pending)",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) in 818 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte cap, verbatim hex rebuilding byte-for-byte with pinned solc 0.8.37+commit.f401782d). A local EVM simulator calibrated to the merged frontier (72,410 simulated vs 72,404 official) measures ~67,013 worst-case execution gas, below the 69,404 rung threshold. Official gas and symbolic equivalence are pending hosted preflight; no checker pass is claimed here.",
+  "novelty": "Single fused pass over 32 words with 16 fully unrolled scalar lanes computing both centered terms together, contiguous memory-window lane extraction via unaligned MLOAD >> 240, centered residues via sign-mask arithmetic instead of ADDMOD, and one word-parallel range check per word with the s2 flag folded into a separate bit so revert (s1/ch out of range) vs return-false (s2 out of range) precedence is preserved. No packed multiply or SWAR min-mask, keeping the kernel symbolic-checker friendly.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Merged frontier incumbent at 72,404 gas; memory-window extraction concept learned from it, implementation written independently with fused single-pass scalar lanes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/344",
+      "relationship": "Open competing claim at 24,028 gas whose hosted preflight was SIGKILLed; not merged at submission time."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via fused scalar memory-window lanes.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Merged 72,404-gas frontier submission",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live incumbent and record format reference.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research at 82cee4ba."
+      }
+    ],
+    "discovery_basis": "Checked live merged frontier (72,404 gas, head 82cee4ba) and open normalize PRs on 2026-12-12; candidate built locally, 514 randomized/edge equivalence cases plus 6 guard cases with 0 mismatches against an independent Python reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-scalar-fused.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-scalar-fused.json with the pinned evm-equivalence-v1 checker to compile the MIT Yul source with solc 0.8.37+commit.f401782d to the exact 818-byte runtime (<= 989 B), symbolically prove equivalence to Reference.sol, and measure worst-case Prague execution gas. Local: 514 equivalence cases + 6 guard cases, 0 mismatches; simulator gas ~67,013 (frontier calibrates 72,410 vs 72,404 official). Hosted preflight verdict pending.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5592803cb5383c3c76c29df2ddcc5d6e79d0f62c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the fused single-pass scalar memory-window kernel (818-byte MIT Yul runtime), sign-mask centered residues, word-parallel range folding, equivalence testing, and local gas measurement with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Local gas is a calibrated simulator estimate, not the official worst-case figure; symbolic equivalence awaits hosted preflight."
+}
