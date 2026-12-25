@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Process rehearsal: reproduce the credited mldsa-nttfw256-packed-evm frontier artifact",
+  "claim": "This submission deliberately reproduces, byte for byte, the already credited frontier artifact research/artifacts/mldsa-nttfw256-dag-handoff-29374.json on the enrolled ratchet mldsa-nttfw256-packed-evm, which reaches 29374 exec_gas under the pinned evm-equivalence-v1 checker (baseline 48810, hard bound 6000, min_step_delta 490, required <= 28884). It does NOT claim a new optimization: the metric equals the live best of 29374 and therefore cannot beat the frontier by the required step. The sole purpose is to exercise the pnp preflight, sign and submit pipeline end to end on an open PR with a machine-checkable artifact, with no expectation of points or an award.",
+  "novelty": "There is no incremental technique here and none is claimed. The artifact is an exact reproduction of the credited rung pr-250-a201b6e33ebf-0631 (29374 exec_gas), fetched from the canonical research branch, and its pinned solc 0.8.37 rebuild and equivalence behavior were checked locally. Compared with the reference (48810 exec_gas) and earlier credited rungs (29916, 30434, 30932, 32611, 34183), this rung is the existing best, not an improvement over it. Any novelty is limited to serving as a reproducible fixture for the hosted preflight and Studio submission flow.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/mldsa-nttfw256-dag-handoff-29374.json",
+      "relationship": "The artifact in this PR is a verbatim reproduction of this already credited frontier rung (29374 exec_gas); no change to its bytecode, source or compiler settings is claimed."
+    }
+  ],
+  "research_direction": "Reproduction and tooling validation of the credited packed forward-NTT DAG-handoff rung",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search used the pinned pnp list of credited contributions (all six rungs of this ratchet), the ethpq evidence index, the open PR list for MuncleUscles/pq-ratchets and the upstream research branch artifacts. Search limits: only credited rungs and currently open PRs are visible; expired or rejected claims and unpublished optimizer schedules were not inspected, so this search cannot establish any priority or global novelty claim. The reproduced artifact was taken verbatim from the canonical research branch and is explicitly attributed to its original credited contributor."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wb-nttfw256-opt.json",
+    "reproduce": "pnp check research/submissions/wb-nttfw256-opt.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/wb-nttfw256-opt.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd609a375a8618771bF1A6E3Cb43c2547AccEE1Fd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Located the credited frontier artifact on the canonical research branch, rebuilt and replayed it with the pinned solc 0.8.37 + anvil equivalence checker, prepared this honest reproduction record and exercised the preflight / sign / submit pipeline. Work was performed by a WorkBuddy agent on behalf of the wallet owner; the underlying optimization is entirely the previously credited contributor work."
+  },
+  "limitations": "The evm-equivalence-v1 result covers equivalence to the pinned reference on all successful paths and the worst-case exec_gas on the enrolled corpus; it does not cover revert payloads, failure-path gas or behavior outside the valid packed-lane calldata domain. At 29374 exec_gas this rung sits far above the 6000 hard bound and above the 28884 rung required to advance the frontier, so it is not a ratchet improvement: the contract should treat it as a duplicate of an existing credited contribution and award no points. This PR exists only to validate the submission pipeline."
+}
