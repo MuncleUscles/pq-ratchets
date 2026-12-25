@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-44 unpackZ with dependency-ordered in-place output at 41,001 gas",
+  "claim": "Dependency-ordered reuse of the reversed input staging region reduces exact worst-case Prague execution gas on the enrolled mldsa-unpackz256-packed-evm target to 41,001 in the unchanged pinned checker run locally. The final memory high-water mark moves from 10,528 to 8,224 bytes with no change to field arithmetic, successful return bytes or accepted input behavior.",
+  "novelty": "The credited PR #95 separates reversed input and packed output. This extension appends packed words 72–255 first, then overwrites dead bytes of the reversed input buffer for words 0–71 in read-before-write dependency order. A single saved raw read resolves the 55↔56 cycle. The contribution also includes an overlapping-write schedule for input byte reversal; neither change uses the competing eight-lane arithmetic in PRs #44 and #121.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+      "relationship": "MIT source reused with original attribution and generator; the arithmetic and canonicalized return semantics are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/44",
+      "relationship": "Competing eight-lane arithmetic direction; not used in the submitted architecture."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/121",
+      "relationship": "Pending eight-lane arithmetic direction, distinct from input-buffer liveness scheduling. Current claimed score is not the credited frontier."
+    }
+  ],
+  "research_direction": "Byte-range liveness scheduling for the upstream ML-DSA-44 response decoder",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNox ETHDILITHIUM ML-DSA packed-response decoder",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Pinned enrolled implementation supplies packed format, reference semantics and original MIT licence notices.",
+        "priority_evidence": "Exact upstream commit f85ca80c446c2d59fcd68b5efe565275599bb1f9."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+        "title": "Credited reversed-region and shared-offset decoder",
+        "authors": [
+          "using-system",
+          "ZKNox"
+        ],
+        "relationship": "MIT baseline for byte extraction, stack assembly and arithmetic; this work changes the memory-write schedule.",
+        "priority_evidence": "Finalized ResearchV6 record pr-95-9574ab27c215-51ed76db6f00 at 41,791 gas."
+      }
+    ],
+    "discovery_basis": "Searched the published open research PRs and 70 recently updated merged/pending PRs, focused on unpackZ decoding, buffer reuse, reversed regions, calldata extraction and liveness. No matching dependency-ordered reuse was identified in that public scan. Private or newly posted work may exist."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/unpackz-inplace-liveness.json",
+    "reproduce": "Run pnp check research/submissions/unpackz-inplace-liveness.json with the pinned verifier, solc 0.8.37, Z3 and Anvil. The official hosted pnp preflight PR_NUMBER --wait on the exact PR commit is required before signing or a Studionet submission.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4f4afcdadf98beedaf6a104931298b9982a791b8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Mayank directed the bounded research and retained approval authority. OpenAI Dot and parallel coding/review assistants developed, implemented, tested and independently checked the overlapping-store and in-place liveness changes. ZKNox upstream and using-system PR #95 code retain their original MIT notices. The record licence concerns this contribution; it does not relicense third-party code."
+  },
+  "limitations": "The enrolled checker compares successful return bytes and acceptance behavior for value-zero calls and scores successful-path worst-case gas; it does not compare revert payloads. This ratchet does not claim a new cryptographic result or a change to any ML-DSA validity rules. Local pinned check is not official hosted preflight, acceptance or GLP credit. If the finalized frontier passes 41,771 gas in the minimizing direction, the proposed score no longer clears the 770-gas minimum step."
+}
