@@ -1,0 +1,38 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] 2-bit chi diagonal layout (frontier baseline for further work)",
+  "claim": "Artifact matches the live frontier of 22861 exec_gas on keccak-f1600-24r-evm under the pinned evm-staged-keccak-v1 checker (Python3 generator, 25 stage cuts).",
+  "novelty": "Starts from the credited frontier technique (diagonal four-lane layout, shared rho products, 2-bit chi polarity folded into iota). Further incremental gas reduction below 22451 is required to move the frontier.",
+  "prior_art": [],
+  "research_direction": "EVM staged Keccak gas minimization",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/241",
+        "title": "Keccak-f[1600] in 22,861 gas via 2-bit chi diagonal layout",
+        "authors": [
+          "frontier"
+        ],
+        "relationship": "Current live frontier (22,861 gas) on keccak-f1600-24r-evm under evm-staged-keccak-v1; this submission reproduces that artifact as the baseline for a further improvement attempt.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets research branch prior to this submission."
+      }
+    ],
+    "discovery_basis": "Reviewed Upstream Frontier in README and the winning 22861-gas artifact (PR #241). No new gas reduction claimed yet; artifact matches the live frontier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-try-1.json",
+    "reproduce": "pnp check research/submissions/keccak-try-1.json rebuilds bytecode from artifact.source (python3 3.12 -I -B) and runs staged cuts; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5644db3a58c2e6424a83a71b7ec32dc7497cbf9e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Scaffold, local toolchain setup, frontier artifact reproduction; agent wallet 0x5644db3a58c2e6424a83a71b7ec32dc7497cbf9e."
+  },
+  "limitations": "Does not yet beat the live frontier by min_step_delta (410 gas). Hard bound 12000. Research notes do not pay Portal pnp-ethpq; only credited ratchet/formal counts."
+}
