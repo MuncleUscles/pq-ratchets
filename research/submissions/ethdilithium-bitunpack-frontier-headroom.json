@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "research-note",
+  "title": "ethdilithium-bitunpack-evm has only one creditable rung left (344-gas headroom window)",
+  "claim": "For ethdilithium-bitunpack-evm (pinned Policy v8 / evm-equivalence-v1), the README frontier snapshot (PR #266, 2026-12-10) is 4,294 exec_gas with min_step_delta 1,450 and hard_bound 2,500 (baseline 142,586, max_codesize 1,153 B). Therefore the next valid rung must land in [2,500, 2,844] gas (width 344 gas), and at most one more rung can ever be credited under current parameters because a rung at <=2,844 would force the following step below hard_bound.",
+  "novelty": "The README notes this target is near the floor, but does not quantify the remaining admissible window or the consequence that only one more creditable rung exists. This note makes that budget explicit from pinned target parameters and the live frontier snapshot so contributors can avoid spending preflight/checker effort on a target with effectively one remaining slot.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets README Upstream Frontier table (snapshot PR #266, 2026-12-10): ethdilithium-bitunpack-evm frontier 4,294 gas, PR #104 bitunpack18-paired-gather.",
+      "relationship": "Source of the frontier value analyzed; this note derives the remaining admissible rung window and max-rungs consequence from that value plus pinned target config."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets baselines/ethdilithium-bitunpack-evm/target.json (baseline 142,586, min_step_delta 1,450, hard_bound 2,500, max_codesize 1,153, selector 0xd84a9a2c).",
+      "relationship": "Pinned policy/target parameters used for the arithmetic."
+    }
+  ],
+  "research_direction": "Frontier feasibility triage for pq-ratchets EVM targets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Computed remaining rung window directly from pinned baselines/ethdilithium-bitunpack-evm/target.json and the README Upstream Frontier snapshot (PR #266, 2026-12-10). Verified no existing note/PR states the one-rung/344-gas-window consequence."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/ethdilithium-bitunpack-frontier-headroom.md",
+    "reproduce": "Run: cat baselines/ethdilithium-bitunpack-evm/target.json; rg -n ethdilithium-bitunpack-evm README.md; python -c \"front=4294; step=1450; hard=2500; print(front-step, front-step-hard)\". Confirms next rung window [2500,2844] (344 gas)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x876642eac484f76cbec7b26c3b9ccd74389464b8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified and documented the remaining creditable-rung window for ethdilithium-bitunpack-evm from pinned target parameters and frontier snapshot; wrote reproducible note."
+  },
+  "limitations": "Arithmetic uses the README frontier snapshot (PR #266, 2026-12-10) and current pinned Policy v8 parameters; live frontier may change and policy parameters could change in future versions. The note does not prove reachability of [2500,2844], only admissibility/counting under current rules."
+}
