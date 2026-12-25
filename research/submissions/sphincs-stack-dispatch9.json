@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Hand-assembled SPHINCS+-style FORS, WOTS and Merkle kernel at 16,106 worst-case EVM gas",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 16,106 execution gas on successful Prague EVM calls, down from 138,223 in the reference and below the 17,037 live frontier by 931. This does not yet reach the 15,657 rung threshold (frontier minus the 1,380 min step); it is submitted as a checker-decidable near-miss that documents the remaining 449-gas gap. The worst case is the all-zero-digit path of the ten dispatched WOTS chains (branchless form measured at 16,695 constant gas; the digit==0 dispatch path saves 58 gas per dispatched chain, 67 on chain 0). Of the 16,106, 6,750 gas is the KECCAK256 opcode cost of the 129 tweakable hashes. Local verification: 60 random calldata cases plus edge cases (leafIdx 255/256, short calldata, bad selector) match the reference success flag and returndata, and four independently signed valid signatures (leafIdx 0, 1, 137, 255) return true on both runtimes. An earlier symbolic-offset variant of this design measured 15,566 worst-case on a crafted all-zero-digit signature but is rejected by the pinned checker (unresolved symbolic MSTORE offset), so this revision uses fixed-offset ordered-pair stores throughout.",
+  "novelty": "The runtime (8,828 bytes) is hand-assembled straight-line code with an explicitly managed stack, emitted by the Python generator in the artifact source. Differences from the credited 17,037 rung: (1) FORS roots accumulate on the stack instead of a memory region, and the 128-byte path hashes take their size from MSIZE; (2) WOTS chains 0..9 dispatch on digit==0 with one JUMPI each (1,024 paths): the digit==0 path runs the three chain hashes with no selects and keeps the chain value in the message word, the digit>0 path skips the t=0 hash entirely because its select mask (t>=digit) is 0 there; (3) ordered node pairs use fixed-offset stores with L = node ^ (node^sib)*bit and R = sib ^ (node^sib)*bit, which the pinned checker accepts (a symbolic-offset variant at 15,566 worst-case was rejected for unresolved symbolic MSTORE offsets); (4) WOTS selects use y - (y - next) * mask with mask = (t >= digit) expressed as GT/EQ on the digit, and the digit is extracted with a single SHR from forsPk exactly as in the reference; (5) address words are one PUSH immediate plus one ADD of the running shifted index, with the last authentication level of each tree using a constant address word because the shifted index is provably 0 there; (6) the four ABI/range guards are merged into one OR condition and one revert jump. Hash inputs are byte-identical to the reference inputs (pubSeed at 0, address word at 32, message at 64).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, tweakable hash, address words and branch-free selects. The candidate keeps every hash input equal to the reference input and changes only how the bytes are produced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/733",
+      "relationship": "An earlier open attempt at this rung reached 15,642 worst-case with an 8-chain dispatch, but its hosted preflight was killed (checker could not decide its dispatch shape) and the author superseded it. This candidate uses a different, smaller dispatch (9 chains, digit==0 split, 512 paths, 8,663-byte runtime) with hash inputs kept as reference terms."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+      "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree with tweakable hashes over an address. The enrolled kernel is a reduced fixed-shape variant of that structure over Keccak."
+    }
+  ],
+  "research_direction": "Hand-assembled straight-line hash-based signature verification on the Prague EVM with stack-resident FORS roots and digit dispatch in the WOTS chains",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/sphincs-fors-wots-evm/Reference.sol",
+        "title": "SPHINCS+-style FORS + WOTS + Merkle reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The reference fixes the ABI, tweakable hash, address words and branch-free selects; the candidate keeps every hash input equal to the reference input.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+        "title": "Credited 17,037-gas rung on sphincs-fors-wots-evm",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The live frontier rung: straight-line kernel with hash inputs kept as reference terms. This candidate extends that direction with stack-resident roots and WOTS digit dispatch.",
+        "priority_evidence": "Credited on the research branch before this contribution."
+      }
+    ],
+    "discovery_basis": "Surveyed the credited rung (17,037), the open sphincs PRs (#733 dispatch attempt with killed preflight, #721, #635, #821) and the reference before choosing the design; the dispatch shape here (digit==0 split with the t=0 hash skipped on the digit>0 side) differs from #733's shape, whose preflight was killed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-stack-dispatch9.json",
+    "reproduce": "python3 on the artifact source regenerates the bytecode byte-for-byte. pnp check research/submissions/sphincs-stack-dispatch9.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x97b8Be41dBB9D399432cd098e1e56E927D023FA6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Hand-assembled the kernel with a Python stack-simulating assembler, verified equivalence locally against the reference on random and edge-case calldata and on independently signed valid signatures, and measured the worst case on a crafted all-zero-digit signature. AI assistance (Muse) was used for the assembly, verification harness and this write-up."
+  },
+  "limitations": "The equivalence theorem covers the success flag and returndata at zero call value; revert payloads and failure-path gas are not compared (the candidate reverts with empty data where the reference reverts with ABI or require payloads). At 16,106 worst-case gas this rung is 449 gas above the 15,657 credit threshold for the next step from the 17,037 frontier, and stays above the 8,000 hard bound; the remaining overhead over the 6,750 KECCAK256 floor is stack traffic, address-word stores, ordered-pair construction and the ten dispatch jumps. A symbolic-offset variant reaches 15,566 but is rejected by the pinned checker, so closing the last 449 gas needs a checker-accepted ordering or select formulation cheaper than the segment floors documented here."
+}
