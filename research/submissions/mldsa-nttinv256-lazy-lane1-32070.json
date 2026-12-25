@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,406 gas via lane-1 lazy sums and doubled butterfly biases",
+  "claim": "The mldsa-nttinv256-packed-evm kernel uses at most 32,406 execution gas on successful Prague EVM calls within 24,517 B runtime bytecode (<= 24,576 B cap), down from the live best 32,951 (-545) and the 52,828 baseline. Combines pass-1 lane-1 lazy sums (plain ADD instead of ADDMOD) with doubled packed butterfly biases, row-copy elimination, ingress constant reordering, and bottom constant slots. The computation DAG is term-identical to the frontier kernel apart from the lazy lane-1 core. Pending hosted evm-equivalence-v1 Z3 + revm verification.",
+  "novelty": "Incremental over the credited frontier (dual lazy inner sums + all-ingress MSIZE, 32,951): the first pass lane-1 sum out1 = addmod(d0,d1,q) becomes a plain ADD because d0+d1 < 2q, saving 8 gas per word over 64 words; all packed butterfly biases are doubled (Q4_1->Q4_2 ... Q4_32->Q4_64) so every difference stays positive with the lazy lane, with analytic bounds keeping lane residues and Montgomery products spill-free. Six of seven row-copy M32 loads plus POPs are eliminated by pushing M32 at the montmul sites. Ingress constant pushes are reordered to drop a SWAP1, the wide bias push is shortened (q*2^31, still a multiple of q above 2^53), and deep constant slots (L64, QINV, q, Q4_64, Q4_16, C23) are pushed at program start so shallow pushes become DUPs, freeing codesize headroom. An earlier variant using a mulmod scaling identity reached 32,070 locally but the isolated checker was killed before producing a result, so this rung keeps the frontier scaling DAG unchanged.",
+  "prior_art": [],
+  "research_direction": "Lazy-reduction packed NTT kernels with bias-offset de-biasing",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search on 2026-12-12: all 174 credited pq-ratchets results enumerated via pnp list (frontier for this target 32,951, PR #325 merge on research branch) and open PRs against research reviewed. Technique derived from bound analysis of the frontier kernel's pass-1 lane ranges; no code copied from open PRs. Limits: open PRs claiming lower gas on this target existed at submission time and may credit first."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazy-lane1-32070.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazy-lane1-32070.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttinv256-lazy-lane1-32070.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x491C1c2529359557e370Ae0E6cA75B417c96A4A8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Kernel optimization, bound analysis, differential testing against the pinned reference, and submission preparation performed by an AI agent (Muse) under the direction of the account holder, who reviewed and approved the submission. Twiddle constants and Montgomery dataflow follow ZKNOX ETHDILITHIUM (MIT)."
+  },
+  "limitations": "The equivalence theorem covers successful Prague calls within the 24,576 B codesize cap; revert payloads and failure-path gas are covered only as far as the pinned checker models them. Margin below the required threshold is 15 gas, so a parallel credit on this target can void the rung at finalize. The 6,000 hard bound remains far below this rung."
+}
