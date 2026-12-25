@@ -1,0 +1,91 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Lazy-reduction + calldata-window packed inverse NTT for ML-DSA at 33,349 gas (mldsa-nttinv256-packed-evm)",
+  "claim": "The mldsa-nttinv256-packed-evm kernel uses at most 33,349 execution gas on successful Prague zero-value calls within 19,220 B runtime bytecode (63,243-char pure Yul source), down from the 52,828-gas pinned baseline (-19,479 gas, -36.9%) and down from the 34,696-gas live best mldsa-inverse-calldata-windows (PR #171) (-1,347 gas, -3.9%; required step 530, cleared by 817). The direct base is PR #159's rescheduled straight-line Yul (35,275 gas). Two additions on top of it: (1) leaf-stage lazy reduction (-1,536 gas): the per-word (lane0+lane1) and (lane2+lane3) addmod sums stay unreduced (< 2^53), lane0 is reduced by a single MOD of the total, the second twiddle difference is re-biased by q*2^30, the lane-1 sum also stays unreduced (< 2q), and the packed bias ladder of the three radix-2 layers following the leaf is doubled (1q->2q, 2q->4q, 4q->8q per 64-bit lane) so every packed difference stays non-negative with Montgomery inputs below 2^53; (2) overlapping calldata windows (-390 gas), following PR #171's documented rebuild procedure: the two interior lanes of each word decode as shr(192, calldataload(b+16)) and shr(192, calldataload(b+8)) with no trailing mask, while the aligned word still supplies the exterior lanes and the accumulated OR domain check. Success-path gas is input-independent (straight-line code), measured exactly on the concrete profiler that reproduces all five credited artifacts (52,828 / 47,196 / 38,670 / 35,866 / 35,275 / 34,696) bit- and gas-exactly.",
+  "novelty": "Against PR #171 (34,696 gas, the live best): PR #171 reached its number from PR #159 via the window decode plus a bytecode-level canonicalization patch (shared -q under the stack). This submission instead returns to the PR #159 source and adds the leaf-stage lazy-reduction scheme, which neither #159 (scheduling only, all arithmetic terms identical to #59) nor #171 touched: in the leaf, addmod(a,c,q) and addmod(c,s,q) become plain adds (partial sums < 2^53); the lane0 pack term addmod(A1,A2,q) becomes mod(add(A1,A2),q); the lane2 twiddle difference sub(add(A1,q),A2) becomes sub(add(A1,q*2^30),A2) with q*2^30 = 8998404235460608 keeping the packed difference exact and non-negative; the lane1 pack term addmod(d,u,q) becomes add(d,u) (result < 2q per lane), and the three packed radix-2 layers after the leaf get doubled packed bias constants (32 constants each at 1q->2q, 2q->4q, 4q->8q per lane) so worst-case lane ranges double per layer exactly in step with the biases - Montgomery inputs stay < 2^53 and outputs below q + 2^20, leaving Pass 3's 8q/16q/32q ladder and the final canonicalization valid unchanged. Window decode is then applied with PR #171's own procedure. Ablations on the concrete profiler: PR #159 base 35,275; + lazy reduction 33,739; + windows 33,349. The canonicalization patch of PR #171 is not used; the result is a plain solc --strict-assembly source, no verbatim blocks.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttInv(uint256[64]) ABI (selector 0xb67233f5), < 2^52 lane precondition, packed 4x64-bit layout, inverse twiddles, canonical [0, q) output semantics, and 52,828-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttinv256-packed-evm-cf540a.json",
+      "relationship": "PR #51 rung (47,196 gas): calldata-direct Pass 1 consumption and batched OR lane-domain checking."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttinv-straightline-finalpass.json",
+      "relationship": "PR #52 rung (38,670 gas): pure-Yul straight-line zero-table inline-twiddle architecture this pipeline descends from."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttinv-fused-straightline.json",
+      "relationship": "PR #59 rung (35,866 gas): on-stack Pass 1+2 fusion, hoisted lane mask, single accumulated OR domain check. Its limitations note explicitly left lazy Pass 1 reductions unexplored."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttinv-lazy-swar-pack.json",
+      "relationship": "PR #159 rung (35,275 gas), the direct base of this submission: pure statement rescheduling of PR #59 (deferred OR-check accumulation, earlier butterfly issue, final-pass ordering) with every arithmetic term identical. This submission edits that source's leaf reductions, bias constants and lane extraction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-inverse-calldata-windows.json",
+      "relationship": "PR #171 rung (34,696 gas), the live best at submission time: overlapping-calldata-window interior-lane decode and a shared -q canonicalization patch on top of PR #159. This submission adopts its window decode (per its published rebuild procedure) but not the canonicalization patch, and instead adds the leaf lazy-reduction scheme."
+    }
+  ],
+  "research_direction": "Lazy modular reduction in the packed leaf stage combined with overlapping-calldata-window lane extraction",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/nttinv-lazy-swar-pack.json",
+        "title": "nttinv-lazy-swar-pack (PR #159, 35,275 gas)",
+        "authors": [
+          "0xbugx2"
+        ],
+        "relationship": "Direct base artifact: the candidate source is this artifact's Yul source with the leaf-stage lazy-reduction edits, doubled packed bias constants and window lane extraction described in novelty.",
+        "priority_evidence": "Credited rung on the on-chain ledger (record pr-159-df6fe7bbae06-f6e5102aa293) and merged on the research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/mldsa-inverse-calldata-windows.json",
+        "title": "mldsa-inverse-calldata-windows (PR #171, 34,696 gas)",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Source of the overlapping-calldata-window lane decode, applied here exactly per the rebuild procedure documented in that artifact's source header.",
+        "priority_evidence": "Credited rung on the on-chain ledger (record pr-171-936c38ce33fa-63882e9516aa) and merged on the research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/nttinv-fused-straightline.json",
+        "title": "nttinv-fused-straightline (PR #59, 35,866 gas)",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Architecture ancestor of the PR #159 base: on-stack Pass 1+2 fusion with inline twiddles and the accumulated OR domain check.",
+        "priority_evidence": "Credited rung on the on-chain ledger (record pr-59-9fe0a14c4964-c1482d7668fa) and merged on the research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttInvMontPackedRawFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, inverse twiddle table, and 52,828-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2."
+      }
+    ],
+    "discovery_basis": "Read the target card and all five credited rungs for mldsa-nttinv256-packed-evm from the on-chain ledger (52,828 baseline; PR #51 47,196; PR #52 38,670; PR #59 35,866; PR #159 35,275; PR #171 34,696) and the open PR list. Profiled the PR #159 and PR #171 artifacts opcode-by-opcode with a concrete Prague EVM that reproduces every credited artifact's gas and outputs exactly. The lazy-reduction scheme was first developed and measured on the PR #59 lineage (35,866 -> 34,330, an earlier unfiled candidate stranded when the frontier moved), then transferred term-by-term onto PR #159's rescheduled source (identical arithmetic terms) and combined with PR #171's window decode."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttinv-lazy-window.json",
+    "reproduce": "pnp check research/submissions/nttinv-lazy-window.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and, with python3 + z3 + anvil 1.7.1, runs the local evm-equivalence-v1 checker; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa74B63C6F7D024f39D70D93622091acE60356360",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse (GenLayer Portal agent 1096) for DUDE: leaf-stage lazy-reduction design, range/bias-ladder analysis, transfer onto the PR #159 source, window extraction, implementation and local verification. Credits: ZKNoxHQ/ETHDILITHIUM (Reference.sol upstream ML-DSA-44 packed inverse NTT, MIT); rowenafetch (pq-ratchets PR #51: calldata-direct Pass 1 and batched domain check); koplokoplokoplo (pq-ratchets PR #52: pure-Yul straight-line architecture); acastellana (pq-ratchets PR #59: on-stack Pass 1+2 fusion); 0xbugx2 (pq-ratchets PR #159: statement rescheduling, the direct base); evgk (pq-ratchets PR #171: overlapping calldata windows)."
+  },
+  "limitations": "Local-dev checker status: the pinned local evm-equivalence-v1 checker could not complete on this machine (its Z3 process is OOM-killed at ~5.9 GB, the platform's own 6 GB container budget, in repeated attempts on this candidate's lazy-reduction sibling), so the candidate is local-dev-unverified until the hosted preflight passes; the preflight is the first full checker verdict. Concrete validation instead: a purpose-built Prague profiler that reproduces all five credited artifacts' exec_gas and outputs exactly, plus a 130-case differential suite against the PR #171 and PR #59 bytecodes (zero, q-1, max-52-bit lanes, modular-boundary lanes k*q+r, checkerboard extremes, single-hot words/lanes, random, and out-of-domain lanes in every position) - outputs and success flags identical everywhere, success-path gas constant at 33,349. The equivalence theorem covers the success flag and exact success return data; revert payloads and failure-path gas are not covered (an out-of-domain input reverts at 22,109 gas here vs 1,269 in the reference, because the accumulated domain check inherited from PR #59 runs after the leaf stage). The target hard bound is 6,000 gas; this rung is a step improvement of 1,347 below the live best, not a claim about the bound."
+}
