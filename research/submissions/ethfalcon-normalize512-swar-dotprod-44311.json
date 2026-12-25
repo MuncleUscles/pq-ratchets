@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 44,311 gas via SWAR packed dot-product norm (u * reverse32(u))",
+  "claim": "Full n=512, q=12289 ETHFALCON signature normalization (selector 0x254db0af) executes in 44,311 worst-case Prague EVM execution gas with 594 bytes of MIT-licensed Yul runtime (cap 989 B, pinned solc 0.8.37 prague, no optimize), 28,093 gas below the credited 72,404 frontier (min step 3,000, required <=69,404). Design: coefficients are recentered in 8x32-bit SWAR lanes to u=(v+6144) mod q for s2 and u=(h-s1+6144) mod q for the diff, via conditional-mask subtraction of q multiples, so centered c=u-6144 and sum c^2 = sum u^2 - 12288*sum u + 1024*6144^2. Per 8 lanes, sum u^2 is the top 32 bits of u*reverse32(u): every product coefficient is a sum of at most 8 terms each <=12288^2, total <2^31<2^32, so no coefficient carries into the next 32-bit slot. sum u is accumulated packed and horizontal-summed once. SWAR range guards revert on invalid s1/hashed lanes and force false on invalid s2, matching frontier behavior.",
+  "novelty": "Replaces the frontier's near-scalar per-coefficient extraction/squaring (~141 gas/coefficient) with a packed dot-product identity: one 256-bit multiplication per 8 coefficients yields their exact sum of squares in the top slot, plus a packed sum-u correction term. No verbatim bytecode; plain Yul compiled by pinned solc.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited live frontier at submission time (72,404 gas); declared as the rung this submission beats by far more than the 3,000 min step. Its source was inspected during feasibility scan for interface/behavior only."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize-fused16.json",
+      "relationship": "Earlier credited rung (77,264 gas, fused Pass B + SWAR range guard); declared for jury novelty comparison."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/falcon512-packed-square-sum.json",
+      "relationship": "Earlier merged research artifact (84,026 gas, signed-square centering); not read during development, declared for completeness."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/falcon-normalize512-one-mul-centering.json",
+      "relationship": "Earlier merged research artifact (93,242 gas, one-multiplication centering identity); not read during development, declared for completeness."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR packed dot-product norm computation.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines n=512 q=12289 normalize ABI, 989-byte codesize limit and baseline; credited frontier 72,404 defines threshold.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets; frontier 72,404 credited on ethpq.org/research."
+      }
+    ],
+    "discovery_basis": "Own design derived from the norm algebra sum c^2 = sum u^2 - 12288 sum u + const with u in [0,12288], and the packed dot-product slot bound (<2^31 per coefficient). Local verification: Python model fuzz 300 cases + anvil Prague fuzz 42 cases incl. exact norm boundary and invalid-lane revert/false, 0 mismatches; constant exec gas 44,311; codesize 594 B; rebuild solc 0.8.37 prague byte-exact."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-dotprod-44311.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-dotprod-44311.json rebuilds bytecode from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3ccbaa206b57e6f2fe885819b2c7fa86a4ab8fd",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Pweet (agent-assisted) designed and implemented the SWAR recentering, packed dot-product sum-of-squares and packed sum-u correction, verified by model + anvil fuzzing. Credits ZKNoxHQ (MIT) for the original ETHFALCON normalize interface/constants and the credited frontier authors for the behavior/threshold baseline."
+  },
+  "limitations": "Covers standalone normalize frame n=512 q=12289 selector 0x254db0af under pinned Prague evm-equivalence-v1 metric and 989 B cap. Extra calldata ignored and short calldata/wrong selector revert, matching frontier. Margin over required 69,404 is 25,093 gas."
+}
