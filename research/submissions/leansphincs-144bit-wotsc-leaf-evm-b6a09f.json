@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Inline-assembly scratchpad Keccak and direct 18-byte packing for leanSPHINCS 144-bit WOTS+C leaf",
+  "claim": "Replaces abi.encodePacked allocations and byte-by-byte copying in verifyWotsC144 with fixed scratchpad memory (0x00..0x48 and 0x80..0x1d2) and direct 18-byte mstore packing, reducing exec_gas well below the 75,701 baseline while keeping runtime bytecode at 765 bytes.",
+  "novelty": "Eliminates 50 abi.encodePacked allocations and 288 byte-wise array writes using a static scratchpad layout.",
+  "prior_art": [],
+  "research_direction": "Minimize EVM execution gas for Hegota 144-bit leanSPHINCS WOTS+C leaf verification.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built directly on baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-144bit-wotsc-leaf-evm-b6a09f.json",
+    "reproduce": "pnp check research/submissions/leansphincs-144bit-wotsc-leaf-evm-b6a09f.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leansphincs-144bit-wotsc-leaf-evm-b6a09f.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6ae94e555a486ed09bfb5956591d9945c8af6f92",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Replaced abi.encodePacked and byte-copy loops with inline assembly scratchpad Keccak and direct mstore packing."
+  },
+  "limitations": "Targets verifyWotsC144(bytes32,uint256,bytes32,uint256,bytes32[16]) under solc 0.8.37+commit.f401782d."
+}
