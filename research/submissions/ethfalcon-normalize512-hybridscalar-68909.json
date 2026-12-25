@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 normalize: 68,909 gas via packed slot difference with scalar ADDMOD centering",
+  "claim": "The standalone ethfalcon-normalize512-evm normalize(uint256[32],uint256[32],uint256[32]) runtime costs 68,909 worst-case Prague exec gas in 766 bytes, reverting iff an s1/hashed lane is >=12289 and otherwise returning the centered norm bound check with s2 range enforced.",
+  "novelty": "Even/odd lanes are placed in 32-bit slots and the only packed operation is the slot-local difference t = hashed - s1 + q. Centering and squaring are scalar per lane via v = addmod(lane, 6144, q) - 6144, so every square is a scalar centered representative and the symbolic terms stay in the scalar ADDMOD family of the reference. Range validity is the reference SWAR carry check. This replaces earlier SWAR mask-select and packed flag-arithmetic designs whose symbolic miters OOM-killed the checker.",
+  "prior_art": [
+    {
+      "reference": "ZKNoxHQ/ETHFALCON src/ZKNOX_falcon_core.sol falcon_normalize (pinned reference)",
+      "relationship": "Defines the semantics, q=12289, bound 34034726, compact 16-bit lane layout, and the SWAR range-check idea in falcon_checkCompactRange. The centering/difference/squaring schedule here is original local work; no open PR code was copied."
+    }
+  ],
+  "research_direction": "Reduce exec gas of the enrolled Falcon-512 normalize kernel within the 989-byte cap while keeping the equivalence checker in a scalar-square family.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Designed from the pinned Reference.sol semantics and target.json only; open PR implementations were not read or copied. Local EVM simulation reproduced the reference baseline 301812 exactly before measuring the candidate."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-hybridscalar-68909.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-hybridscalar-68909.json",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6D4fF81B030b8aFEc6C8392Fe59Aecb4d3e1852b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original local design, Yul implementation, EVM correctness testing, and gas measurement. Open PR implementations were not read or copied."
+  },
+  "limitations": "Equivalence is for the pinned checker to prove. No claim on full Falcon verification, deployment gas, or global optimality."
+}
