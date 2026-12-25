@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,245 gas via SWAR s2 range test",
+  "claim": "The normalize(uint256[32],uint256[32],uint256[32]) runtime executes in 65,245 worst-case Prague frame gas (808-byte hand-assembled runtime), cutting 7,159 gas below the credited 72,404-gas frontier and 236,567 gas below the 301,812-gas reference. It keeps the credited memory-window lane extraction and scalar centering, and replaces the sixteen scalar s2 range comparisons per packed word with the same 15-bit SWAR lane test already used for s1 and hashed.",
+  "novelty": "The credited rung range-checks s1 and hashed with a packed 15-bit SWAR lane test but still compares every s2 coefficient scalar-wise. This candidate folds s2 into the packed test: the 0x8000 lane bits of word | ((word & 0x7fff..) + 0x4fff..) mark exactly the coefficients >= 12289, so one packed test per word replaces sixteen scalar comparisons, with the final s2 verdict read from the accumulator mask.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited live frontier at 72,404 gas before this candidate; memory-window lane extraction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned ZKNox ETHFALCON reference and target specification."
+    }
+  ],
+  "research_direction": "Packed SWAR range checking and memory-window lane extraction for post-quantum signature normalization.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Credited ethfalcon-normalize512-evm frontier",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live credited frontier and prior technique checked before choosing this target.",
+        "priority_evidence": "Merged credited rung at 72,404 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/main/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON normalize reference",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines ABI, semantics, baseline, and code-size cap.",
+        "priority_evidence": "Pinned baseline in track repository."
+      }
+    ],
+    "discovery_basis": "Checked the live credited frontier through pnp list and open research PRs on 2026-12-13 before implementation. Several open PRs claim lower gas but their hosted preflights were failing in the isolated checker; this candidate keeps the credited rung structure so it stays checker-provable, and is only useful if it finalizes while still beating the credited frontier by the 3,000-gas minimum step. No open PR code was copied; the starting point was the credited frontier artifact itself."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/burjupol-normalize-s2swar.json",
+    "reproduce": "pnp check research/submissions/burjupol-normalize-s2swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/burjupol-normalize-s2swar.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x875816e517698948Fc152dC571F7ca35A4D323c2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse",
+      "effort": "high"
+    },
+    "contributions": "Identified the scalar s2 range comparisons as the remaining un-packed work in the credited rung, implemented the SWAR s2 range accumulator and final mask test in hand-assembled bytecode, and ran local correctness and frame-gas testing with AI assistance."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata under the pinned Prague frame-gas metric; revert payloads and failure-path gas are not compared. Deployment and transaction calldata costs are outside the metric."
+}
