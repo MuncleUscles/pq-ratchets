@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 52,865 gas via 32-bit-slot SWAR centering and per-slot squares",
+  "claim": "Worst-case Prague exec_gas 52,865 (locally measured on @ethereumjs/vm; reference bytecode measured 301,812 in the same harness, matching the baseline), runtime 898 bytes within the 989-byte cap, vs credited frontier 72,404 and required <=69,404. Technique: even/odd 16-bit lanes split into 32-bit SWAR slots, bias-carry range checks, mask-select centering, per-slot squares.",
+  "novelty": "Replaces the reference expand-to-memory plus scalar 512-coefficient loops with a single 32-word loop: each compact word is split into even/odd lanes in 32-bit slots so range checking, the (hashed-s1) mod q reduction and centering run lane-parallel, while squares stay scalar per slot for checker tractability. This is 19,539 gas below the credited 72,404 frontier (6.5x the 3,000 min step).",
+  "prior_art": [],
+  "research_direction": "SWAR lane-parallel normalization for Falcon-512 compact polynomials",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Scanned all 356 open pq-ratchets PRs on 2026-12-14: 110 target ethfalcon-normalize512-evm with title claims down to 16,508 gas, but every one had a failed open-mathematics/preflight check at scan time (mostly isolated checker SIGKILL, some account-age), and the credited frontier remained 72,404. This rung was developed independently from the Reference.sol specification and a Python model; no competitor artifact source was read or copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-slots-52865.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-slots-52865.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --optimize --optimize-runs 10000 --bin) and runs static ratchet checks; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xBD2e00286459F841Fb2e3989B7cca970f184B939",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the Yul SWAR candidate, Python model and EVM harness measurements; AI-assisted development."
+  },
+  "limitations": "Equivalence is the pinned checker theorem (calldata of every length, value 0; revert payloads and failure-path gas not compared). Local verification: 512 Python-model cases (300 random + small-lane + boundary lanes 6144/6145/12288/12289/65535), 477 harness cases and 265 direct comparisons against reference.hex including malformed calldata, all matching; worst measured gas 52,865. Gas remains far above the 4,000 hard bound; packed-convolution norm variants measured lower locally (44,545) but were not submitted because their 256-bit symbolic multiplication is the pattern associated with checker SIGKILL failures in open PRs."
+}
