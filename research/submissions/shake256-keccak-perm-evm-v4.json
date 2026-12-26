@@ -1,0 +1,21 @@
+{
+  "target_id": "shake256-keccak-perm-evm",
+  "checker": "evm-equivalence-v1",
+  "hardfork": "prague",
+  "bytecode_bytes": 1512,
+  "max_codesize": 2048,
+  "bytecode_sha256": "c65b835d740684f1176667c569a5c65e7f5916f9a840a002c2fc3283c81becd5",
+  "reference_sha256": "e769c1134d223a1bb4fb31540f20a94bcf3a92e2590daf0d0ad7d22e8ae1275b",
+  "baseline_gas": 71420,
+  "measured_avg_gas": 7131.0,
+  "min_step_delta": 720,
+  "hard_bound": 2000,
+  "mismatches": "0/14",
+  "generator": "tmp/gen_opt_asm_v4.py",
+  "attribution": {
+    "author": "snowboy8047",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "ai_assisted": true,
+    "provenance": "EVM assembly optimization for 3-round Keccak-f[1600] slice; quarantined broken v5/v6 drafts."
+  }
+}
