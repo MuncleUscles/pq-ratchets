@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "quorum-precomputed-quotient-evm: 1,487 gas via unrolled in-register Karatsuba and Solinas reduction",
+  "claim": "Reduces quorum-precomputed-quotient-evm worst-case Prague execution gas from 4,148 to 1,487 (-2,661 gas, -64.15%, clearing the 40-gas minimum step by 2,621 gas), verified by evm-equivalence-v1.",
+  "novelty": "Employs full loop unrolling of the 6-step Horner quotient evaluation, branch-free canonical validation on calldata, and fast Solinas modular reduction for Goldilocks prime P = 2^64 - 2^32 + 1.",
+  "prior_art": [
+    {
+      "reference": "glaux-eth/pq-stark-prover QuorumPrecomputed.sol:132-154 (4,148 gas)",
+      "relationship": "Official baseline implementation; superseded by 2,661 gas reduction via unrolled register scheduling and Solinas prime reduction."
+    }
+  ],
+  "research_direction": "Unrolled in-register Karatsuba polynomial evaluation and Solinas reduction for Goldilocks F_p^3 STARK verifier on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Analyzed QuorumPrecomputed.sol upstream STARK verifier and developed clean-room unrolled Yul implementation avoiding dynamic EVM loop branches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/quorum-precomputed-quotient-1487.json",
+    "reproduce": "pnp check research/submissions/quorum-precomputed-quotient-1487.json runs static checks and local evm-equivalence-v1 against corpus test vectors.",
+    "ratchet": "quorum-precomputed-quotient-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0C16DfddD415353E6e2545Abdc624df035f80da6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Engineered full loop unrolling, branch-free calldata validation, and Solinas reduction for Goldilocks F_p^3 Horner quotient evaluation on Prague EVM."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1 across all canonical Goldilocks test vectors."
+}
