@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "quorum-precomputed-quotient-evm: 4,042 exec_gas (-106 vs 4,148 baseline) via straight-line unrolled F_p^3 Horner in hand-built Yul",
+  "claim": "The quorum-precomputed-quotient-evm kernel answers quotient(uint256[7],uint256) (selector 0xa8a42b73) with at most 4,042 execution gas on successful Prague EVM calls, down from 4,148 in the reference (pinned evm-equivalence-v1 checker; min step 40, hard bound 400). For every supported calldata at zero call value the candidate returns the same success flag and, on success, the same returndata as the reference; the canonical lane range checks (< 2^64 per packed lane of each field element) and revert behavior on non-canonical inputs are preserved.",
+  "novelty": "Fully unrolled straight-line F_p^3 Horner: no JUMP/JUMPI control flow (the reference spends ~583 gas on control flow), lazy partial reduction folded into the final step, and the zn-1 final step uses x-1 = x + P - 1 for the h/w lanes (b*x1, c*x1) matching the reference semantics. Canonical checks are per-lane LT comparisons on each packed word. Built as a single Yul object compiled with solc 0.8.37 (prague, optimize runs 200); runtime 1,713 bytes < 2,048 cap. Incremental vs the baseline: no live credited rung exists on this target; open PR #1031 claims 1,487 via Solinas reduction but is uncredited, so the live best is the 4,148 baseline and 4,042 clears the 40-gas minimum step.",
+  "prior_art": [],
+  "research_direction": "EVM gas optimization of F_p^3 extension-field arithmetic (quorum precomputed quotient) via unrolling and lazy modular reduction",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "pnp list shows no credited rung on quorum-precomputed-quotient-evm (live best = baseline 4,148). gh pr list --base research shows open PR #1031 claiming 1,487 gas (Solinas reduction + unrolled Horner, opened 2026-12-26, no review) - it informed the choice of target and the unrolling direction but no credited artifact exists; our result is independent hand-written Yul validated 207/207 against the compiled reference on anvil (random inputs, boundary lanes P-1/P-2/0, zn=0, non-canonical inputs). Limits: we did not attempt the Solinas-reduction route of PR #1031."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/quorum-4042.json",
+    "reproduce": "pnp check research/submissions/quorum-4042.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/quorum-4042.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "quorum-precomputed-quotient-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x0332FA6f76e4cD1926f126cB518bF0375F027898",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "All optimization work performed by the agent (Hermes harness): semantic reverse-engineering of the reference F_p^3 Horner step, hand-written unrolled Yul, two correctness bug fixes (final-step x-1 lanes; per-lane canonical checks), and on-chain differential validation on anvil. Attribution metadata is informational only."
+  },
+  "limitations": "Exec gas is measured by the pinned evm-equivalence-v1 checker (worst case over all feasible successful paths); our on-chain anvil differential testing (207 input pairs, incl. boundary lanes and non-canonical reverts) is diagnostic only, not production evidence. Hard bound for this target is 400 gas; 4,042 does not approach it - future rungs would need algebraic restructuring (cf. open PR #1031's Solinas-reduction claim of 1,487). Codesize 1,713 B vs 2,048 cap leaves room for further unrolling."
+}
