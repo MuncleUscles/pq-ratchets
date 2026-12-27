@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "mldsa-unpackz256-packed-evm",
+  "kind": "algorithm",
+  "title": "Direct calldata-to-output pure-Yul decoder for mldsa-unpackz256-packed-evm (991 B runtime)",
+  "claim": "Replaces the Reference.sol unpackZPacked wrapper (calldatacopy + 5 heap allocations + 4x mcopy) with a pure-Yul loop that loads 18-byte pairs directly from calldata, decodes 4 canonical 64-bit lanes per packed word, folds the strict ||z||_inf < gamma1 - beta norm check branch-free, and writes all 256 packed words plus normOk directly to return memory (8,224 bytes) in 991 bytes of Prague runtime bytecode (-548 B vs 1,539 B reference).",
+  "novelty": "Eliminates CALLDATACOPY (3 -> 0), MCOPY (1 -> 0), MLOAD (8 -> 0), reduces MSTORE (16 -> 3), DUP (70 -> 28), and SWAP (30 -> 15) relative to the 1,539-byte Reference.sol runtime.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+      "title": "ZKNox ETHDILITHIUM unpackZPacked baseline (ML-DSA-44)",
+      "authors": [
+        "ZKNoxHQ",
+        "pq-ratchets contributors"
+      ],
+      "relationship": "Supplies the exact ABI (0x7bdef709), lane-spreading constants, canonicalization, and strict norm check specification.",
+      "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2."
+    }
+  ],
+  "research_direction": "Gas and bytecode minimization of ML-DSA-44 packed z decoding via zero-allocation pure-Yul calldata streaming.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-unpackz256-packed-evm/target.json",
+        "title": "mldsa-unpackz256-packed-evm target metadata",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Defines baseline_value=76592, min_step_delta=770, hard_bound=6000, and evm-equivalence-v1 checker.",
+        "priority_evidence": "Pinned target specification."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-packed-direct-yul.json",
+    "reproduce": "pnp check mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
+    "contributions": "Pure-Yul direct calldata streaming rewrite of unpackZPacked (46/46 Python parity vectors passed)."
+  },
+  "limitations": "Local exec_gas via revm was not measured in Colab; exact gas delta must be confirmed by the hosted evm-equivalence-v1 preflight checker before final PR submission."
+}
