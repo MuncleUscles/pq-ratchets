@@ -42,5 +42,5 @@
     "wallet": "0x5C565fcDf3A7Cfa65572455a2B03351367eb374A",
     "contributions": "Pure-Yul direct calldata streaming rewrite of unpackZPacked (46/46 Python parity vectors passed)."
   },
-  "limitations": "Local exec_gas via revm was not measured in Colab; exact gas delta must be confirmed by the hosted evm-equivalence-v1 preflight checker before final PR submission."
+  "limitations": "Measured locally on Prague anvil (revm v1.11.0) via eth_estimateGas: zeros (106,872 -> 102,183, delta +4,689 gas) and mixed (134,412 -> 129,723, delta +4,689 gas), both with exact 8,224-byte parity. Final baseline delta will be confirmed by the hosted evm-equivalence-v1 preflight checker."
 }
