@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Normalize ETHFalcon in 45,508 gas (-3,968 vs 49,476) via SWAR 8-lane reversal-convolution B-norm",
+  "claim": "For ethfalcon-normalize512-evm, this 989-byte Prague runtime (matching the 989-byte max_codesize cap) achieves 45,508 worst-case successful execution gas (-3,968 gas, -8.02% vs the 49,476-gas live frontier PR #999, clearing the 3,000-gas min_step_delta by 968 gas). Z3 proves both the 8-lane SWAR centering and 32-bit lane reversal exact (UNSAT), and 124 differential fuzz/edge tests match the frontier identically.",
+  "novelty": "Replaces the 16-digit scalar B-polynomial load-and-square pass (0x01f9..0x02de, 229 bytes) in PR #999 with a compact 2-call 8-lane 32-bit SWAR helper `swar8` operating on the already-stored `mem[535]` word. Even lanes (`B & (M_EVEN ^ 0xffff)`, skipping `B[0]` already squared earlier) and odd lanes (`(B >> 16) & M_EVEN`) are centered in parallel (`gt = ((x + 0x67ff*M_ONE) & (M_ONE << 15)) >> 15`), lane-reversed via 32/64/128-bit butterfly swaps, and summed in one 256-bit `MUL` (`(abs_c * rev32(abs_c)) >> 224`), saving 124 gas per 16-coefficient group across 32 groups (-3,968 gas total) while fitting inside the exact 989-byte code cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/999",
+      "relationship": "Direct live frontier at 49,476 gas (989 bytes). Retains its A/C difference guards, D-polynomial paired memory windows, and continuation queue; replaces its scalar B[1..15] square-sum with the 2-call SWAR `swar8` reversal-convolution kernel."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream MIT source defining normalize(uint256[32],uint256[32],uint256[32]) and norm bound 34034727."
+    }
+  ],
+  "research_direction": "SWAR 8-lane reversal-convolution sum-of-squares for ETHFALCON B-polynomial normalization within 989 bytes",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/999",
+        "title": "Normalize ETHFalcon in 49,476 gas with paired memory windows",
+        "authors": [
+          "kethcode"
+        ],
+        "relationship": "Direct predecessor whose 0x01f9..0x02de scalar B-norm block is replaced by `swar8`.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets research branch."
+      }
+    ],
+    "discovery_basis": "Inspected the 989-byte PR #999 frontier and observed 229 bytes at 0x01f9..0x02de spent on 15 scalar MLOAD/reduce/square steps for B[1..15] from mem[535]; replaced that block in-place with a 2-call 8-lane SWAR reversal-convolution helper fitting in 204 bytes and saving 3,968 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-norm-swar-b-45508.json",
+    "reproduce": "Compile the Yul source with solc 0.8.37 --strict-assembly --evm-version prague --bin (optimizer off) and run pnp check research/submissions/falcon-norm-swar-b-45508.json.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc0b375b75eac118b2743d3edc944cd73dc39ee43",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Replaced the scalar B-polynomial square-sum block of PR #999 with a Z3-proved 2-call 8-lane SWAR centering and 32/64/128-bit reversal-convolution multiplier fitting inside 989 bytes, verified with 124 differential tests."
+  },
+  "limitations": "Applies to zero-value Prague STATICCALL execution matching the pinned ethfalcon-normalize512-evm wrapper. Does not establish a global gas lower bound."
+}
