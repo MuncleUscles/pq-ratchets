@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Place reversed input fragments and paired outputs with overlapping stores at 33,534 gas",
+  "claim": "The packed ML-DSA-44 response decoder uses 33,534 worst-case successful Prague execution gas and 13,484 bytes of runtime code. This saves 1,098 gas (3.17%) against the 34,632-gas PR 172 while adding 384 runtime bytes. The required step is 770 gas. All 256 output words and the strict norm flag agree with the pinned reference.",
+  "novelty": "Reverse the input in eight-byte fragments. Once the four-byte groups are reversed and adjacent 32-bit halves exchanged, traverse the input blocks in ascending address order and write each 64-bit fragment at its final reversed destination with a 32-byte store. Write fragments in descending destination order: the 24-byte prefix of each store is overwritten later or falls in the reserved scratch prefix. This replaces the 64-bit and 128-bit register swaps. In the paired output, isolate the low subfields, store them, then XOR them out of the original paired word. The high subfields are already four bytes left of the desired slots, so write them at destination + 4 for the second word. The following output or final flag overwrites the four-byte spill. The eight-byte input placement alone measures 34,045 gas; the output placement alone measures 34,121; both measure 33,534. Using the low-word XOR in place of a separate high mask retains this gas figure and reduces runtime size from 17,580 to 13,484 bytes. One submission includes the combined result and its controls.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+      "relationship": "Direct arithmetic base. Two groups share the eight-subfield spread, canonicalization and strict norm checks. Its code stages the input with three in-register reversal steps and extracts the second output with a right shift and mask."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/142",
+      "relationship": "Earlier two-stage field spread. Both multipliers and the masks are inherited through PR 172. The contribution here changes input and output memory movement."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+      "relationship": "Source of the reversed scratch region, overlapping calldata reads and shared-offset range calculations."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream decoder ABI semantics, field arithmetic and strict norm bound. The pinned standalone reference is linked below."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bd4223d86f59926be31e04a90db13e4316aad227/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+      "relationship": "Defines the 2,304-byte input region, returned 257 words, and exact norm-flag boundary."
+    }
+  ],
+  "research_direction": "Reduce the memory and shift cost of staging packed ML-DSA signature responses and writing canonical output lanes.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/172",
+        "title": "Paired-group SIMD response decoding",
+        "authors": [
+          "bitkingkong"
+        ],
+        "relationship": "Direct arithmetic base. Two groups share the eight-subfield spread, canonicalization and strict norm checks. Its code stages the input with three in-register reversal steps and extracts the second output with a right shift and mask.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/142",
+        "title": "Two-stage lane spread for packed ML-DSA response coefficients",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Earlier two-stage field spread. Both multipliers and the masks are inherited through PR 172. The contribution here changes input and output memory movement.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+        "title": "Reversed input region and shared-offset norm checks",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Source of the reversed scratch region, overlapping calldata reads and shared-offset range calculations.",
+        "priority_evidence": "Public source before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX ML-DSA packed response decoding",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream decoder ABI semantics, field arithmetic and strict norm bound. The pinned standalone reference is linked below.",
+        "priority_evidence": "Public source before this submission."
+      }
+    ],
+    "discovery_basis": "Traced the byte positions of the reversal stages and the shifted high subfields in PR 172. Tested reversed eight-byte writes and staggered 32-byte output stores independently. Compared a high-mask variant with an XOR variant to avoid repeating a wide immediate."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz-staggered-stores.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-unpackz-staggered-stores.json. The source contains a Python generator and the exact Yul runtime. Solc rebuilds it byte for byte. The pinned checker proves equivalence and measures worst-case successful gas. Supplemental checks compared all 8,224 output bytes on 55 coefficient vectors against a scalar decoder and the EVM reference, including 78/79 and 262065/262066, plus four malformed calls and trailing data.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex developed the reversed fragment-store schedule and staggered paired output, measured both changes independently, and compared the final code against the pinned reference and a scalar decoder. Earlier transform and packing work is credited above."
+  },
+  "limitations": "Gas covers successful zero-value calls to the standalone decoder on Prague. Deployment and whole-signature verification costs are excluded. The runtime grows by 384 bytes against PR 172."
+}

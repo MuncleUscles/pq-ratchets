@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Hierarchical 6-bit pre-biased zero-offset ETHFALCON n = 64 NTT kernel at 31,785 gas",
+  "claim": "The ethfalcon-ntt64-norm-evm kernel uses at most 31785 execution gas on successful Prague EVM calls within 13,781 B runtime bytecode, down from the 36,213 live best (PR #13, -4428, 12.23%) and 365,268 baseline (-333483, 91.30%). Solves minimal Q-multiples KA[0..63] and KB[0..63] so every butterfly across all 6 NTT layers executes at the 7-opcode / 23-gas zero-offset minimum (C = 0), eliminates SCRATCH, NORM_MEM, and BAD_MEM spills via in-place A_MEM block reuse and stack-persistent accumulators, and computes the wrap-free centeredSquare AST with zero-SWAP DIV ordering across 2 JUMPIs / 3 execution paths. Pending hosted evm-equivalence-v1 verification.",
+  "novelty": "Compiles to 13,781 bytes of Prague bytecode combining four optimizations over PR #13: (1) Hierarchical 6-bit lexicographic pre-biasing: solves exact minimal Q-multiples KA[0..63] (KA[32..63] = 1) and KB[0..63] (KB[32..63] = 0) via interval propagation over the 6-layer negacyclic Cooley-Tukey DAG, guaranteeing lo[u] >= z * hi[v] and max < 2^110 << 2^256 across all 384 butterflies so every butterfly shrinks from PR #13's 1-SWAP + PUSH C; ADD schedule to the 7-opcode / 23-gas zero-POP, zero-offset EVM minimum; (2) Zero-SWAP paired input loading (c, s1) directly feeding (s1 + KA*Q) - c with batched OR canonicity; (3) Zero-SCRATCH Pass 2 in-place reuse of the 8 dead A_MEM words per block (128 EVM memory words total vs PR #13's 138 words, zero NORM_MEM/BAD_MEM spills) feeding paired 1-SWAP ADDMOD pointwise checks with a zero-POP tail; (4) Wrap-free Reference.sol centeredSquare AST with zero-SWAP DIV argument ordering (PUSH Q; DUP2; PUSH HALF; ADD; DIV).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+      "relationship": "Defines the pinned q = 12289, n = 64 verify ABI, centered norm bound, twiddles, and 365,268-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/13",
+      "relationship": "My prior credited live best (36,213 gas): used per-butterfly PUSH C; ADD offsets, 1-SWAP in-place butterflies, separate NORM_MEM/BAD_MEM/SCRATCH buffers, and unbatched canonicity/centeredSquare updates."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/25",
+      "relationship": "My prior ML-DSA streaming zero-POP radix-8 kernel (20,167 gas); independently adapted here with ETHFALCON-specific 6-bit lexicographic pre-biasing (eliminating C = 0 in all 384 butterflies), dead A_MEM reuse, and centered norm optimization."
+    }
+  ],
+  "research_direction": "Pre-biased zero-offset destructive radix-8 EVM NTT verification for ETHFALCON",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked pq-ratchets live frontier on ethfalcon-ntt64-norm-evm (PR #13 at 36,213 gas) and open PRs (only PR #6 at 137,722 gas).",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+        "title": "ETHFALCON / FALCON q = 12289 n = 64 verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 365,268-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/13",
+        "title": "Zero-reduction lazy radix-8 ETHFALCON n = 64 NTT and norm kernel at 36,213 worst-case EVM gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Live credited frontier improved by this submission.",
+        "priority_evidence": "Merged on pq-ratchets research prior to this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-prebiased-zero-scratch-ntt.json",
+    "reproduce": "python3 embedded artifact source regenerates the exact bytecode and runs 382 differential checks against Reference.sol and evm_corpora; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 5.5.0.0 + revm 1.7.1).",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed hierarchical 6-bit lexicographic pre-biasing for zero-offset 23-gas butterflies, zero-SCRATCH in-place Pass 2 reuse, zero-SWAP paired loading, centered norm optimization, and Python bytecode generator."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for ethfalcon-ntt64-norm-evm (n = 64), excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success-flag equality and identical returndata on success."
+}

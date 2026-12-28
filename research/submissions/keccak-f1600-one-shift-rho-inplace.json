@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "keccak-f1600-24r-evm: one-shift rho, in-place 25-word state and searched stack schedules at 32,016 exec_gas",
+  "claim": "On the pinned keccak-f1600-24r-evm target (evm-staged-keccak-v1), the candidate Prague runtime uses 32,016 worst-case execution gas on every successful 800-byte clean-lane call: 8,509 gas (21.0%) below the live best of 40,525 and 8,932 gas (21.8%) below the 40,948 baseline, far past the 410 minimum step and above the 12,000 hard bound. The saving comes from the round body, not the wrapper: a regular round costs 1,206 gas (reference 1,525) and a re-replicating round 1,559 (reference 1,875). Rho is a single shr(64 - r) on a replicated word instead of shr(64, shl(r, x)); theta uses shl(1, C) with no re-replication of the five theta words; the state is permuted in place in 25 memory words (msize 800); entry is one CALLDATACOPY and exit a bare RETURN. The artifact carries 25 cut invariants (entry, 24 single-round stages, exit) that the local checker proves with CaDiCaL and Z3, and revm witnesses 32,016 exactly on all 16 fixed states.",
+  "novelty": "Relative to the ZKNox reference and to the credited rung pr-56 (40,525, which keeps the reference round body and only specializes the wrapper), this rung changes the round itself. (1) A word holding n valid copies of a lane in its low 64n bits is rotated by r with one shr(64 - r), leaving n - 1 valid copies, so every rho rotation costs 6 gas instead of 12. (2) D[x] = C[x-1] xor shl(1, C[x+1]) is only wrong in bit 0, and every later shift right (64 for the rho-offset-0 lane) discards that bit, so the per-round mask-and-multiply of the theta words disappears. (3) Each row writes its five outputs into the five slots it just read; the slot map alternates between the natural layout and a fixed permutation and is natural after every odd round, which halves memory and removes the copy at exit. (4) An exhaustive search over all 2^25 lane-complement patterns with shared pre-NOTs gives 6 NOTs per round (reference 7), and a search over stack schedules gives chi rows with 10 DUPs and no SWAP or POP.",
+  "prior_art": [
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@012e08074e8c1a2b79b046ac8eac740122ec3a73 pythonref/gen_keccak_helper.py",
+      "relationship": "Upstream MIT generator of the enrolled helper. This rung keeps its replicated-lane (Q-form) encoding and lane complementing, and replaces its two-shift rho, its theta re-replication, its two-buffer layout and its stack scheduling."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets pr-56 research/submissions/keccak-f1600-rung1.json (40,525 exec_gas)",
+      "relationship": "Credited live best. It specializes the wrapper (no dispatch, fused CALLDATALOAD entry and exit) and keeps the reference round body; this rung reworks the round body and is 8,509 gas lower."
+    },
+    {
+      "reference": "Keccak implementation overview (Bertoni, Daemen, Peeters, Van Assche), lane complementing transform and in-place processing",
+      "relationship": "Source of the two classical ideas reused here: storing some lanes complemented to trade NOTs for AND/OR choices, and updating the state in place with a round-dependent lane map. The pattern and the EVM slot map were searched and derived for this encoding."
+    }
+  ],
+  "research_direction": "Cheaper Keccak-f[1600] rounds on the EVM: single-shift rotations on replicated lanes, in-place state, staged proofs.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/pythonref/gen_keccak_helper.py",
+        "title": "ZKNox gen_keccak_helper.py (ETHFALCON)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Starting point: the replicated-lane encoding, the lane-complementing chi plan and the emitter style come from this MIT generator; the candidate generator states this in its header.",
+        "priority_evidence": "Pinned upstream commit 012e0807 is named in baselines/keccak-f1600-24r-evm/target.json and reproduced by Reference.py."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/keccak-f1600-rung1.json",
+        "title": "pq-ratchets pr-56: clean-path fused CALLDATALOAD helper at 40,525 exec_gas",
+        "authors": [
+          "yp2025-only"
+        ],
+        "relationship": "Earlier credited rung on the same target. Read after this design was complete; it shares only the idea of dropping the SHAKE and resident paths, which the staged interface makes available to every rung.",
+        "priority_evidence": "Merged into research on 2026-12-07 13:39 UTC, before this pull request."
+      },
+      {
+        "reference": "https://keccak.team/files/Keccak-implementation-3.2.pdf",
+        "title": "Keccak implementation overview, version 3.2",
+        "authors": [
+          "G. Bertoni",
+          "J. Daemen",
+          "M. Peeters",
+          "G. Van Assche",
+          "R. Van Keer"
+        ],
+        "relationship": "Describes the lane complementing transform and in-place round processing in software; this rung adapts both to replicated 256-bit EVM words.",
+        "priority_evidence": "Published 2012; cited from memory of the document, not re-read during this work."
+      }
+    ],
+    "discovery_basis": "Checked ethpq.org changelog and bounties, pnp list (34 records; one keccak-f1600-24r-evm rung, pr-56 at 40,525) and all open pull requests against research on 2026-12-07 (none on this target). Read Reference.py and the evm-staged-keccak-v1 checker source. Limits: no search of Huff or Yul Keccak ports outside the two helpers named in the brief; the theta stack schedule is hand-made (10 DUPs) and not proven minimal."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-f1600-one-shift-rho-inplace.json",
+    "reproduce": "pnp check research/submissions/keccak-f1600-one-shift-rho-inplace.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-f1600-one-shift-rho-inplace.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAdfbbF775062d2826eb4ea736201A74fC015dA8f",
+    "contributions": "Design, generator, searches (complement pattern, stack schedules), cut invariants and local verification were produced by an AI coding agent (Claude, Anthropic) run by the account holder, who chose the target and approved the submission. Built on the MIT-licensed ZKNox generator as described under prior art."
+  },
+  "limitations": "Covers only the staged interface: 800 bytes of clean lanes in, 800 bytes out. The reference SHAKE256 and 801-byte resident entry points are not kept, and behaviour on any other calldata is unspecified. The metric is worst-case Prague frame gas of successful calls as judged by evm-staged-keccak-v1. The code leaves dead words on the stack (249 at RETURN, far below 1,024) instead of popping them. Three-round proof stages exceeded the solver budget in local tests, so lanes are still re-replicated every third round; 32,016 remains well above the 12,000 hard bound."
+}

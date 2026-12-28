@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Pure-Yul fused validation, direct leaf preimage, and unrolled 16-chain WOTS+C at 6,532 gas",
+  "claim": "For leansphincs-144bit-wotsc-leaf-evm the candidate achieves 6,532 worst-case Prague exec_gas across all feasible successful zero-value calls, beating the live credited 12,470-gas rung (PR #105) by 5,938 gas (47.6%) and the 75,701-gas reference by 69,169 gas (91.4%). Runtime code size is 1,896 bytes (cap 2,048), compiled reproducibly from single-file Yul source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false).",
+  "novelty": "While PR #105 unrolled the 3 steps inside a Solidity loop over the 16 chains and Solidity ABI-validated every input individually, this pure-Yul candidate: (1) fuses selector validation, counter < 2^32, ADRS_FORBIDDEN masking, and low-112-bit checks of pubSeed, msgDigest, and all 16 chainValues into a single branch-free check; (2) unrolls all 16 WOTS+C chains straight-line with pre-shifted encoding offsets (254 - 2*i) and pre-shifted chain ADRS masks; (3) uses fixed-offset memory (0x00..0x47 for enc and chain steps, 0x60..0x1b1 for the 338-byte leaf preimage without free-pointer allocation); and (4) omits intermediate top-144-bit masking of inner keccak outputs since the 68-byte chain hash and overlapping 18-byte leaf stores read only the top 18 bytes while preserving Reference.sol's exact shr(2, sub(4+s, d)) selection and or(ca, s) ADRS terms for immediate canonical hash deduplication.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/f44ad53/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Enrolled Solidity reference (75,701 gas) from leanEthereum/leanVM@b813e6792f81be77b6b6bef8baae539a0426fe48 (formal/Statement/LeanSphincs.lean, MIT), defining the ABI, validation checks, encoding hash, three-step chain update, and leaf return word."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/100",
+      "relationship": "Credited 14,934-gas rung (kirilaa) introducing the disjoint scratch/leaf buffer layout and overlapping 18-byte endpoint stores."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/105",
+      "relationship": "Live best credited rung at 12,470 gas (yonger1516), which unrolled the 3 chain steps inside a 16-chain loop and compiled through Solidity."
+    }
+  ],
+  "research_direction": "Eliminating loop dispatch, Solidity dispatcher/memory allocation overhead, and redundant inner 144-bit masking in the leanSPHINCS 144-bit WOTS+C leaf verifier",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+        "title": "leanEthereum/leanVM formal/Statement/LeanSphincs.lean (MIT)",
+        "authors": [
+          "leanEthereum/leanVM contributors"
+        ],
+        "relationship": "Upstream leanSPHINCS 144-bit WOTS+C leaf specification matched by the enrolled baseline.",
+        "priority_evidence": "Pinned in target.json at commit b813e6792f81be77b6b6bef8baae539a0426fe48."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/100",
+        "title": "Direct assembly of the 338-byte leanSPHINCS WOTS+C leaf preimage",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Introduced the overlapping 18-byte leaf store pattern reused at fixed address 0x60.",
+        "priority_evidence": "Merged and credited on MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/105",
+        "title": "Straight-line three-step WOTS+C chain for the 144-bit leanSPHINCS leaf at 12,470 gas",
+        "authors": [
+          "yonger1516"
+        ],
+        "relationship": "Live credited frontier (12,470 gas) superseded by this 6,532-gas pure-Yul rung.",
+        "priority_evidence": "Merged and credited on MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked live frontiers and all open/merged PRs on MuncleUscles/pq-ratchets on 2026-12-08: merged PR #105 leads at 12,470 gas and open PR #108 stands at 11,111 gas. Rewrote the verifier directly in Yul with fused calldata checks, fixed-memory buffers, 16-chain straight-line unrolling, unmasked intermediate keccak outputs, and Reference-canonical shr(2, sub(4+s, d)) / or(ca, s) expressions."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc144-yul-direct.json",
+    "reproduce": "pnp check research/submissions/wotsc144-yul-direct.json rebuilds the 1,896-byte bytecode from artifact.source via solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false, optimize_runs=200, via_ir=false) and runs verify_ratchet.py --local-dev --checker evm-equivalence-v1 (z3-solver 5.5.0.0 + Anvil Prague): 24 reference paths / 3 candidate paths, 50/50 deduplicated symbolic hashes, 25 BV / 47 skipped (0 int, 0 refinements), 2.1s Z3 time, candidate worst-case 6,532 gas verified on revm against 75,701-gas reference (hash e7b9f9c3e9f24e05f8f7bd25279690bf5e50b3f8bcb9b7af9e5007a64768bef2); hosted preflight is authoritative.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4",
+    "contributions": "Designed and implemented the pure-Yul 16-chain unrolled WOTS+C implementation with AI coding assistance, compiled with pinned solc 0.8.37+commit.f401782d, and verified full equivalence and 6,532 revm gas locally with verify_ratchet.py."
+  },
+  "limitations": "Equivalence covers success/revert status and the 64-byte return value for all calldata of length < 2^32 at call value 0; revert payloads and revert-path gas are not compared and separate revert checks are merged into two guards. Worst-case metric 6,532 exec_gas remains above the 2,500 hard bound with no optimality claim. Local verification is diagnostic; hosted preflight and worker execution are authoritative."
+}

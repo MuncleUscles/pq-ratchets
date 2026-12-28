@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON 512-point inverse NTT with a folded final difference multiplier at 168,740 gas",
+  "claim": "The pinned local evm-equivalence-v1 checker proved nttInv(uint256[32]) equivalent to the ZKNox reference over all calldata at zero call value. It measured 168,740 exact worst-case successful Prague exec_gas and replayed 168,740 on revm. Each invocation of this compact Falcon-512 inverse-transform kernel saves 421,642 gas against the 590,382-gas reference and 6,730 against the 175,470-gas credited PR #120. The required 5,900-gas step is cleared by 830. The single-file Yul source rebuilds to 2,372 runtime bytes under the 2,378-byte cap.",
+  "novelty": "PR #120 multiplies each final canonical difference by the last inverse twiddle, 1,479, then scales that residue by 12,265. Their product is 1,371 modulo 12,289. Applying that one constant removes a MULMOD and its two operand loads at each of 256 differences, saving 3,584 gas. The sum branch keeps the original scaling. Within the size cap, the remaining 3,146 gas comes from four scheduling and validation changes. A backward stack search reuses q across adjacent butterflies in the first two passes (704 gas). Zero sentinels terminate both nonzero twiddle streams, and MSIZE gives the next second-pass group base (496). Preloading all 64 third-pass input pointers replaces the alternating pointer update (1,069). A packed high-bit range check handles two input words per iteration (877). Open PRs #76 and #98 describe related range checks for ETHFALCON normalization. The supplied snapshot contains no open PR for this inverse transform.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+      "relationship": "Starting source for the three radix-8 passes, stack-preloaded twiddles, input range test and output packing."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream _ZKNOX_NTTINV_vectorized, inverse psirev table, nm1modq scaling, and falcon_checkCompactRange (MIT, ZKNox)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttinv512-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the nttInv(uint256[32]) ABI, SWAR range check, revert behavior, 32-word output, and 590,382-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/76",
+      "relationship": "Open ETHFALCON normalization submission using packed range checks on compact coefficients."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/98",
+      "relationship": "Open normalization submission describing the mask-free packed high-bit range test also used by this inverse-transform input guard."
+    }
+  ],
+  "research_direction": "Final-layer field-constant folding and stack scheduling under the ETHFALCON runtime cap",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+        "title": "ETHFALCON inverse NTT (n = 512) at 175,470 gas: stack-preloaded Pass 1 twiddles, pre-pushed-q 48/51-gas GS butterflies, and zero-JUMP Pass 3",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Starting source for the three radix-8 passes, stack-preloaded twiddles, input range test and output packing.",
+        "priority_evidence": "The research branch merges PR #120 from luclu. The supplied board frontier credits pr-120-3da869ca58e9-a394afbb5a88 at 175,470 exec_gas."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNox ETHFALCON _ZKNOX_NTTINV_vectorized",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Upstream inverse NTT specification, psirev table, nm1modq scaling, and SWAR range check pinned by target.json.",
+        "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      }
+    ],
+    "discovery_basis": "Read the credited inverse NTT submissions on the supplied research branch, including PRs #74, #83, #87, #89 and #120, then inspected PR #120's mnemonic schedule and the pinned ZKNox twiddle and inverse scale. Searched the 2026-12-08 18:24 UTC open-PR snapshot for the target ID and ABI and reviewed the neighboring forward NTT and normalization claims. No open claim in that snapshot names this inverse transform."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-falcon512i-202612081824.json",
+    "reproduce": "Run pnp check research/submissions/r-falcon512i-202612081824.json using the pinned local tools. Solc 0.8.37+commit.f401782d rebuilds the Yul runtime with --strict-assembly --evm-version prague --bin and optimization disabled. The checker explored 5 reference paths and 3 candidate paths, with 1 successful candidate path. The exact score and independent revm witness both give 168,740 exec_gas.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-120-3da869ca58e9-a394afbb5a88",
+      "use": "Starting source for the three radix-8 passes, stack-preloaded twiddles, input range test and output packing.",
+      "importance": "Direct predecessor and credited frontier for this target."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The zero-call-value theorem compares success versus revert and the exact 1,024 return bytes on success. Revert payloads and failure-path gas are outside its scope. The score covers one successful Prague execution frame. It excludes transaction and calldata charges, deployment, caller overhead and the rest of Falcon signature verification. The result remains 156,740 gas above the enrolled hard bound."
+}

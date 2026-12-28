@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON forward NTT in 165,064 gas with overlapping 16-bit lane stores and stack-fed final blocks",
+  "claim": "The pinned checker proves equivalence to the 555,221-gas ETHFALCON n = 512 forward NTT and measures 165,064 worst-case Prague execution gas. This saves 390,157 gas per transform against the reference and 8,125 against the 173,189-gas credited PR #115. The result clears the required 5,550-gas step by 2,575 gas. The 2,133-byte runtime accepts every 16-bit input lane and returns the same 32 compact words. This lowers the execution cost of the forward transform used in Falcon verification.",
+  "novelty": "PR #115 combines final-layer residues with stack shifts and XORs. This kernel emits each sum before its difference and writes all eight canonical residues to scratch offsets 14, 12, 10, 8, 6, 4, 2 and 0. Each store preserves the previous lanes' low two bytes. A single MLOAD at 30 collects the finished eight lanes into the high half of a word. Half-word stores advance by 16 bytes into the now-dead first-pass buffer. A single final-pass kernel consumes 64 preloaded four-value frames containing an input base and three upstream roots. Rotating the carried output cursor under each frame saves 64 address immediates, leaving room for two-block unrolling in both earlier passes. The middle pass consumes eight preloaded seeds. PR #88 already used overlapping stores of assembled half words, and sibling inverse rungs preloaded twiddles or pointers. The per-coefficient scratch layout and four-value forward call frames are the extension here. Open PR #82 reports 229,800 gas with a generated power table, bit-reversed block traversal and single-bias lazy arithmetic.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+      "relationship": "Starting implementation for the radix-8 split, first two arithmetic schedules, derived roots and pre-pushed modulus. This extension replaces final-pass scheduling and output packing."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Pinned upstream implementation, Cooley-Tukey arithmetic and bit-reversed roots."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/88",
+      "relationship": "Forward radix-8 layout with appended intermediates and overlapping stores of previously assembled half words."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+      "relationship": "Sibling inverse transform with a stack preload of twiddles."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/r-falcon512i-202612081824.json",
+      "relationship": "Sibling inverse-transform record that preloads the last pass input pointers."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/82",
+      "relationship": "Open forward proposal reporting 229,800 gas using a generated power table, bit-reversed traversal and biased lazy arithmetic."
+    }
+  ],
+  "research_direction": "Packing modular butterfly outputs with overlapping 16-bit stores and stack-fed final radix-8 blocks",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+        "title": "ETHFALCON forward NTT (n = 512) in 173,189 gas: pre-pushed-q 48/51-gas butterflies, hoisted Pass B twiddles, and PUSH32-packed roots",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Starting implementation for the radix-8 split, first two arithmetic schedules, derived roots and pre-pushed modulus. This extension replaces final-pass scheduling and output packing.",
+        "priority_evidence": "The supplied board frontier credits PR #115 as pr-115-d01702f6db25-161aa55c2c92 at 173,189 exec_gas and 475 points."
+      }
+    ],
+    "discovery_basis": "Read the four credited forward NTT sources on the supplied research branch, the current best artifact, the pinned ZKNox source and root table, and the neighboring inverse NTT records. Searched the open-PR snapshot fetched 2026-12-08 21:50 UTC for this target and reviewed PR #82. The priority comparison is limited to the supplied offline board materials."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-falcon512fw-202612082150.json",
+    "reproduce": "Run pnp check research/submissions/r-falcon512fw-202612082150.json to rebuild the Yul runtime with solc 0.8.37+commit.f401782d for Prague, optimizer disabled, and run all-input equivalence, exact worst-case gas analysis and revm replay. The local checker explored four reference paths and two candidate paths. Its single successful candidate path and the revm witness both measured 165,064 exec_gas.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The checker compares success or revert and all successful return bytes over calldata at call value zero. Revert payloads, failure-path gas, deployment, transaction calldata pricing and the rest of Falcon verification are outside the measured frame. The 12,000-gas hard bound is a board constraint. Optimality remains open."
+}

@@ -1,0 +1,83 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A verifiable stack schedule for the packed ML-DSA forward NTT at 30,434 gas",
+  "claim": "The local pinned evm-equivalence-v1 checker proves exact output and revert-domain equivalence to the packed forward transform and measures worst-case successful Prague execution gas at 30,434. revm confirms the same bound. The credited frontier is 30,932, so the saving is 498 against a required step of 490. The 13,489-byte runtime uses aligned whole-word stores. PR 61 reported the same gas with a different unverified memory layout.",
+  "novelty": "Use the terminal scalar-lane definition order l0,l1,v1,v0 to expose register lifetimes, then reroute stack uses through each prospective SWAP. Symbolic labels track operands, including operand order for SUB, shifts and modular products. Each chosen window finishes in the compiler’s original stack order and saves exactly one instruction. Among the measured combinations of 24 load orders, two add/sub orders and two OR orders, this arrangement admitted 87 such rewrites, for 261 gas. The intermediate costs 30,695 before substitution. Rewriting the unchanged PR 110 schedule found just 33 rewrites and stopped at 30,458, missing the frontier. The source includes an executable recipe with every immutable input, byte-range replacement, relocation and runtime digest.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/110",
+      "relationship": "Direct source parent. The pinned checker measured its final head at 30,557 gas. Its domain guard, arithmetic, pass decomposition and word layout are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/60",
+      "relationship": "Credited 30,932-gas benchmark. The scheduling-only parent inherits its packed Montgomery reductions, fixed twiddle constants and straight-line butterflies."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/61",
+      "relationship": "Reported 30,434 gas using overlapping writes. Its hosted verifier stopped without a verdict. This artifact attains the same figure while retaining one naturally aligned store per output and preserving the arithmetic terms."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+      "relationship": "Defines the packed transform with its noncanonical output, canonical input domain and exact standalone ABI."
+    }
+  ],
+  "research_direction": "Reduce EVM operand-stack traffic without changing the symbolic arithmetic terms of the packed forward NTT.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/110",
+        "title": "Scheduling-only forward ML-DSA transform",
+        "authors": [
+          "Chiricato"
+        ],
+        "relationship": "Direct source parent. The pinned checker measured its final head at 30,557 gas. Its domain guard, arithmetic, pass decomposition and word layout are retained.",
+        "priority_evidence": "Public contribution or reference predating this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/60",
+        "title": "SSA LIFO-scheduled forward ML-DSA transform",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Credited 30,932-gas benchmark. The scheduling-only parent inherits its packed Montgomery reductions, fixed twiddle constants and straight-line butterflies.",
+        "priority_evidence": "Public contribution or reference predating this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/61",
+        "title": "Overlapping output stores for the forward NTT",
+        "authors": [
+          "ilufor228"
+        ],
+        "relationship": "Reported 30,434 gas using overlapping writes. Its hosted verifier stopped without a verdict. This artifact attains the same figure while retaining one naturally aligned store per output and preserving the arithmetic terms.",
+        "priority_evidence": "Public contribution or reference predating this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+        "title": "Packed ML-DSA forward NTT reference",
+        "authors": [
+          "ZKNoxHQ",
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Defines the packed transform with its noncanonical output, canonical input domain and exact standalone ABI.",
+        "priority_evidence": "Public contribution or reference predating this submission."
+      }
+    ],
+    "discovery_basis": "Tested algebraic packing variants and an overlapping-store layout. They made local proof impractical. Starting from the term-preserving PR 110, independently tested terminal load orders and searched bounded equivalent stack rewrites, then ran the released checker and revm."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttfw256-packed-evm",
+    "artifact_path": "research/artifacts/mldsa-forward-live-stack.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-forward-live-stack.json. The artifact source also includes Python that recompiles immutable PR 110 after reordering terminal inputs, applies all 87 byte-range edits, relocates the two revert jumps, and asserts the intermediate and final SHA-256 digests."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex developed the operand-lifetime search and final stack routing, wrote the replay recipe, and tested the result. PRs 60 and 110 and the upstream ZKNox transform supply the arithmetic and original schedules."
+  },
+  "limitations": "The 498-gas improvement applies to successful zero-value calls to the standalone packed forward transform on Prague. The contract returns the reference’s lazy lane representations. Deployment gas and whole-signature verification costs are outside this measurement. No claim to the lowest gas ever reported is made."
+}

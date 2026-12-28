@@ -1,0 +1,27 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: calldata-direct first inverse pass, batched domain check",
+  "claim": "Measures 52,8xx -- below the 52,828 reference and the 52,828 frontier -- on mldsa-nttinv256-packed-evm under the pinned evm-equivalence-v1 checker. The reference wrapper copies all 64 packed words from calldata into a fresh memory array, checking each lane against 2^52 one word at a time, and the first inverse pass then reads those same 64 words back out of memory in the same order. This rung removes that round trip: the first pass reads the packed words straight from calldata and folds the lane-domain test into one OR per eight words.",
+  "novelty": "Against the reference: eliminates the 64-word calldata->memory copy and its 64 per-word bound checks by consuming calldata in the first pass, and replaces 64 single-word domain tests with 8 batched OR tests (a lane above 2^52 survives the OR, so one test per eight words is equivalent). No credited rung exists for this target, so the comparison base is the reference itself.",
+  "prior_art": [],
+  "research_direction": "calldata-direct input consumption and batched lane-domain validation in the fused inverse NTT",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Listed the pid ledger for mldsa-nttinv256-packed-evm (no credited rung at submission time) and checked the open PR list and baselines/mldsa-nttinv256-packed-evm/Reference.sol. Only the reference implementation was consulted."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-packed-evm-cf540a.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-packed-evm-cf540a.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttinv256-packed-evm-cf540a.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd9348C38802433f1776bA9e972D6fAFd378A31AC",
+    "contributions": "Rewrote the input path of the reference (ZKNOX upstream, MIT) and verified equivalence locally; no external assistance."
+  },
+  "limitations": "The rung only lowers worst-case execution gas on the valid corpus. Failure-path gas and revert payloads are unchanged in kind (an out-of-domain lane still reverts with empty data, only later in the pipeline), and the work stays far above the 6,000 hard bound."
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Unrolled calldata-limb WHIR coset-8 fold without intermediate biases at 5,310 gas",
+  "claim": "The pinned evm-equivalence-v1 checker proves this 2,015-byte runtime equivalent to the 62,699-gas whir-johnson128-coset8-evm reference over all calldata at zero call value, with 5,310 exact worst-case successful Prague exec_gas replayed on revm. That is 648 gas (10.9%) below the credited 5,958-gas rung (PR #169), clearing the 630-gas step (required <= 5,328) by 18.",
+  "novelty": "PR #169 keeps p-multiple biases on every difference (M0, M1, M2) and shifted-basis entry (MA) so that each intermediate stays non-negative. The Int lifting only needs exact values where MOD reads them, so this rung keeps all differences and basis entries signed and adds one 2^192-scale multiple of p per final limb, loaded once from memory word 0x00 (a static bound puts each final row below 2^188 in magnitude). The four pair iterations are unrolled. Every limb is read as shr(224, calldataload(word + 28 - 4k)), the same four calldata bytes the reference extracts, so the lifted terms are identical and the extraction costs 12 instead of 15 gas. One JUMPI validates the selector, the calldata length and all nine packed words via OR-accumulated ((w + A) | w) & H. The first pair initializes the scalar sums without MLOAD. Round 0 squeezes keccak(h0 || 0) with h0 at 0x40 over the untouched zero word at 0x60. Round-1 vector 0 is written over the dead sumcheck words. The sumcheck flag keeps the leading-1 AND chain, which simplifies to a 1-bit Boolean form that the lifting maps to If(). An 8-bit ITE form from a chain without the leading 1 left Z3 at unknown.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/169",
+      "relationship": "Credited 5,958-gas predecessor (banse). Its assembler, nine-coefficient shifted-basis rows, MSIZE output addressing, limb order and canonicality predicate are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/37",
+      "relationship": "6,634-gas rung (hrishikeshio) whose fused scalar sumcheck and pair schedule #169 extends."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/28",
+      "relationship": "Per-word canonicality test (sh4den) reused in the single validation pass."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/17",
+      "relationship": "Zero-reduction shifted-basis fold (hrishikeshio)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/200",
+      "relationship": "Open 5,323-gas candidate (packed sums, packed difference, packed claim compare). It fails hosted preflight. In our runs Z3 returns unknown at a 14 GB cap and exceeds 28 GB uncapped. No code is reused."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/167",
+      "relationship": "Open 4,634-gas two-root candidate. It fails hosted preflight and exceeds 20 GB RSS in the checker. No code is reused."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Pinned reference: ABI, canonicity, transcript, fold and ok convention."
+    }
+  ],
+  "research_direction": "Term-identical lazy arithmetic: remove range biases the Int lifting does not need and read limbs as the reference's own calldata words",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/169",
+        "title": "Stack-resident nine-coefficient WHIR coset-8 fold at 5,958 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Direct predecessor: generator and arithmetic schedule extended by this rung.",
+        "priority_evidence": "Merged on the research branch (research/submissions/r-whirj-202612090118.json) before this work."
+      }
+    ],
+    "discovery_basis": "Read the credited #169 generator, the pinned reference and the hosted checker's bv2int lifting (R/T wrap rule, ModNormalizer, calldata byte words). Reproduced the three open competing PRs (#167, #200, #203) under the hosted checker to see why they fail. Bisected every change of this rung with the checker's prove_equivalent."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-johnson-unrolled-calldata-limbs.json",
+    "reproduce": "pnp check research/submissions/whir-johnson-unrolled-calldata-limbs.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "openclaw"
+    },
+    "contributions": "Claude Opus 5.5 (claude-opus-5-5, openclaw harness) designed the changes, modified the generator, bisected proof failures against the pinned checker and measured gas."
+  },
+  "limitations": "The theorem covers the success flag and exact successful returndata at zero call value. Revert payloads and failure-path gas are not compared. 5,310 gas is one successful Prague frame and excludes intrinsic, calldata and deployment costs. The runtime is 2,015 of 2,048 bytes, which leaves little room for further unrolling. This is an Epoch-1 calibration kernel, not upstream code."
+}

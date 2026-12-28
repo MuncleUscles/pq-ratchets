@@ -1,0 +1,106 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] in 29,102 gas: replication-rotated theta parities and an exact DP carry schedule",
+  "claim": "The shipped Python3 generator prints a 20,107-byte Prague runtime for keccak-f1600-24r-evm whose exact worst-case frame gas is 29,102 on every successful call: 456 below the live PR 68 record (29,558; minimum step 410) and 11,846 below the 40,948 baseline. The artifact ships 24 one-round stage cuts; evm-staged-keccak-v1 proves entry, every stage and exit by CaDiCaL and Z3, so the bytecode computes Keccak-f[1600] on the 800-byte clean-lane interface. Two changes to the PR 68 generator account for the saving: (1) kind-0 theta rotation rotl(C, 1) is computed as chunk 3 of C * (REP4 << 1) (PUSH32+MUL+PUSH1+SHR192 = 14 gas) instead of the masked (C * (2^64+1)) >> 63 form (20 gas): -240 over the 40 kind-0 rotations; (2) keep rows, refresh copies and chi row order come from an exact dynamic programme over carried-lane stack depths minimising refresh DUPs minus carried-lane savings under DUP16 reach and the round-0/23 in-place slot hazards: -216 against the PR 57/58 schedule.",
+  "novelty": "Two changes to the credited PR 68 generator. (1) Theta rotation by replication: PR 68 computes rotl(C, 1) for a clean column parity C as ((C * (2^64 + 1)) >> 63) & (2^64 - 1) in 20 gas; chunk 3 of C * (REP4 << 1) is rotl(C, 1) by the replication identity already used for rho, so PUSH32+MUL+PUSH1+SHR192 (14 gas) replaces it in all 40 kind-0 rotations (-240). (2) Exact carry scheduling: keep rows, refresh copies and chi row order are chosen by a dynamic programme over carried-lane stack depths (state = depth of each carried lane at the round boundary), minimising refresh DUPs minus carried-lane savings (MSTORE + two next-round loads) subject to DUP16 reach for theta loads, D copies and carried-lane loads, and to the in-place slot hazards of rounds 0 and 23 (mid-round hazards are within-row only because a slot's read row equals its sigma partner's write row). The DP carries all five rows in most rounds and orders rows so deep carried lanes are consumed before keep-row pushes bury them (-216 against the PR 57/58 schedule, whose refresh copies the DP mostly eliminates).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/68",
+      "relationship": "Live record at 29,558 gas and direct base: the generator is a fork of its generator; this rung changes only the kind-0 theta rotation and the keep/refresh/row-order schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/65",
+      "relationship": "Fused MUL rotate-and-replicate rounds and exact kind-0 theta, kept through PR 68; its replication identity is reused for the theta rotation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/58",
+      "relationship": "Cross-round stack residency, kept through PR 68; its keep/refresh schedule is replaced by the exact DP."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+      "relationship": "Replicated-lane one-shift rho, in-place slot permutation, complemented lanes and theta/chi schedules, kept through PR 68."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/pythonref/gen_keccak_helper.py",
+      "relationship": "Upstream replicated-lane helper and interface (MIT notice kept in the generator)."
+    }
+  ],
+  "research_direction": "Cheaper theta rotation and exact carry scheduling for the replicated-lane EVM Keccak-f[1600] helper",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "using-system"
+        ],
+        "priority_evidence": "Merged into research on 2026-12-07 19:21 UTC, before this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/68",
+        "relationship": "Direct base generator; this rung changes the kind-0 theta rotation and the keep/refresh/row-order schedule.",
+        "title": "Keccak-f[1600] in 29,558 gas: zero-gap memory slots make every re-replicating load a free clean load"
+      },
+      {
+        "authors": [
+          "instasamer"
+        ],
+        "priority_evidence": "Merged into research on 2026-12-07 18:06 UTC, before this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/65",
+        "relationship": "Fused MUL rotate-and-replicate base inherited through PR 68.",
+        "title": "Keccak-f[1600] in 30,400 gas: one MUL both rotates and replicates each lane"
+      },
+      {
+        "authors": [
+          "kirilaa"
+        ],
+        "priority_evidence": "Merged research PR on this track.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/58",
+        "relationship": "Stack-carry mechanism inherited through PR 68; its schedule is re-optimised by the DP.",
+        "title": "Keccak-f[1600] in 31,233 gas by carrying chi outputs on the stack between rounds"
+      },
+      {
+        "authors": [
+          "David Riudor (riudor)"
+        ],
+        "priority_evidence": "Merged research PR on this track.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+        "relationship": "Replicated-lane design and schedules inherited through PR 68.",
+        "title": "One-shift rho, in-place 25-word state and searched stack schedules"
+      }
+    ],
+    "discovery_basis": "On 2026-12-08 read the credited rungs on this target (PR 56, 57, 58, 65, 68) and their generators and the open pull requests of this repository; no open PR targets keccak-f1600-24r-evm and no credited rung rotates theta parities by replication or searches the carry schedule jointly with chi row order. The theta saving was found by repricing PR 68's exact rotl(C, 1) sequence against the rho replication identity; the carry saving by modelling carried-lane stack depths exactly (theta net +10, refresh copies, keep-row pushes) and proving the mid-round slot hazards are within-row only, which makes chi row order a free scheduling variable the earlier hand-searched schedule did not use."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-f1600-dp-carry-schedule.json",
+    "reproduce": "pnp check research/submissions/keccak-f1600-dp-carry-schedule.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-f1600-dp-carry-schedule.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-68-9915e2668c0e-f4fbe99b1242",
+      "importance": "Direct base and the live record (29,558 gas) this rung is measured against; both savings are modifications of its generator.",
+      "use": "The generator is forked from the PR 68 generator and keeps its zero-gap 64-byte slots, bipartite physical slot order, fused MUL rotate-and-replicate rounds, complement pattern and theta/chi instruction schedules; this rung changes only the kind-0 theta rotation sequence and the keep/refresh/row-order schedule (plus the cut invariants those induce)."
+    },
+    {
+      "id": "pr-65-8f55c5a45f3a-46488cb72b65",
+      "importance": "Origin of the fused MUL rotate-and-replicate round body and the three-round chunk-validity cycle, inherited through PR 68.",
+      "use": "Keeps, through PR 68, the REP4 << r fused replicate-and-rotate rho and the exact kind-0 theta; the new theta rotation reuses its replication identity (chunk 3 of C * (REP4 << 1) is rotl(C, 1))."
+    },
+    {
+      "id": "pr-58-79ffe1e2dd61-0550badd5a27",
+      "importance": "Supplies the cross-round stack-carry mechanism whose keep/refresh choices this rung re-optimises exactly.",
+      "use": "Keeps, through PR 68 and PR 65, the cross-round stack residency (selected chi k = 0 outputs stay on the stack and load by DUP next round); the dynamic programme chooses which rows carry, which carried lanes are refreshed, and the chi row order, replacing its hand-searched schedule."
+    },
+    {
+      "id": "pr-57-ad5deab98efa-09c620c44872",
+      "importance": "Origin of the in-place replicated-lane round body, complement pattern and theta/chi schedules left unchanged here.",
+      "use": "Keeps, through PR 68, PR 65 and PR 58, the replicated-lane one-shift rho, the in-place natural/sigma slot permutation, the lane complement pattern (verified a local optimum of the exact NOT-cost function, 157 NOTs) and the theta/chi instruction schedules (verified at their operand-placement lower bounds: 10 DUPs per theta D block and per chi row)."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8A1Ab975A73F1AD2393Fdd5D788a2fEe6959BAC3",
+    "contributions": "Designed the kind-0 theta rotation via chunk-3 extraction of C * (REP4 << 1), and the exact dynamic programme over carried-lane stack depths that chooses keep rows, refresh copies and chi row order under DUP16 and the round-0/23 slot hazards; implemented both in the PR 68 generator fork, regenerated the stage cut invariants, and verified 29,102 gas on anvil (frame gas) against an independent Python Keccak-f[1600] reference."
+  },
+  "limitations": "Staged interface only: 800 bytes of clean lanes in and out (word i = lane i), as pinned by the target; memory grows 800 -> 1600 bytes (78 gas of expansion included in the 29,102). Runtime is 20,107 bytes. The carry DP is exact over keep sets, refresh subsets and row orders for the fixed theta/chi instruction schedules and slot layout; it does not search different instruction schedules, slot strides or complement patterns (the complement pattern and the theta/chi DUP counts are at proved lower bounds for this architecture, but no global optimality is claimed). The kind-0 theta rotation relies on chunk 3 of C * (REP4 << 1) equalling rotl(C, 1) for clean C, the same replication identity as the rho step; the staged checker proves every stage regardless."
+}

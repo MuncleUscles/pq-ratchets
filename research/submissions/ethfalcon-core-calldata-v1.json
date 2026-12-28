@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Fused Falcon-512 core: direct packed-calldata decode and in-place transform pipeline",
+  "claim": "The candidate reproduces the pinned reference behavior on the local differential corpus (12 canonical cases plus malformed ch, ntth and s2 boundary cases). Built with pinned solc 0.8.37+commit.f401782d, via-IR, optimizer runs 10000, Prague, and metadata disabled, it has a 3,667-byte runtime against the 4,045-byte cap. A local Ganache Shanghai estimate is 1,149,514 gas; this is preliminary, not the official Prague frame-gas metric. The official hosted equivalence preflight is required before any eligibility claim.",
+  "novelty": "Open PR #148 has official preflight 1,168,904 gas and already removes expanded ntth and ch intermediate arrays. This candidate treats those as prior art and goes further across the remaining path: it decodes s2 directly from calldata into the single 512-lane work buffer while computing s2 canonicality and its centered norm in the same pass; checks ntth lanes from packed calldata, then reads them directly in pointwise multiplication; overwrites the forward-NTT buffer with the pointwise product and reuses it for INTT. This removes the separate multiplication output buffer and avoids a 512-word ntth expansion. The known signed-square identity from PR #126 is reused and explicitly not claimed as novel.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/148",
+      "relationship": "Open competing rung on the same target. Official checker result 1,168,904 gas, 3,968 bytes. It removes ntth/ch expansions and uses via-IR; this candidate adds direct s2 decode/norm fusion and in-place multiplication/INTT buffer reuse."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+      "relationship": "Prior art for the signed-square centering identity. Reused, not claimed as novel."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/Reference.sol",
+      "relationship": "Pinned MIT-licensed reference source."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/target.json",
+      "relationship": "Defines the enrolled ABI, baseline, minimum step, gas hard bound, checker and runtime cap."
+    }
+  ],
+  "research_direction": "Fuse packed Falcon lanes with decode and reusable NTT buffers across transform, multiply, and norm stages.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/Reference.sol",
+        "title": "Pinned Falcon-512 core reference",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Behavioral specification and baseline implementation.",
+        "priority_evidence": "Primary pinned baseline used to reconstruct the exact target reference."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/target.json",
+        "title": "Enrolled ethfalcon-core-evm target",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Defines baseline 1,305,990, 13,000 minimum step, hard bound 25,000, runtime cap 4,045, and evm-equivalence-v1.",
+        "priority_evidence": "Official enrolled target manifest and compiler/runtime constraints."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/148",
+        "title": "Concurrent cross-stage expand elimination rung",
+        "authors": [
+          "Renktkt"
+        ],
+        "relationship": "Reviewed as direct competing prior art; official preflight passed at 1,168,904 gas.",
+        "priority_evidence": "Direct competing PR with successful hosted preflight and current measured result."
+      }
+    ],
+    "discovery_basis": "Reviewed current target manifest, protocol pin b27b6f5b, the current research branch, and exact-target PRs on 2026-12-09. PR #148 is open and its official preflight passed at 1,168,904 gas; that pending competitor may change the frontier, which this preflight must recheck. Reference runtime reproduced byte-for-byte at 4,045 bytes; candidate is 3,667 bytes. Local Ganache differential and gas checks are preliminary only; the official Prague checker is authoritative."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-calldata-v1.json",
+    "reproduce": "Compile artifact.source with solc 0.8.37+commit.f401782d, --evm-version prague, --metadata-hash none, --no-cbor-metadata, --optimize, --optimize-runs 10000, --via-ir, --bin-runtime. Compare the result byte-for-byte, then run Open-Mathematics-Check for authoritative equivalence and exec_gas.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2e91d81d8caac7d854cc2370956c4d24c68b1f88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented direct packed-calldata decoding, fused s2 norm computation, and in-place NTT buffer reuse with an AI coding agent under the contributor’s direction. The signed-square identity is cited prior art."
+  },
+  "limitations": "No official hosted equivalence preflight or Prague frame-gas measurement has run for this candidate. Do not treat the local estimate as proof of eligibility. PR #148 remains open and may affect the frontier; its result must be rechecked during this candidate preflight."
+}

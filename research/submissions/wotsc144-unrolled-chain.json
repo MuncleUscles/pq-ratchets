@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Straight-line three-step WOTS+C chain for the 144-bit leanSPHINCS leaf at 12,470 gas",
+  "claim": "For leansphincs-144bit-wotsc-leaf-evm the candidate uses at most 12,470 Prague execution gas on every successful zero-value call, 2,464 gas below the credited 14,934-gas rung (PR 100) and 63,231 below the 75,701-gas reference. The fixed three-step WOTS+C chain is unrolled: the reference loops step 0..2 for each of the 16 chains with branchless selection, while the candidate writes the three step hashes out. The runtime is 905 bytes (cap 2,048) and rebuilds byte for byte from the single-file Solidity source with solc 0.8.37+commit.f401782d, optimizer on, 200 runs, metadata hash none. The successful path has no input-dependent branch and the three steps are fixed, so 12,470 is the gas of every successful call.",
+  "novelty": "The credited rung (PR 100) still runs a three-iteration loop for each of the 16 WOTS+C chains. This rung removes the loop control from that fixed trip count: each of the three step hashes is emitted as its own block, with the same branchless y <- y xor ((y xor h) & -(d <= step)) selection and the same 68-byte hash layout. It saves 2,464 gas (16.5% of the previous rung) without changing the ABI, the validation order, the encoding hash, the leaf preimage layout, or the returned word.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/76d16b2fe5ace3bca76db9be897fd4c5a5cd0ea6/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Enrolled Solidity reference for the 144-bit WOTS+C leaf verifier, 75,701 gas. Defines the ABI, validation order, encoding hash, fixed three-step chain and return word; all are kept."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/100",
+      "relationship": "Credited 14,934-gas rung (kirilaa), the immediate prior best. It introduced the direct 338-byte leaf preimage and the 68-byte per-step hash layout, but kept the three-iteration step loop. This rung only unrolls that fixed loop; the layout and branchless selection are reused."
+    }
+  ],
+  "research_direction": "Removing fixed-trip-count loop control from the leanSPHINCS WOTS+C leaf verifier",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/76d16b2fe5ace3bca76db9be897fd4c5a5cd0ea6/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+        "title": "Enrolled Solidity WOTS+C 144-bit reference",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Defines the enrolled 144-bit WOTS+C ABI, validation order, encoding hash, fixed three-step chain and return word.",
+        "priority_evidence": "Reference published in enrollment PR 99 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/100",
+        "title": "Direct assembly of the 338-byte leanSPHINCS WOTS+C leaf preimage",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Immediate prior best (14,934 gas); its memory layout and branchless step selection are reused.",
+        "priority_evidence": "Merged and credited 2026-12-08."
+      }
+    ],
+    "discovery_basis": "Read the enrolled reference, the credited PR 100 artifact and submission, and the live ledger. The change was derived by compiling the fixed three-step loop straight-line and comparing return data and gas against PR 100 on random valid calldata."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc144-unrolled-chain.json",
+    "reproduce": "pnp check research/submissions/wotsc144-unrolled-chain.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and runs the local evm-equivalence-v1 diagnostic; pnp preflight <PR> --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAfc7333a001d06FBCe97D77CdBB43411c36eDb31",
+    "contributions": "Unrolled the fixed three-step chain, recompiled with the pinned compiler, and compared return data and gas against the credited PR 100 bytecode on 120 random valid calldata."
+  },
+  "limitations": "The theorem covers successful-call return data and the success flag at zero call value; revert payloads and failure-path gas are not compared. The gas figure is a local diagnostic (Windows, @ethereumjs/evm Prague) until pnp check and hosted preflight confirm it. 12,470 gas is above the 2,500 hard bound and no optimality is claimed. Nothing here is a security statement about SPHINCS+."
+}

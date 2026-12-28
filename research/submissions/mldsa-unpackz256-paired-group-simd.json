@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Paired-group SIMD ML-DSA-44 z decoder at 34,632 worst-case EVM gas",
+  "claim": "The mldsa-unpackz256-packed-evm kernel (upstream ZKNox ETHDILITHIUM unpackZPacked, ML-DSA-44, full size) uses at most 34,632 execution gas on successful Prague EVM calls, beating the credited frontier of 39,487 (mldsa-unpackz256-two-stage-spread) by 4,855 gas (6.3x the 770-gas min_step_delta) and the pinned reference baseline of 76,592 by 41,960 gas. The runtime bytecode is 13,100 bytes and rebuilds byte for byte from the artifact's single-file Yul source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, optimizer disabled). The pinned evm-equivalence-v1 checker proves exact equivalence to Reference.sol (same success flag and returndata for all calldata at zero call value) and measures 34,632 worst-case execution gas.",
+  "novelty": "Extends the credited two-stage-spread frontier: phase 1 byte-reversal staging and the two-stage SWAR spread are inherited unchanged, but phase 2 processes two consecutive 9-byte groups simultaneously in paired 32-bit subfields of each 64-bit lane. The first group spreads into the low subfield; the second uses multiplier 2^32 + 2^78 and mask M18X4 << 32 so its fields land in the high subfield. One shared-offset computation with paired constants P(c) (c in both subfield offsets) serves the norm check and canonicalization of both groups: no carry or borrow crosses the subfield boundary (x < 2^25 per subfield; q*bit is a sum of disjoint 23-bit terms spaced 32 bits apart). The two output words unpack via P & lanes(2^32-1) and (P>>32) & lanes(2^32-1), and the norm flag is iszero(and(not(acc), P(2^24))). This saves 38 gas per pair over 128 pairs minus 9 gas of extra constant pushes = 4,855 gas, and shrinks bytecode from 14,544 to 13,100 bytes. A group pair is exactly the checker's 18-byte partition block.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream unpackZPacked (MIT, ZKNOX): defines the 9-byte group layout, SWAR lane spread, norm bounds and canonicalization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/mldsa-unpackz256-two-stage-spread.json",
+      "relationship": "Credited frontier rung at 39,487 gas: phase 1 byte-reversal and two-stage spread inherited unchanged; this rung changes only phase 2 group processing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/mldsa-unpackz256-1phase-unrolled.json",
+      "relationship": "Earlier credited rung at 44,079 gas (single-phase unrolled); compared for scheduling ideas, not used."
+    }
+  ],
+  "research_direction": "SIMD pairing of adjacent 9-byte groups in 32-bit subfields of packed 64-bit lanes",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX_dilithium_core_packed.sol, unpackZPacked",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) defining the 9-byte group layout, SWAR lane spread, norm bounds and canonicalization.",
+        "priority_evidence": "Pinned upstream commit f85ca80c, enrolled by the track (Epoch 2) before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/142",
+        "title": "Decode ML-DSA-44 response coefficients in 39,487 gas with a two-stage spread",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Credited frontier on this target. Its phase 1 byte-reversal staging and two-stage SWAR spread are inherited unchanged; what changes is phase 2, which now processes two consecutive 9-byte groups simultaneously in paired 32-bit subfields of each 64-bit lane with one shared-offset norm/canonicalization computation.",
+        "priority_evidence": "Merged into research and credited at 39,487 gas before this pull request (verified via pnp list on 2026-12-09)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/95",
+        "title": "Four-lane unpackZ decoder with reversed input and shared-offset tests",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Earlier credited rung whose MIT-licensed generator structure and shared-offset tests the frontier (and therefore this rung) builds on; attribution retained in the artifact source header.",
+        "priority_evidence": "Merged into research before this pull request."
+      }
+    ],
+    "discovery_basis": "Surveyed credited rungs via pnp list (frontier 39,487, PR #142) and open PRs against research (best open unpackZ PRs at 40,501 and 41,001 gas, both above the frontier) on 2026-12-09. The paired-subfield phase-2 transformation was derived from the frontier artifact's structure and verified locally with the pinned checker in local-dev mode (exec_gas 34,632) plus concrete anvil differential tests against Reference and frontier outputs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-paired-group-simd.json",
+    "reproduce": "pnp check research/submissions/mldsa-unpackz256-paired-group-simd.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, optimizer disabled, Yul) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic reporting exec_gas 34,632; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xEB2bD52C57c3Eac684F0Ced747cCf11A37Be3680",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-assisted (Muse Spark): surveyed the live frontier and open PRs, derived the paired-group SIMD phase-2 transformation of the credited two-stage-spread artifact, generated the Yul source, and verified equivalence and gas with the local pinned checker and anvil differential tests. Upstream and frontier attributions are retained in the artifact source header."
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata at zero call value; revert payloads and failure-path gas are not compared (the kernel has no revert path on well-formed selector/length input, matching the reference guard behavior). 34,632 gas remains well above the 6,000 hard bound, so further rungs remain possible. Local-dev checker output is a diagnostic; production evidence is the hosted preflight on the exact PR bytes."
+}

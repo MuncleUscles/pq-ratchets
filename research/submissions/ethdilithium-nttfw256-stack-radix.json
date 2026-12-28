@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Stack-resident radix-4/8/8 forward NTT for ETHDILITHIUM at 104,562 gas, with term-identical butterflies",
+  "claim": "On the pinned ethdilithium-nttfw256-evm target the 2,254-byte Prague runtime (2,353-byte cap) uses 104,562 worst-case execution gas on a successful call. That is 161,161 gas (60.6%) below the 265,723-gas upstream baseline. The pinned evm-equivalence-v1 checker proves equal success flags and success return data for all calldata at zero value, and the maximum replays on revm (Anvil 1.7.1). Every butterfly computes upstream's exact mulmod(V, S, q), addmod(U, q - V, q) and addmod(U, V, q), and the output packing is upstream's XOR chain. All 32 returned words are therefore the same Z3 terms as the reference's, and the checker decides the success pair without a solver call.",
+  "novelty": "This is the first rung on this target. Upstream copies the input into a dynamic array, expands it to 256 words, runs eight radix-2 layers as nested loops that read and write memory for every butterfly and re-extract a twiddle per group, then compacts. This rung keeps the arithmetic and replaces the data movement. (1) Layers 1-2 are radix-4 blocks fused with the lane range check and lane extraction straight from calldata; their three twiddles are immediates. (2) Layers 3-5 and 6-8 are radix-8 blocks whose eight coefficients stay on the EVM stack, so each coefficient makes 3 memory round trips instead of 8. (3) Each radix-8 block reads its 7 twiddles from one MLOAD of a 21-byte record. The 36 records are PUSH21 instructions after the code, so the code stays valid and opcode-clean, and one CODECOPY places them. (4) The last stage packs its eight coefficients into the output word in place. A hand-scheduled stack (q held on the stack and DUPed) keeps it under the 2,353-byte cap. It is emitted as Yul verbatim, and the source carries the full annotated listing. Keeping the butterflies term-identical to upstream is deliberate: lazy (unreduced) variants of the same schedule run at about 87,500 gas, but proving them needed more than 15 GB and 15 minutes of Z3 locally.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethdilithium-nttfw256-evm/Reference.sol",
+      "relationship": "Defines nttFw over the 32-word compact layout, the lane checks, the psirev table and the 265,723-gas baseline (ZKNoxHQ/ETHDILITHIUM@f9f4fe1d, MIT)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/60",
+      "relationship": "Straight-line SWAR Montgomery forward NTT for the separate mldsa-nttfw256-packed-evm target (13,772 B, far over this target's cap). It is not used here: this rung keeps upstream's mulmod/addmod arithmetic and loops over blocks to fit 2,353 bytes."
+    }
+  ],
+  "research_direction": "Codesize-capped, proof-friendly NTT scheduling: stack-resident radix blocks with term-identical modular butterflies",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol nttFw",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function and twiddle table; the butterflies are reproduced exactly.",
+        "priority_evidence": "Pinned upstream commit, MIT."
+      }
+    ],
+    "discovery_basis": "Checked pnp list (no rung on this target, enrolled in PR #66) and every open pq-ratchets PR before writing; none targets ethdilithium-nttfw256-evm. Radix-2^k NTT blocking and register-resident butterflies are standard techniques; no priority is claimed for them. The specific choices here are fitting them under the codesize cap with PUSH21 twiddle records and keeping the returned terms identical to the reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-stack-radix.json",
+    "reproduce": "solc 0.8.37 --strict-assembly --evm-version prague --bin on artifact.source (unoptimized Yul with one verbatim block, listing in comments) reproduces the bytecode. The pinned RatchetV1 checker (protocol 47db91f) reports exec_gas 104562 locally in about 10 seconds; pnp preflight PR_NUMBER --wait runs it isolated.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2f5762345B235d6F9F0111aA15756Ec595A3b265",
+    "contributions": "The contributor (GitHub sh4den) directed the work. Claude (Anthropic) designed the block schedule and the twiddle-record layout, wrote the stack-scheduling assembler that emits the Yul, matched the output terms to the reference, and ran the differential tests and the pinned checker locally. Arithmetic and twiddles are upstream's (ZKNOX, MIT)."
+  },
+  "limitations": "Fixed benchmark: worst-case execution frame gas of successful zero-value Prague calls. It excludes intrinsic and failure-path gas and the rest of a Dilithium verifier. Revert payloads are empty, which the theorem does not compare. The source is a Yul verbatim block generated by a stack scheduler, so it is readable only through the listing comments. The modular arithmetic is upstream's unchanged: lazy reduction or SWAR lanes would cut gas further but cost much more to prove. The 6,000-gas hard bound is not approached."
+}

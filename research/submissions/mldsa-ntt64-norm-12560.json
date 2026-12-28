@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-ntt64-norm-evm: 12,560 gas (-2,309 gas) via dual-channel T = 2^135 packed cyclic radix-4 NTT and fused norm gather",
+  "claim": "Reduces mldsa-ntt64-norm-evm worst-case execution gas under pinned evm-equivalence-v1 from 14,869 to 12,560 gas (-2,309 gas, clearing the 2,300-gas step by 9 gas) in 11,391 runtime bytes (well within the 24,576-byte cap) by splitting the 64 odd roots into two coset channels packed in a single 256-bit word at radix T = 2^135, running two register-resident 16-word cyclic radix-4 transforms on stack, and fusing canonicality + infinity-norm checks into four-word outer gathers.",
+  "novelty": "Improves on the 14,869-gas live record (r-mldsa64-202612082328.json) by packing both odd-root channels (psi*omega^j and psi^3*omega^j) into one 256-bit word with radix T = 2^135 and projection multiplier H = 2^121 * m = 8192 (mod q) so EVM MUL by H discards all high-channel terms without division, running both 16-word cyclic radix-4 transforms completely register-resident on stack, and fusing the canonicality and norm-bound checks into tiled four-word gathers.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets live record r-mldsa64-202612082328.json (14,869 gas)",
+      "relationship": "Prior best mldsa-ntt64-norm-evm runtime at 14,869 gas / 8,840 bytes; we cut 2,309 gas to 12,560 gas via dual-channel T = 2^135 packed cyclic radix-4 transforms and fused norm gathers."
+    }
+  ],
+  "research_direction": "Dual-channel word-packed cyclic radix-4 NTT scheduling and fused norm-bound verification for ML-DSA-64 in EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspected the mldsa-ntt64-norm-evm reference and live 14,869-gas record (no open competitor PRs). Designed the T = 2^135 dual-channel packing, proved integer range bounds across all canonical inputs in bounds(), generated Yul runtime rebuilding byte-for-byte with solc 0.8.37, and verified with unmodified verify_ratchet.py --local-dev (pinned Z3 5.5.0.0, pass at 12,560 gas)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-ntt64-norm-12560.json",
+    "reproduce": "pnp check research/submissions/mldsa-ntt64-norm-12560.json runs static checks and local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes-agent"
+    },
+    "contributions": "Designed the dual-channel T = 2^135 packed cyclic radix-4 NTT and fused norm-gather Yul runtime, verified exact solc 0.8.37 rebuild and unmodified verify_ratchet.py --local-dev pass at 12,560 gas in 11,391 bytes."
+  },
+  "limitations": "Per evm-equivalence-v1, equivalence covers success flag and successful returndata across all inputs, not revert payloads or failure-path gas. Worst-case gas is 12,560 vs the 10,000 hard bound."
+}

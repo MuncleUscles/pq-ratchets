@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT in 69,006 gas via stack-preloaded 15-root frames, continuation-threaded Pass 2, and backwards-searched DAG schedule",
+  "claim": "The ZKNox ETHDILITHIUM 256-point forward NTT over q = 8,380,417 (ethdilithium-nttfw256-evm, selector 0xdf496439) reaches 69,006 Prague execution gas in 2,353 runtime bytes (exact max_codesize cap) under evm-equivalence-v1. Compared with the 71,662-gas, 2,322-byte live record in PR #131, this saves 2,656 execution gas (3.71%, clearing the 2,650-gas min_step_delta) while preserving exact reference modular terms so pinned Z3 5.5.0.0 discharges all paths in ~0.45s (QF_BV, zero BV2Int fallbacks).",
+  "novelty": "Builds on PR #131's two radix-16 passes and radix-8 gather by removing all Pass-2 twiddle memory unpacking and loop control while fitting within the 2,353-byte cap: (1) Full 15-root stack-preloaded column frames with direct continuation threading: whereas PR #131 packed seven terminal roots per column into a PUSH21 stored at MEM[0] and ran 7 MLOAD+PUSH1+SHR sequences per row (112 memory unpacks total) plus a loop termination test, each of the 16 row frames now preloads all 15 canonical roots, its row base offset, and its continuation address (@row or @done) in reverse stack order so each Pass-2 iteration terminates with a single JUMP and zero memory twiddle loads. (2) Backwards-searched Pass-2 stack schedule over the reference butterfly DAG with balanced XOR lane packing (h32/h64/h128): eliminates redundant PUSH3 q literals and minimizes DUP/SWAP cost across the four Pass-2 layers while keeping every MULMOD, ADDMOD, q - V, and XOR packing term identical to Reference.sol. (3) Descending Pass-1 column stride (-4 via ~3) and algebraic entry-guard mask synthesis: derives the 0xff800000... eight-lane overflow mask directly from the already-pushed 0x1fff... bias constant via (bias & (bias << 4)) << 19, saving a 33-byte PUSH32 literal so all 16 full 15-root frames fit within 2,353 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/131",
+      "relationship": "Direct live frontier (71,662 gas, 2,322 bytes). Supplies the two-pass radix-16 decomposition, radix-8 gather, paired MSIZE-appended Pass-1 stores, and SWAR canonical-lane guard. This rung eliminates PR #131's 112 Pass-2 memory twiddle unpacks and loop test via full 15-root continuation-threaded stack frames and a backwards-searched Pass-2 schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/124",
+      "relationship": "Earlier 74,524-gas ETHDILITHIUM forward NTT introducing 3+2+3 stack-preloaded twiddles and pre-pushed q."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/228",
+      "relationship": "Demonstrated backwards/beam-searched stack scheduling over the ML-DSA forward NTT butterfly DAG on the uncapped mldsa-nttfw256-packed-evm target (29,916 gas)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Pinned upstream MIT reference (265,723 gas baseline) defining nttFw over 32-word compact 8x32-bit layout with strict < q input domain."
+    }
+  ],
+  "research_direction": "Minimize ETHDILITHIUM forward NTT gas under the 2,353-byte cap via full stack-preloaded 15-root frames, continuation threading, and DAG stack scheduling.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/131",
+        "title": "ETHDILITHIUM forward NTT in two radix-16 passes at 71,662 gas",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Direct live frontier (71,662 gas); this submission retains its radix-8 gather and two-pass structure while replacing Pass-2 memory-unpacked twiddles and scheduling.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/124",
+        "title": "ratchet(ethdilithium-nttfw256-evm): 3+2+3 stack-preloaded pre-pushed-q NTT at 74,524 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Prior stack-preloaded twiddle and pre-pushed-q schedule for ETHDILITHIUM forward NTT.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNox ETHDILITHIUM forward NTT reference",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream pinned MIT reference specification (265,723 gas).",
+        "priority_evidence": "Pinned commit f9f4fe1d84e68304b425e054c273c276fe44ba11."
+      }
+    ],
+    "discovery_basis": "Audited all merged ethdilithium-nttfw256-evm rungs and open PRs (PR #131 at 71,662 gas is the live frontier with no passing open PR). Confirmed that Reference.sol's unmasked XOR output compaction causes algebraic SWAR rewrites to hit opaque BV2Int(XOR) fallbacks in bv2int.py, while term-preserving schedules verify in <1s under QF_BV; therefore targeted PR #131's Pass-2 memory twiddle loads, loop branch, PUSH3 q overhead, and PUSH32 guard mask to save 2,656 gas within the 2,353-byte cap."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-preloaded-frames-69006.json",
+    "reproduce": "Run pnp check research/submissions/ethdilithium-nttfw256-preloaded-frames-69006.json. The artifact embeds the complete MIT-licensed Yul source rebuilding byte-for-byte to 2,353 runtime bytes under solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin; evm-equivalence-v1 proves all-calldata equivalence via QF_BV and witnesses 69,006 Prague execution gas on revm.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gemini-4-neon+gpt-6.2-astra",
+      "harness": "hermes-agent"
+    },
+    "contributions": "Lord-Bogdanoff with Hermes Agent (gemini-4-neon + gpt-6.2-astra) designed, searched, assembled, and verified the 15-root preloaded stack frames, continuation-threaded Pass-2 schedule, descending Pass-1 loop, and algebraic guard mask derivation. Credits evgk (PR #131) and earlier ETHDILITHIUM NTT contributors (PRs #71, #79, #96, #106, #124) for the radix-8 gather and pre-pushed-q butterfly foundation, and ZKNoxHQ for the MIT upstream reference."
+  },
+  "limitations": "Proves equivalence of success flag and canonical return data across all zero-value calldata under Prague; revert payloads and revert-path gas are not compared. Term-preserving schedule keeps QF_BV verification under 1s but leaves larger algebraic SWAR reductions (blocked on upstream bv2int.py XOR-disjointness lifting) for future checker updates."
+}

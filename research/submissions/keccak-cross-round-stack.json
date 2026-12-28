@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] in 31,233 gas by carrying chi outputs on the stack between rounds",
+  "claim": "For the full 24-round, 800-byte clean-lane Keccak-f[1600] interface, the candidate uses 31,233 Prague execution gas, 783 below the 32,016-gas PR 57 implementation. Entry, 24 one-round stages and exit are covered by the submitted cut invariants.",
+  "novelty": "Each chi row ends with lane (0,y). Selected final outputs remain on stack, replacing one MSTORE and two later MLOADs with DUPs. A search over row subsets and post-theta copies chooses 24 schedules subject to DUP16. At cuts each retained lane moves from its old memory constraint to the exact stack index. No assumption is made about stale memory.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+      "relationship": "Provides the actual baseline generator, in-place layout, complemented lanes and optimized within-round schedules used by this implementation."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/pythonref/gen_keccak_helper.py",
+      "relationship": "Provides the upstream replicated lane representation and production helper interface."
+    }
+  ],
+  "research_direction": "Cross-round EVM stack allocation for the production Keccak-f[1600] clean-lane helper",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+        "title": "One-shift rho and in-place Keccak helper",
+        "authors": [
+          "David Riudor (riudor)"
+        ],
+        "relationship": "Provides the actual baseline generator, in-place layout, complemented lanes and optimized within-round schedules used by this implementation.",
+        "priority_evidence": "Source revision or merged research PR predates this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/pythonref/gen_keccak_helper.py",
+        "title": "ETHFALCON Keccak helper generator",
+        "authors": [
+          "ZKNoxHQ/ETHFALCON contributors"
+        ],
+        "relationship": "Provides the upstream replicated lane representation and production helper interface.",
+        "priority_evidence": "Source revision or merged research PR predates this submission."
+      }
+    ],
+    "discovery_basis": "Checked all five open research PR inventories, the merged target rungs and the pinned generator. Compared stack residency against the credited 32,016-gas generator in PR 57."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-cross-round-stack.json",
+    "reproduce": "pnp check research/submissions/keccak-cross-round-stack.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-cross-round-stack.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-57-ad5deab98efa-09c620c44872",
+      "use": "Reuses the PR 57 generator, in-place slot permutation, complemented lanes, and theta/chi instruction schedules. The stage descriptions inherit its replicated-lane semantics.",
+      "importance": "This is the direct algorithmic base. Its last-output ordering makes cross-round retention possible and its 32,016 gas result is the performance comparison."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x089aE2d7EFD134A5d5a41A334435A28A35D43DE3",
+    "contributions": "Codex, for kirilaa, developed the cross-round stack allocation search, adapted the credited generator, constructed the matching cut invariants, and prepared the submission."
+  },
+  "limitations": "The judged domain is exactly 800 input bytes carrying 25 clean 64-bit lanes, with Prague execution gas. The result establishes one rung, without an optimality claim over schedules or EVM programs. SHAKE absorption and the upstream 801-byte interface are outside this helper."
+}

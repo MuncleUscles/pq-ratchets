@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Fold eight WHIR evaluations in place for 23,395 worst-case EVM gas",
+  "claim": "On the pinned whir-pcs-fold-evm target the 3,383-byte Prague runtime uses 23,395 worst-case execution gas on a successful call, down 104,447 gas (81.70%) from 127,842. The local equivalence checker compares success flags and successful return bytes, including the final Fiat–Shamir digest and the five folded field limbs. The maximum was replayed on Anvil 1.7.1.",
+  "novelty": "One mutable 40-word layer and three fixed scratch regions serve all seven extension products. Coefficients on each schoolbook diagonal are accumulated directly, the four high-degree terms are reduced in descending order, and the 4+2+1 pair schedule is explicit. The final state is absorbed against the first five layer words in place. The hash inputs, field operations, canonical input checks and ABI come from the reference.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/targets/whir-pcs-fold-evm/Reference.sol",
+      "relationship": "Defines the field, challenge transcript, canonical decoder, batch, return data and naive 127,842-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/tests/fixtures/ratchet/launch/whir-pcs-fold-evm/mild.sol",
+      "relationship": "Earlier public checker fixture fuses an output allocation and uses an unchecked reduction loop. The present implementation also replaces the heap layers, builds coefficient diagonals directly and schedules every pair explicitly."
+    }
+  ],
+  "research_direction": "Quantitative gas frontier for a fixed-shape eight-evaluation WHIR-style folding round.",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Compared the pinned target and its public mild fixture, the live Studionet frontier and open research PRs on pq-ratchets. There was no prior credited rung when the candidate was measured. The implementation uses standard schoolbook polynomial arithmetic and in-place compaction. No broad priority claim is made for those techniques.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/targets/whir-pcs-fold-evm/Reference.sol",
+        "title": "WHIR-style KoalaBear folding reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the complete function optimized and its behavioral specification.",
+        "priority_evidence": "Public reference in protocol commit 414524c6, predating this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/tests/fixtures/ratchet/launch/whir-pcs-fold-evm/mild.sol",
+        "title": "Mild WHIR fold checker fixture",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies a previously published example that reduces allocation and loop overhead.",
+        "priority_evidence": "Present in the same pinned checker commit before this implementation was written."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-inplace-fold.json",
+    "reproduce": "Compile the embedded Solidity with solc 0.8.37+commit.f401782d --via-ir --optimize --optimize-runs 10000 --evm-version prague --metadata-hash none --no-cbor-metadata --bin-runtime. Run pnp check research/submissions/whir-inplace-fold.json using RATCHET_PYTHON with the pinned Z3 and Anvil 1.7.1. Run pnp preflight PR_NUMBER --wait for the hosted isolated checker.",
+    "ratchet": "whir-pcs-fold-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8562799a4d8AC66F732fd47aF5c20018FF509f8F",
+    "contributions": "Edgars directed the Ratchets contribution. Codex constructed the in-place Solidity/Yul runtime, compared compiler configurations, and ran the pinned local equivalence and gas-replay diagnostics."
+  },
+  "limitations": "This one fixed eight-point benchmark measures worst-case execution frame gas on successful zero-value calls under Prague. It excludes transaction intrinsic and deployment costs, failure-path gas, and gas for a complete WHIR verifier. The runtime grows from 1,996 to 3,383 bytes. The local result is diagnostic; hosted exact-revision preflight supplies production evidence. The 3,000-gas protocol floor is not an optimality claim."
+}

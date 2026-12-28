@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Re-scheduled ML-DSA inverse NTT at 35,275 gas (mldsa-nttinv256-packed-evm)",
+  "claim": "The mldsa-nttinv256-packed-evm kernel uses at most 35,275 execution gas on successful Prague zero-value calls within 18,755 B runtime bytecode (61,715-char pure Yul source), down from the 35,866-gas current best nttinv-fused-straightline (-591 gas, -1.65%, required step 530) and down from the 52,828-gas pinned baseline. No expression, intermediate value or domain check changes: every arithmetic term, OR packing tree and bias is identical to the incumbent. Only statement scheduling changes to cut stack shuffling (SWAP/DUP): the accumulated OR domain check is deferred, butterfly ADDMODs are issued earlier, the final pass order is adjusted, and sum relocation is reduced. Equivalence validated locally against the incumbent and reference bytecode on 172 boundary, asymmetric-extreme, checkerboard, adversarial, random and invalid-calldata inputs; bytecode rebuilt byte-exact from source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague).",
+  "novelty": "Against the 35,866-gas nttinv-fused-straightline rung: pure statement re-scheduling of the incumbent straight-line program. All intermediate values are unchanged, so equivalence follows the incumbent proof shape; the saving comes entirely from fewer SWAP/DUP stack operations (deferred OR-check accumulation, earlier butterfly ADDMOD issue, final-pass ordering, reduced sum relocation).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttInv(uint256[64]) ABI (selector 0xb67233f5), < 2^52 lane precondition, packed 4x64-bit layout, inverse twiddles, canonical [0, q) output semantics, and 52,828-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttinv-fused-straightline.json",
+      "relationship": "Current best rung on mldsa-nttinv256-packed-evm (35,866 gas): straight-line fused Pass 1+2 on-stack pipeline, inline twiddles, accumulated OR domain check, unrolled final pass. This submission keeps that architecture and only makes Pass 1 sums lazy (ADDMOD to ADD) plus the re-derived bias ladder, cutting 1,024 gas."
+    }
+  ],
+  "research_direction": "Stack-scheduling optimization of the straight-line ML-DSA-44 packed inverse NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttinv-fused-straightline.json",
+        "title": "Straight-line fused inverse NTT for ML-DSA at 35,866 gas (mldsa-nttinv256-packed-evm)",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Prior best rung; its fused straight-line architecture, twiddle immediates and final pass are carried forward, with Pass 1 sums made lazy and biases raised.",
+        "priority_evidence": "Merged rung on branch research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttInvMontPackedRawFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, inverse twiddle table, and 52,828-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2."
+      }
+    ],
+    "discovery_basis": "Profiled the incumbent kernel: Pass 1 spends 128 ADDMODs reducing butterfly sums that downstream stages only consume modulo q. Replaced them with plain ADDs carried lazily (< 2q), then re-derived operand bounds stage by stage (stored sums < 16q, final-pass sums < 32q/< 64q) and raised each butterfly bias by exact multiples of q, including doubling the final-pass q8/q6/q3 biases, so differences stay positive in-lane and Montgomery outputs stay below 2q. Validated equivalence against incumbent and reference bytecode on asymmetric extreme lane patterns (block-wise max/zero, half-max/half-zero), boundary values and invalid calldata."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttinv-lazy-swar-pack.json",
+    "reproduce": "Rebuild bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and compare to artifact.bytecode; run the pinned evm-equivalence-v1 checker via hosted preflight (comment Open-Mathematics-Check on the PR).",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x34C6DdDC374d4E40275b07c8285ed4C02b6D45b0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "0xbugx2, with Muse (Anthropic). Credits: acastellana (nttinv-fused-straightline incumbent architecture); ZKNoxHQ/ETHDILITHIUM (Reference.sol upstream ML-DSA-44 packed inverse NTT, MIT)."
+  },
+  "limitations": "Scheduling-only change: gains are bounded by the incumbent stack layout and do not alter the algorithmic structure. Correctness rests on the incumbent intermediate values being preserved exactly, validated locally on 172 cases against incumbent and reference bytecode."
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "whir-pcs-fold-evm: 3,899 gas via signed dual-channel L+R*H packing and zero-spill scheduling",
+  "claim": "Reduces whir-pcs-fold-evm worst-case Prague execution gas from 5,235 to 3,899 (-1,336 gas, -25.5%, clearing the 1,280-gas minimum step by 56 gas) at 3,151 runtime bytes, verified by evm-equivalence-v1.",
+  "novelty": "Pairs opposite-half KoalaBear^5 evaluations into signed dual-channel words L + R*H with B = 2^105 and R == -1 (mod p), applies both extension-field linear maps before modular projection, recovers biased L by low bitmask and L - H by MOD p simultaneously, and eliminates all field-intermediate memory spills.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research/artifacts/whir-lazy-stack-fold.json (5,235 gas, 2,547 B)",
+      "relationship": "Previous live frontier for whir-pcs-fold-evm; superseded by 1,336 gas via dual-channel L+R*H packing and zero field-intermediate spills."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets research/artifacts/whir-inplace-fold.json",
+      "relationship": "Earlier credited WHIR folding rung; replaced by unspilled dual-channel interpolation."
+    }
+  ],
+  "research_direction": "Dual-channel signed packing and zero-spill stack scheduling for WHIR KoalaBear^5 coset-8 folding on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked all merged whir-pcs-fold-evm rungs (whir-inplace-fold, whir-lazy-stack-fold at 5,235 gas) and open PRs on MuncleUscles/pq-ratchets (no open competing PR on whir-pcs-fold-evm). Developed a clean-room Yul generator using signed dual-channel L+R*H packing with simultaneous mask/mod projection and zero intermediate memory spills."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-pcs-fold-dual-channel-3899.json",
+    "reproduce": "pnp check research/submissions/whir-pcs-fold-dual-channel-3899.json runs static checks and local evm-equivalence-v1; solc-0.8.37 --strict-assembly --evm-version prague --bin rebuilds the exact 3,151-byte runtime; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "whir-pcs-fold-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes-agent"
+    },
+    "contributions": "Designed signed dual-channel L+R*H packing with simultaneous mask/mod extraction and zero-spill stack schedule for whir-pcs-fold-evm, verified byte-for-byte with solc 0.8.37 Prague and unmodified evm-equivalence-v1 with pinned Z3."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 3,899-gas runtime remains 899 gas above the 3,000-gas hard bound."
+}

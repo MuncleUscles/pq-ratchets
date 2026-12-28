@@ -1,0 +1,106 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS coset-8 fold at 13,447 gas: stack-resident K=2 challenge masks, deferred reduction, and inlined HM-consuming tower reduction",
+  "claim": "For leanpcs-gf128-mulfield-coset8-evm (foldCoset8(uint256[8],uint256[3],uint256): 3-level WHIR coset-8 fold over K = GF(2)[Y]/(Y^64 + Y^4 + Y^3 + Y + 1), E = K[X]/(X^2 + YX + 1)), the candidate uses 13,447 Prague execution gas on every successful call, 147,746 gas (91.66%) below the 161,193-gas pinned reference and 1,667 gas (11.03%) below the 15,114-gas live frontier (PR #146; required step 1,600, threshold <= 13,514). Runtime bytecode is 2,032 bytes (16 bytes below the 2,048-byte cap) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off). Like the reference it reverts iff calldatasize < 388, selector != 0xebfa1a74, or any of the 12 field inputs has a nonzero upper 128-bit half, and returns identical (folded, ok) words on every valid calldata (local evm_miter diagnostic: pairs={'bv': 7, 'int': 0, 'skipped': 8, 'refined': 0} in 36.5 s).",
+  "novelty": "Combining PR #146's deferred tower recombination and 4-reduction algebraic fold tree with the role-flipped stack-resident K=2 multiplier from PR #152 cuts 1,667 gas below PR #146 within 2,032 runtime bytes via five coordinated changes: (1) Role-flipped stack-resident per-challenge K=2 masks: @build_masks constructs the 8 three-lane 80-bit masks m0..m7 of each challenge ONCE (3x for r0, r1, r2 instead of 7x) and keeps them stack-resident across all 4 r0 products, 2 r1 products, and 1 r2 product, with odd masks m1<<1, m3<<1, m5<<1, m7<<1 pre-shifted left by 1 bit at zero extra gas. (2) K=2 double-bit Horner with deferred tower recombination: @mul_unred expands operand x via a binary-tree 3-lane byte broadcast (keeping h0 unsplit through Tiles 3 and 2 so peak stack depth stays <= 16 with return PC on stack and zero spills), halves inner-loop shifts from 15 SHL 1 to 7 SHL 2 per 16-bit tile (saving 224 shifts), leaves Tile 3 unmasked, and defers wd ^= wd << 128 until reduction. (3) Compact zero-extra-gas mask tree: @build_masks derives Level-1/2 upper masks via XOR complement (x ^ (x & M_lo), -81 B at zero extra gas) and shares M0F_1/MF0_1 and M0F/MF0 with zero POPs (-116 B, -18 gas), freeing code space to inline all 4 tower reductions. (4) Four inlined HM-consuming reductions with unmasked internal intermediates: each inlined reduction removes 30 gas of call/return overhead and consumes HM via rc = r & HM = c0 | (c1 << 128); u0, u2, and w0 emit rc | (rc >> 64) without masking bits 128..191 because @mul_unred masks both limbs with M64, saving 30 gas and 25 bytes. (5) Reused entry-guard r0, fall-through into @build_masks and @mul_unred(v0), and MEM[0x00] for u0/w0 (PUSH0, 5 words peak memory).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Upstream leanPCS MULFIELD (0x1f) specification (MIT) defining the GF(2^128) binary tower, canonical 128-bit encoding, and WHIR coset-8 fold."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-gf128-mulfield-coset8-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the foldCoset8 ABI, input bounds, revert behavior, return words, and 161,193-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/146",
+      "relationship": "Live credited frontier on leanpcs-gf128-mulfield-coset8-evm (M1kuW1ll, 15,114 gas, ledger id pr-146-da93996efd34-4a74dc56bc5a): introduced deferred tower recombination (wd = u | (v_pre << 128) with unmasked Tile 3 and deferred wd ^= wd << 128) and the 4-reduction algebraic fold tree. This rung combines that 4-reduction deferred-recombination tree with role-flipped stack-resident K=2 challenge masks, binary-tree byte broadcast, and 4 inlined HM-consuming reductions to cut 1,667 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+      "relationship": "Credited rung on sibling target leanpcs-privacy-piop-sumcheck-evm (luclu, 25,710 gas, ledger id pr-152-3f0de3c1a6ea-5794f2b0232f): introduced role-flipped stack-resident per-challenge K=2 pre-shifted bit-masks, K=2 double-bit Horner, and binary-tree 3-lane byte broadcast ported and adapted here with XOR-complement Level-1/2 masks, zero-POP shared Level-3 masks, and deferred-recombination tiles."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+      "relationship": "Earlier credited frontier on leanpcs-gf128-mulfield-coset8-evm (evgk, 16,722 gas, ledger id pr-132-cc454eea649f-c172b31422ab): introduced the three 80-bit Karatsuba lanes, 16-bit tile recombination, and parallel 2-lane tower reduction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+      "relationship": "Earlier credited frontier on leanpcs-gf128-mulfield-coset8-evm (banse, 18,510 gas, ledger id pr-116-cb17ae1df5e3-8bf392704323): earlier packed carry-less multiplication coset-fold rung."
+    }
+  ],
+  "research_direction": "Role-flipped stack-resident K=2 double-bit Horner GF(2^128) coset-8 folding with deferred tower recombination and inlined HM-consuming reductions",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "leanPCS MULFIELD draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream GF(2^128) binary-tower multiplication and WHIR coset-8 folding specification pinned by target.json.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/146",
+        "title": "Verify the leanPCS eight-point coset fold in 15,114 gas",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Live best credited rung on leanpcs-gf128-mulfield-coset8-evm (15,114 gas), providing the deferred tower-recombination and 4-reduction fold schedule extended here to 13,447 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+        "title": "leanPCS privacy PIOP sumcheck at 25,710 gas: stack-resident challenge masks, K=2 double-bit Horner, and binary-tree byte broadcast",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Origin of the role-flipped stack-resident K=2 pre-shifted challenge masks, double-bit Horner loop, and binary-tree byte broadcast ported here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/132",
+        "title": "Three 80-bit Karatsuba lanes for the leanPCS coset fold",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Origin of the 3-lane 80-bit Karatsuba packing and parallel 2-lane tower reduction.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      }
+    ],
+    "discovery_basis": "Audited all active MuncleUscles/pq-ratchets frontiers and open PRs on 2026-12-09: leanpcs-gf128-mulfield-coset8-evm had live best 15,114 gas (PR #146, threshold <= 13,514) with no competing passing open PRs. PR #146 still built bit-broadcast masks on all 7 products and executed 15 SHL-1 shifts per 16-bit tile; porting the role-flipped stack-resident K=2 challenge mask tree (3 builds instead of 7) and double-bit Horner schedule from PR #152 onto PR #146's 4-reduction deferred-recombination fold tree, then compacting @build_masks via XOR-complement and zero-POP shared masks to inline all 4 HM-consuming reductions with unmasked internal intermediates, brought worst-case Prague gas to 13,447 within 2,032 runtime bytes."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-coset8-flipped-k2.json",
+    "reproduce": "pnp check research/submissions/leanpcs-coset8-flipped-k2.json rebuilds the 2,032-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and validates schema, SPDX MIT header, license, and 2,048-byte cap; local evm_miter diagnostic (z3-solver 5.5.0, no anvil) proved symbolic equivalence across all paths (pairs={'bv': 7, 'int': 0, 'skipped': 8, 'refined': 0}, 36.5 s) at 13,447 worst-case Prague exec_gas; pnp preflight PR_NUMBER --wait runs the authoritative pinned checker with revm.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-146-da93996efd34-4a74dc56bc5a",
+      "use": "Live credited frontier on leanpcs-gf128-mulfield-coset8-evm (15,114 gas) introducing deferred tower recombination and the 4-reduction algebraic fold tree extended here by 1,667 gas.",
+      "importance": "Direct baseline frontier on the same target."
+    },
+    {
+      "id": "pr-152-3f0de3c1a6ea-5794f2b0232f",
+      "use": "Source of the role-flipped stack-resident per-challenge K=2 pre-shifted bit-masks, double-bit Horner inner loop, and binary-tree 3-lane byte broadcast ported here.",
+      "importance": "Core role-flipped K=2 multiplication engine."
+    },
+    {
+      "id": "pr-132-cc454eea649f-c172b31422ab",
+      "use": "Origin of the three 80-bit Karatsuba lane packing and parallel 2-lane GF(2^64) tower reduction.",
+      "importance": "Core 80-bit Karatsuba lane and reduction architecture."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the symbolic-stack EVM generator for leanpcs-gf128-mulfield-coset8-evm (role-flipped stack-resident per-challenge K=2 bit-masks, XOR-complement Level-1/2 and zero-POP shared Level-3 mask tree, K=2 double-bit Horner with deferred tower recombination, lazy h0 split, and 4 inlined HM-consuming reductions with unmasked internal intermediates), verified exact solc 0.8.37 rebuild and local evm_miter symbolic equivalence with AI coding assistance."
+  },
+  "limitations": "Equivalence covers the success/revert flag and the 64-byte (folded, ok) return payload for every calldata at call value 0; revert payloads (empty) and revert-path gas are not compared. Every successful call follows the single fold path at 13,447 Prague execution gas, above the 3,000-gas hard bound with no optimality claim. Peak memory reaches 160 bytes (0xa0). Local verification ran without revm/anvil; the hosted preflight is authoritative."
+}

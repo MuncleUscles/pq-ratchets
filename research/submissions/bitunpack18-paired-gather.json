@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Decode two nine-byte ML-DSA groups with one pair of masked multiplications",
+  "claim": "The enrolled ETHDILITHIUM bitUnpack18 decoder uses 4,294 worst-case successful-call execution gas in a 1,114-byte runtime. It saves 1,457 gas against the credited 5,751-gas rung.",
+  "novelty": "Pack both nine-byte input groups into one EVM word at a 128-bit stride. Each masked multiplier then gathers fields in both halves simultaneously, reducing four gather multiplications to two. Preload the 32 fixed calldata windows and use two 15-word blocks with stack-held continuations and a two-word tail.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/70",
+      "relationship": "Extends the 5,751-gas masked multiplication gather and retains its final 16-bit delta swap. The new placement computes both halves in the same pair of multiplications."
+    }
+  ],
+  "research_direction": "Paired-lane gather for ETHDILITHIUM compact decoding",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/70",
+        "title": "ML-DSA-44 18-bit unpacker in 5,751 gas",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Extends the 5,751-gas masked multiplication gather and retains its final 16-bit delta swap. The new placement computes both halves in the same pair of multiplications.",
+        "priority_evidence": "Merged as PR 70 before this contribution."
+      }
+    ],
+    "discovery_basis": "Compared open research PRs across the five tracks and the enrolled decoder against credited PRs 67 and 70. This extends PR 70 on precisely the same target."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/bitunpack18-paired-gather.json",
+    "reproduce": "pnp check research/submissions/bitunpack18-paired-gather.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/bitunpack18-paired-gather.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethdilithium-bitunpack-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-70-7c95fd2e534f-bd32ea76d512",
+      "use": "Extends the 5,751-gas masked multiplication gather and retains its final 16-bit delta swap. The new placement computes both halves in the same pair of multiplications.",
+      "importance": "Direct prior rung and source of the final byte-reordering mask."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x089aE2d7EFD134A5d5a41A334435A28A35D43DE3",
+    "contributions": "Codex, for kirilaa, derived the paired gather masks, generated and tested the stack schedule, and compared the runtime with the credited decoder."
+  },
+  "limitations": "The improvement applies to the enrolled fixed 256-by-18-bit layout, the zero-value ABI and Prague successful-call execution gas. It excludes transaction calldata and deployment costs."
+}

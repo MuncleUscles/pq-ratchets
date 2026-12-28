@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Beam-searched stack schedule with on-stack column hand-off for the packed ML-DSA forward NTT at 29,916 gas",
+  "claim": "The mldsa-nttfw256-packed-evm artifact reaches 29,916 worst-case exec_gas on successful Prague zero-value calls (22,015 B runtime), down from the live best 30,434 (mldsa-forward-live-stack, PR 181): -518 gas, above the 490 step. Every arithmetic term is the reference term up to z3.simplify sum normalisation; the saving is stack traffic: an op-order beam search over the reference dataflow graph cuts SWAPs from 665 to 528, and pass-1 column 7 hands its eight outputs to pass 2 on the stack instead of through memory.",
+  "novelty": "Prior rungs hand-scheduled SSA (PR 60/110) and then peephole-rerouted the compiled stream (PR 181). This rung regenerates the whole instruction stream from the reference graph. With DUP+PUSH counts fixed by the arithmetic, SWAPs are the only variable gas, so a beam search over op orders (with AC-equivalent forms of x+K-t, dynamic merging of the domain guard partial ORs and MULMOD modulus pre-pushed beneath its operand) is run per radix-8 pass-1 column, per fused pass-2 row (in-word pass-3 words as fixed 5-swap macros) and per pass-3 word. Pass-1 columns drop from 1,098 to 1,065 gas. Column 7 leaves its eight outputs on the stack; each is word 8b+7 of pass-2 row b, consumed in place (saves 8 MSTORE+MLOAD pairs). Wide constants are DUPed from pinned stack slots to stay under EIP-170.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/181",
+      "relationship": "Live best (30,434 gas, mldsa-forward-live-stack). Its arithmetic terms, aligned stores, selector/size prologue and single-accumulator domain guard are kept; its instruction stream is replaced by a regenerated schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/110",
+      "relationship": "Scheduling-only parent of PR 181 (30,557 gas); showed scheduling-only changes pass the pinned checker."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/60",
+      "relationship": "Credited 30,932-gas rung: packed Montgomery reductions, hoisted lane mask, single guard accumulator, straight-line radix-8 passes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+      "relationship": "Pinned reference (ZKNox ETHDILITHIUM nttFwMontPackedFused) defining every term reproduced here."
+    }
+  ],
+  "research_direction": "Optimal EVM operand-stack scheduling of a fixed, term-preserving dataflow graph",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/181",
+        "title": "A verifiable stack schedule for the packed ML-DSA forward NTT at 30,434 gas",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Live best; arithmetic, prologue and guard retained, schedule regenerated.",
+        "priority_evidence": "Merged rung predating this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/110",
+        "title": "Scheduling-only forward ML-DSA transform",
+        "authors": [
+          "Chiricato"
+        ],
+        "relationship": "Term-preserving scheduling parent.",
+        "priority_evidence": "Public PR predating this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/60",
+        "title": "SSA LIFO-scheduled forward ML-DSA transform",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Packed Montgomery arithmetic and straight-line pass structure.",
+        "priority_evidence": "Merged rung predating this submission."
+      }
+    ],
+    "discovery_basis": "Read the live best (PR 181) and open PRs 61/103/110 (all failed hosted preflight; arithmetic reformulations OOM the checker). Verified with z3.simplify that add/sub association and commutative operand order normalise identically while lane-extract rewrites and some OR trees do not, then built a graph generator plus beam scheduler; checked bit-exactness on random, boundary, malformed-selector, short and trailing calldata against the reference bytecode before running the pinned checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mfw-sched.json",
+    "reproduce": "pnp check research/submissions/mfw-sched.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mfw-sched.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "openclaw"
+    },
+    "contributions": "Lane mfw (claude-opus-5-5 via OpenClaw) wrote the dataflow-graph generator, stack allocator, beam search and column hand-off, and tested the result. PRs 181, 110 and 60 and the upstream ZKNox transform supply the arithmetic and prior schedules."
+  },
+  "limitations": "Equivalence covers success flag and exact return data for all calldata (revert payloads not compared). The gas figure is the standalone transform on successful zero-value Prague calls; deployment cost and full-signature verification are not measured. Far above the 6,000 hard bound."
+}

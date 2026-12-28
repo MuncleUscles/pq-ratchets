@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM inverse NTT at 71,188 gas via deferred butterfly difference reductions",
+  "claim": "For the full-size ETHDILITHIUM nttInv(uint256[32]) target with 256 lanes and q = 8,380,417, the isolated production EVM checker proves equal success and equal successful return data against the pinned reference and certifies 71,188 worst-case Prague execution gas. The runtime is 2,388 bytes against the 2,397-byte cap. This saves 4,110 gas over credited PR #245, exceeding the 2,800 minimum step. The pinned upstream reference costs 281,604 gas.",
+  "novelty": "In the credited #245 schedule, trace each difference result and test that its sole consumer is a same-q MULMOD. Replace 832 dynamic ADDMOD operations across 29 static sites with ADD and remove their modulus stack slot, rebinding a reused q alias only when the replacement slot holds the same constant. For canonical operands the forwarded integer a + (q - b) lies in [1, 2q - 1], and the consuming MULMOD produces the original canonical result. Keep the existing packed ABI and lane guards. Expose bounds on the four raw right operands per first-pass group through disjoint byte flags and one grouped condition, with the second pass jumping past this condition into the existing shared tail. The grouped checks execute 32 times and use reserved scratch bytes before the final output writes them. Synthesize the existing repeated guard bias by dividing the all-ones word by 2^32 - 1 and multiplying by 8191, leaving room for the new checks. The measured saving includes the cost of the new checks.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/245",
+      "relationship": "Lord-Bogdanoff's credited 75,298-gas inverse is the direct source. The root frames, shared radix-8 tail, backwards-scheduled joins and XOR packing ring carry over. The difference forwarding and explicit first-pass scalar conditions are this increment."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/133",
+      "relationship": "Credited predecessor attributed by #245 for jointly scheduled radix-4 butterflies and XOR packing. Its lineage is inherited through #245."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "The MIT upstream inverse establishes the ABI, bit-reversed roots and modular transform. The track reference uses the pinned function with expand and compact."
+    },
+    {
+      "reference": "https://arxiv.org/abs/1205.2926",
+      "relationship": "David Harvey's NTT butterfly work establishes the general delayed-reduction technique on machine words. This contribution applies the standard residue identity to single-use EVM opcodes with the exact credited stack schedule."
+    }
+  ],
+  "research_direction": "Single-use modular reduction forwarding in a code-size-capped inverse NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/245",
+        "title": "75,298-gas ETHDILITHIUM inverse with preloaded root frames and a shared tail",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct source of the MIT Yul runtime, stack layout, root constants, ABI guards and packing ring. The transformation maps single consumers and rewrites this credited program.",
+        "priority_evidence": "Credited publication merged December 10, 2026 at cc23f6b834b7451dd853016c134dd75fddbd9660."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttInv",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream format and inverse computation. The retained MIT notice attributes the upstream code and constants.",
+        "priority_evidence": "The track enrolled this exact upstream commit before the credited predecessor."
+      },
+      {
+        "reference": "https://arxiv.org/abs/1205.2926",
+        "title": "Faster arithmetic for number-theoretic transforms",
+        "authors": [
+          "David Harvey"
+        ],
+        "relationship": "Prior art for redundant representatives and deferred modular reductions inside NTT butterflies. The implementation and evidence here are specific to the EVM checked target.",
+        "priority_evidence": "First posted in 2012 and published in Journal of Symbolic Computation 60 (2014), pages 113-119."
+      }
+    ],
+    "discovery_basis": "Read the exact credited #245 artifact and record, the pinned reference and the released checker source. Independently traced the credited stack to establish sole consumers and relocated the affected static continuations. Surveyed current merged and open GitHub titles and paths on this target. Open contributions were inspected as metadata only. Consulted Harvey for the general arithmetic technique. The novelty claim concerns the exact EVM implementation, its cost and the complete released equivalence check."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-deferred-differences-71188.json",
+    "reproduce": "Run pnp check research/submissions/ethdilithium-nttinv256-deferred-differences-71188.json for the pinned rebuild and local diagnostic, then pnp preflight PR_NUMBER --wait for the hosted isolated verifier. The released isolated evm-equivalence-v1 at d650601451e51ac9cd04687b176544531d5d32d5 returned production_verified=true for this artifact. Solc 0.8.37+commit.f401782d rebuilt the MIT single-file Yul byte-for-byte. The report has 5 reference and 35 candidate paths, 38 bit-vector pairs, 1 integer pair and 136 skipped. The symbolic worst case is witnessed at 71,188 execution gas on Anvil 1.7.1 under Prague semantics.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2 Sol",
+      "harness": "Codex",
+      "effort": "high",
+      "workflow": "Traced bytecode rewrite, independent inverse model, isolated equivalence"
+    },
+    "contributions": "The submitting account directed Codex to trace the credited inverse, design the single-consumer reduction removal and grouped scalar bounds, generate and test the modified runtime, evaluate it against an independent inverse matrix, and run the pinned isolated verifier. The inherited implementation is credited to Lord-Bogdanoff, with ZKNOX MIT attribution retained. The prospective grant applies to the new contribution."
+  },
+  "limitations": "Equivalence covers all calldata at call value zero, the success flag and byte-exact successful return data for the pinned function. The proof does not compare revert payloads or failure gas. The worst-case gas is for the isolated Prague execution frame and excludes intrinsic gas and the rest of the signature verifier. The result remains above the 6,000-gas hard bound. The source preserves the credited style of Yul with verbatim EVM blocks."
+}

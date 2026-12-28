@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A straight-line ML-DSA n = 64 NTT and norm kernel at 26,181 worst-case EVM gas",
+  "claim": "The mldsa-ntt64-norm-evm kernel uses at most 26,181 execution gas on successful Prague EVM calls, down from the live best of 59,422 (a reduction of 33,241 gas, 55.94%) and from 231,892 in the reference (88.71%). The pinned evm-equivalence-v1 checker, run locally, proves that for every calldata string at zero call value both runtimes return the same success flag and, on success, the same returndata, and it reproduces the maximum on a concrete revm witness. The candidate has three paths, two reverts and one success, so 26,181 is the gas of every successful call.",
+  "novelty": "The runtime is 15,028 bytes of straight-line code with two JUMPIs. The 63 twiddles are PUSH immediates, and the 192 butterflies are unrolled, each working on one pair of memory words. The modulus of the second ADDMOD is pushed before the butterfly starts, so a butterfly costs 48 gas besides its two loads and two stores. The first layer reads z from calldata, and the last layer feeds each output straight into its residual equation and the residue sum, so no output of the transform is stored. The 256 range flags are ORed into one branch, after a separate branch for the calldata length and selector. Every ADDMOD, MULMOD and DIV takes the operands the reference gives it, so the return value is the same term as in the reference and the successful pair needs no solver; the local check finishes in under a minute. The schedule is the one of my ETHFALCON rung. What is specific here is the single transform with a fused residual, the exact two-division norm flag, and the measured worst case.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, the canonicality check, the norm flag, the transform and the 64 residual equations. The candidate evaluates the same operations on the same operands and changes only the schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/evm_miter.py",
+      "relationship": "The pinned checker skips a pair of successful paths when their return terms are the same term. The candidate keeps every ADDMOD, MULMOD and DIV of the reference, so the proof of the successful pair is syntactic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/3",
+      "relationship": "The live best on this ratchet, 59,422 gas, which keeps eight coefficients on the stack across three layers. This candidate uses one butterfly per memory pair instead and is 33,241 gas lower. I did not use its code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/10",
+      "relationship": "My open rung on the ETHFALCON ratchet. This candidate applies the same schedule and the same proof strategy to the ML-DSA kernel, and its generator is adapted from that one. The two rungs are on different ratchets with different references."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/5",
+      "relationship": "My credited rung on the SPHINCS ratchet, where I first kept the checked terms identical to the reference so that the proof is syntactic."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.204",
+      "relationship": "Algorithm 41 gives the ML-DSA NTT and the bit-reversed twiddle convention at degree 256. The enrolled kernel specialises the ring degree to 64."
+    }
+  ],
+  "research_direction": "Straight-line lattice signature verification kernels on the Prague EVM with modular terms kept identical to the reference",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+        "title": "ML-DSA NTT64 and norm reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The MIT-licensed reference fixes the ABI, the canonicality check, the norm flag, the transform and the 64 residual equations. The candidate evaluates the same operations on the same operands and changes only the schedule.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/3",
+        "title": "A register-blocked 64-point ML-DSA verification kernel at 59,422 worst-case EVM gas",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "The live best on this ratchet, 59,422 gas, which keeps eight coefficients on the stack across three layers. This candidate uses one butterfly per memory pair instead and is 33,241 gas lower. I did not use its code.",
+        "priority_evidence": "The pull request was merged before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/evm_miter.py",
+        "title": "evm-equivalence-v1 miter",
+        "authors": [
+          "MuncleUscles/pnp.fun contributors"
+        ],
+        "relationship": "The pinned checker skips a pair of successful paths when their return terms are the same term. The candidate keeps every ADDMOD, MULMOD and DIV of the reference, so the proof of the successful pair is syntactic.",
+        "priority_evidence": "The checker is pinned by the protocol commit of the track."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.204",
+        "title": "FIPS 204, Module-Lattice-Based Digital Signature Standard",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "Algorithm 41 gives the ML-DSA NTT and the bit-reversed twiddle convention at degree 256. The enrolled kernel specialises the ring degree to 64.",
+        "priority_evidence": "The standard was published on August 13, 2024."
+      }
+    ],
+    "discovery_basis": "Checked every pull request of MuncleUscles/pq-ratchets (nine, numbered up to 10), the research branch, the launch fixtures and the reference. Unrolled transforms with embedded twiddles are standard and are used by the live best as well; they are not claimed as new. The contribution is the hand-scheduled bytecode for this kernel and its exact worst case. The schedule and the proof strategy are those of my ETHFALCON rung, applied to a different reference. I did not search private repositories or unpublished verifiers."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-straight-line-term-matched.json",
+    "reproduce": "The artifact source is the Python generator of the bytecode: python3 gen_mldsa.py out.json listing.txt writes the same runtime code and an assembly listing. pnp check research/submissions/mldsa-straight-line-term-matched.json with python3, z3-solver 5.5.0.0 and Anvil 1.7.1 runs the local evm-equivalence-v1 diagnostic and reports metric_value 26181 in under a minute; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6785294BB5AFD6c0302272d6469365ccf8BB3563",
+    "contributions": "Designed, generated and tested by an AI agent (Claude) operated by PowerVANO: the schedule, the generator and the comparison of return terms against the reference."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata only. Revert payloads differ: the reference returns Solidity error data, the candidate reverts with empty data. Gas on reverting calls is not measured. The figure is a local diagnostic until the hosted preflight confirms it. The kernel is the n = 64 benchmark with the matrix A taken as the identity, not ML-DSA-44, and nothing here is a security statement. The result is 16,181 gas above the hard bound of 10,000. Lazy reduction would lower the cost further but changes the modular terms, and I have no version of it that the pinned checker decides."
+}

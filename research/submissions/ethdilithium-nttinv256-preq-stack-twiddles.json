@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM inverse NTT (n = 256) at 82,134 worst-case gas: stack-preloaded twiddles and 51/48-gas Gentleman-Sande butterflies",
+  "claim": "The ethdilithium-nttinv256-evm kernel (upstream ZKNox ETHDILITHIUM nttInv with expand, compact and N^-1 scaling, n = 256, q = 8380417, compact 8x32-bit layout) uses 82,134 execution gas on successful Prague EVM calls, 199,470 gas (70.83%) below the 281,604-gas pinned reference, 4,212 gas (4.88%) below the 86,346-gas frontier of merged PR 97, and 7,112 gas below PR 81 (89,246 gas). The runtime is 2,391 bytes, within the 2,397-byte max_codesize. It is rebuilt byte for byte from artifact.source (single-file Yul object with verbatim_0i_0o and full instruction listing, SPDX-License-Identifier: MIT) by solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled). Local verification with evm-equivalence-v1 (z3-solver 5.5.0.0, Anvil 1.7.1) proves identical success flags and 1,024-byte return payloads for all calldata shorter than 2^32 bytes at zero call value across all 3 paths (2 reverts, 1 success), with all 32 output words term-identical to Reference.sol after simplifier reduction.",
+  "novelty": "Keeps upstream ZKNOX modular arithmetic and the radix-8/8/4 MSIZE-appended layout (PR 72, PR 81) together with reverse-order stack-preloaded twiddles (PR 97). New here: (1) pre-pushed modulus q beneath the top butterfly operand reduces internal SWAPs from 2 to 1 (51 gas for difference-into-slot) and 0 (48 gas for final-layer MSIZE/MSTORE butterflies); (2) stack-preloaded 3-byte twiddle constants (224 constants for the 32 pass-1 radix-8 blocks plus 4 seeds for pass-2 groups) eliminate CODECOPY, the 144-byte memory table, and 192 runtime MULMODs in pass 1 within the 2,397-byte cap; (3) MSIZE-derived calldata pointer (28 - (msize >> 3)) in pass 1 removes the loop pointer from the stack; (4) pass-3 radix-4 blocks pre-push (q, N^-1, q) beneath final butterflies so difference outputs emerge scaled with zero SWAPs.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream nttInv, expand, compact, psirev table, and N_MINUS_1_MOD_Q scaling (MIT, ZKNOX) at the pinned commit."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea110bd0baa5a49ed4de08d97387bc571b5/baselines/ethdilithium-nttinv256-evm/Reference.sol",
+      "relationship": "Pinned reference harness defining the ABI nttInv(uint256[32]), lane checks, and 281,604-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/97",
+      "relationship": "Merged frontier on ethdilithium-nttinv256-evm (86,346 gas) introducing stack-preloaded twiddles; this submission improves it by 4,212 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/81",
+      "relationship": "Prior merged frontier (89,246 gas) introducing MSIZE-appended radix-8/8/4 passes and term-matched Gentleman-Sande butterflies."
+    }
+  ],
+  "research_direction": "Term-matched, stack-preloaded inverse NTT with pre-pushed modulus butterflies for ML-DSA-44 verification on the Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol nttInv",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose arithmetic, twiddles, scaling, and compact packing are preserved.",
+        "priority_evidence": "Pinned upstream commit f9f4fe1d."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/97",
+        "title": "Precompute twiddles for the compact ETHDILITHIUM inverse NTT",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Merged frontier at 86,346 gas whose reverse-order stack twiddle preloading idea is extended with 51/48-gas pre-pushed-q butterflies and MSIZE-derived indexing.",
+        "priority_evidence": "Merged into research before this pull request."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/81",
+        "title": "ETHDILITHIUM inverse NTT (n = 256) at 89,246 worst-case gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Merged rung establishing the MSIZE-appended radix-8/8/4 memory layout and term-matched Gentleman-Sande schedule.",
+        "priority_evidence": "Merged into research before this pull request."
+      }
+    ],
+    "discovery_basis": "Checked origin/research and merged PRs on ethdilithium-nttinv256-evm (PR 72 at 108,722 gas, PR 81 at 89,246 gas, and PR 97 at 86,346 gas) on 2026-12-08."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-preq-stack-twiddles.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttinv256-preq-stack-twiddles.json rebuilds bytecode with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled) and runs evm-equivalence-v1 (z3-solver 5.5.0.0, Anvil 1.7.1), reporting metric_value 82134; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4A6F57DC09e43678Edd35F4ED198D18d6aA2FF7d",
+    "contributions": "Designed, generated, and verified by reza9133 (@amirhp77) with AI assistance (Gemini): pre-pushed-q 51/48-gas Gentleman-Sande butterfly schedule, stack-preloaded twiddle layout, MSIZE-derived calldata indexing, custom Python stack-tracking assembler, and local verification via solc 0.8.37, z3-solver 5.5.0.0, and Anvil 1.7.1. Upstream arithmetic and twiddles are from ZKNOX ETHDILITHIUM (MIT); this record is contributed under Apache-2.0."
+  },
+  "limitations": "Covers the success flag and 1,024-byte returndata at zero call value; revert payloads (empty in both) and revert-path gas are not compared. Local figure (82,134 gas) is a diagnostic until hosted preflight confirms it. Runtime is 2,391 bytes (within the 2,397-byte cap), trading deployed bytes for execution gas via stack-preloaded constants. Source is a Yul verbatim block around hand-scheduled bytecode with full instruction listing in comments rather than structured Yul. Standalone contract matching Reference.sol ABI, not an internal library drop-in. Result (82,134 gas) is 76,134 gas above the 6,000-gas hard bound."
+}

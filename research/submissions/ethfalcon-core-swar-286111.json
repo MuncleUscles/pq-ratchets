@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 286,111 gas via fused 4-lane T = 2^64 forward SWAR and 2-lane B = 120 inverse SWAR",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 286,111 worst-case Prague EVM execution gas with 3,985 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 346,900-gas frontier (PR #284) by 60,789 gas (4.68x the 13,000-gas min_step_delta, required <= 333,900) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 78.1%.",
+  "novelty": "Replaces the scalar 1-lane lazy NTT pipeline of PR #239 / PR #284 with a fully fused dual-SWAR architecture inside the 4,045-byte cap: (1) Stage 0+1: 4x-unrolled SWAR range checks on ch (revert) and ntth (return false), single CODECOPY table loader unpacking 1,216 B of packed signed/unsigned twiddles (stored across 38 PUSH32 immediates to pass strict disassembly), and Reference-canonical centered ||s2||^2 norm + outOfRange_s2 flag. (2) Stage 2 (4-lane T = 2^64 nilpotent SWAR forward NTT fused with vecmulmod and Inv L1): 4-MUL symmetric radix-4 L1+L2, 6-MUL shared-d radix-4 L3+L4, jointly optimized L5+L6+L7 with centered 2^63 bias, and Prefix-Mask scalar L8+L9 directly feeding pointwise MULMOD(., ntth_i, q) and immediate 2-lane B = 120 inverse L1 packing P_i = (z0+z1) + ((z0+q-z1)*w1_inv << 120) with 2^{-120} mod q folded into w1_inv (zero intermediate MOD/ADDMOD because MULMOD output is < q, eliminating both forward output and inverse input round-trips). (3) Stage 3 (2-lane B = 120 reduction-free inverse NTT fused with ch - s1 and ||s1||^2): in-place radix-4 L2+L3, radix-8 L4+L5+L6 reusing the freed forward buffers (0x1000..0x2fff), and radix-8 L7+L8+L9 with negated n^-1 factors (+24 even, -1371 odd) plus centered BIAS_120 (keeping lane 0 <= 113.2 bits < 119 and lane 1 <= 124.8 bits < 135 with zero wrap), so each lane directly evaluates -s1_i mod q and fuses (ch_i + lane) % q with centered squaring without SUB(q, s1_i). Local evm-equivalence-v1 Z3 proof completes in ~454s (4 candidate paths, 6 reference paths, 14 bv + 1 int pair).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/284",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 346,900 gas (scalar lazy inverse suffix extending PR #239). This rung replaces the scalar forward and inverse NTTs with fused 4-lane T = 2^64 forward SWAR and 2-lane B = 120 inverse SWAR, saving 60,789 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/239",
+      "relationship": "Earlier credited ethfalcon-core-evm frontier at 361,748 gas introducing the 4x-unrolled SWAR ch/ntth range check, Reference-canonical s2 out-of-range flag, and centered squaring idiom reused here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/259",
+      "relationship": "Credited standalone ethfalcon-nttfw512-evm rung (64,564 gas) introducing the 4-lane T = 2^64 reversed-lane nilpotent SWAR forward NTT with Prefix-Mask L8+L9 extraction, adapted and fused here directly into vecmulmod and Inv L1."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+      "relationship": "Credited standalone ethfalcon-nttinv512-evm rung (71,351 gas) demonstrating asymmetric 2-lane reduction-free inverse NTT packing with folded power-of-two scaling; adapted here at B = 120 with negated n^-1 fused into ch - s1."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target."
+    }
+  ],
+  "research_direction": "Fused 4-lane T = 2^64 forward SWAR and 2-lane B = 120 inverse SWAR with zero intermediate modular reductions for ETHFALCON-512 core verification.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/284",
+        "title": "ethfalcon-core-evm: 346,900 gas via a bounded lazy inverse suffix",
+        "authors": [
+          "pixelcircuits"
+        ],
+        "relationship": "Live 346,900-gas frontier on ethfalcon-core-evm that this rung improves on by 60,789 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/239",
+        "title": "ethfalcon-core-evm: 361,748 gas via lazy-bias fused core",
+        "authors": [
+          "misaka-eth"
+        ],
+        "relationship": "Prior credited frontier whose 4x-unrolled SWAR ch/ntth range check and centered-norm structure are retained for fast 4-path Z3 verification.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/259",
+        "title": "ethfalcon-nttfw512-evm: 64,564 gas via 4-lane T = 2^64 nilpotent SWAR and reversed-lane Prefix-Mask L8/L9",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Prior standalone forward-NTT SWAR engine by the same author, fused here with MULMOD and 2-lane Inv L1.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+        "title": "ethfalcon-nttinv512-evm: 71,351 gas via asymmetric 2-lane reduction-free SWAR",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Prior public demonstration of asymmetric 2-lane reduction-free inverse NTT with folded 2^{-B} twiddle scaling; independently implemented here at B = 120 fused with Inv L1 and negated n^-1 norm accumulation.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Inspected upstream/research (live frontier PR #284 at 346,900 gas) and all open PRs against research; no open competitive PR targets ethfalcon-core-evm or fuses 4-lane T = 2^64 forward SWAR with 2-lane B = 120 inverse SWAR."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swar-286111.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swar-286111.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), runs all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the fused dual-SWAR ETHFALCON-512 core (4-lane T = 2^64 forward NTT fused with pointwise MULMOD and 2-lane B = 120 inverse L1, followed by reduction-free radix-4/radix-8 B = 120 inverse L2..L9 with negated n^-1 fused into ch - s1 and centered norm), packed all constant tables into 38 PUSH32 immediates within the 4,045-byte cap, and verified exact solc rebuild, 20-vector corpus, and full local Z3 equivalence."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound."
+}

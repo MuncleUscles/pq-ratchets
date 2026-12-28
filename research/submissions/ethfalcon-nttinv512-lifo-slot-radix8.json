@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON inverse NTT (n = 512) at 191,124 gas: 54-gas slot-and-top Gentleman-Sande butterflies, appended first pass, store-packed output",
+  "claim": "For ethfalcon-nttinv512-evm (nttInv(uint256[32]): ZKNox ETHFALCON _ZKNOX_NTTINV_vectorized with the n^-1 scaling, falcon_checkCompactRange, _ZKNOX_NTT_Expand and _ZKNOX_NTT_Compact, n = 512, q = 12289) the candidate uses 191,124 Prague execution gas on every successful call, 399,258 (67.6%) below the 590,382-gas reference and 12,862 (6.3%) below the 203,986 of the live rung, merged pull request 87 (a rung on it needs at most 198,086 under the 5,900-gas minimum step). The runtime is 2,173 bytes (cap 2,378) and is rebuilt byte for byte from the artifact source (single-file Yul object, SPDX MIT header, optimizer off) by solc 0.8.37+commit.f401782d. Like the reference it reverts exactly when a 16-bit lane is >= q; it has no input-dependent branch on the success path, so 191,124 is the gas of every successful call. The local evm-equivalence-v1 checker is run on it; all 32 returned words are the reference terms after simplification. Like the reference, the contract is not payable.",
+  "novelty": "The arithmetic is upstream's, term for term: a[j] = addmod(U, V, q), a[j+t] = mulmod(addmod(U, sub(q, V), q), S, q) with upstream's psirev values, then a[i] = mulmod(a[i], nm1modq, q); only the schedule and the data movement change. (1) A 54-gas butterfly found by an exhaustive search over DUP / SWAP / PUSH sequences: with one operand on top of the stack it pre-pushes S and q, computes the sum from two DUPs, swaps it into the other operand's slot, and consumes the operands for D, leaving the sum in a slot and D on top (the rival's sequence is 57 gas). (2) An exact search over a radix-8 block (loads, swaps, which operand is on top) shows the 12 butterflies need only 1 extra SWAP, 12 x 54 + 3 gas per block, 663 when the outputs must leave in coefficient order (pass 1). (3) Pass 1 appends its results with mstore(msize(), v) in coefficient order, so pass 2 reads them in place at fixed offsets; table seeds sit below the appended area. (4) The twiddle identities (psirev[m+i] = B^4, psirev[2(m+i)] = B^2, psirev[2(m+i)+1] = B^2 w4, psirev[4(m+i)+1..3] = B w4, B w8, B w8 w4 for B = psirev[4(m+i)]), the in-place Gentleman-Sande form, the SWAR range test on the calldata words, and the store-packed output (each scaled coefficient is MSTOREd so its low 2 bytes land on its lane, lane ascending, word descending, a gap word per group of 4 words, one MCOPY per group) come from the merged rung of pull request 87, whose record and listing I read; they are reproduced with my own loop and pointer scheme, not copied.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea110bd0baa5a49ed4de08d97387bc571b5/baselines/ethfalcon-nttinv512-evm/Reference.sol",
+      "relationship": "Pinned reference harness (MIT): fixes the ABI nttInv(uint256[32]), the revert condition, the 32-word output and the 590,382-gas baseline."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream _ZKNOX_NTTINV_vectorized, its inverse psirev table, nm1modq scaling and falcon_checkCompactRange (MIT, ZKNOX) at the pinned commit: every arithmetic expression, twiddle value and the SWAR range test of the candidate are upstream's."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_utils.sol",
+      "relationship": "Upstream _ZKNOX_NTT_Expand and _ZKNOX_NTT_Compact (MIT, ZKNOX), whose lane semantics the candidate keeps."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/87",
+      "relationship": "Merged rung on this target (using-system, 203,986 gas, ledger id pr-87-aa14ce67c21a-a237bfc5de49), the record this rung is measured against and a declared dependency. Taken from it: the twiddle derivation from one table entry, the in-place GS arithmetic form, the SWAR range test and the overlapping-store output packing with MCOPY. Not taken: the butterfly (57 gas there, 54 here), the block schedule, the memory layout of passes 1 and 2, and all code; the listing was read, the generator here is independent."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/88",
+      "relationship": "My open pull request on ethfalcon-nttfw512-evm (forward NTT, 185,031 gas): origin of the slot-and-top idea for Falcon, the calldata lane read and the MSIZE-appended pass; the inverse needed a new butterfly sequence and block search."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+      "relationship": "My rung on ethdilithium-nttfw256-evm (merged, credited): first use of the slot-and-top butterfly schedule and of address-free appended passes."
+    }
+  ],
+  "research_direction": "Codesize-capped NTT scheduling on the EVM with upstream-identical modular arithmetic: exact stack schedules, address-free stores, derived twiddles",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol, _ZKNOX_NTTINV_vectorized",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function whose butterfly expressions, twiddles and scaling the candidate keeps; only the schedule changes.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17, enrolled by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/87",
+        "title": "ETHFALCON inverse NTT (n = 512) at 203,986 worst-case gas: in-place Gentleman-Sande butterflies, derived twiddles and store-packed output",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Live record on the same target; source of the derived-twiddle identities and the store-packed output; this rung changes the butterfly, the block schedule and the pass layout.",
+        "priority_evidence": "Merged before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+        "title": "ETHDILITHIUM forward NTT: slot-and-top butterflies and appended passes",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "My earlier merged rung on another target; origin of the slot-and-top schedule.",
+        "priority_evidence": "Merged before this contribution."
+      }
+    ],
+    "discovery_basis": "Read the record and source listing of pull request 87 on the research branch and the pinned reference; measured its gas per section in a local interpreter to find where it spends (butterflies 57 gas, stores 12 gas per coefficient). The butterfly sequence and the block schedule come from searches I wrote; the twiddle identities were checked numerically against upstream's table for all 8 and 64 blocks. Implementations outside this repository and upstream were not searched."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-lifo-slot-radix8.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-lifo-slot-radix8.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, --evm-version prague, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. The candidate also agrees with the reference bytecode in the checker's interpreter on the corpus and on 80 further inputs (canonical and arbitrary 16-bit lanes, edge values, short, long and wrong-selector calldata); worst case 191,124, reference 590,382.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-87-aa14ce67c21a-a237bfc5de49",
+      "use": "Live record on this target that this rung is measured against; the derived-twiddle identities and the store-packed output come from it.",
+      "importance": "Merged rung of the same family and the comparison point (203,986 gas)."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e",
+    "contributions": "Adapted the slot-and-top schedule and generator from my Dilithium and Falcon-forward rungs to the inverse; found the 54-gas butterfly and the block schedule by exhaustive search; designed the pass layout, loops and the pass-3 pointer scheme; tested against the reference bytecode and ran the pinned checker locally. Work done by AI coding agents (Claude) operated by the account holder."
+  },
+  "limitations": "Equivalence covers the success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads (empty) and revert-path gas are not compared. The metric is worst-case Prague execution gas of the frame. The source is a Yul object whose code is one verbatim block of hand-scheduled bytecode, readable through the listing and layout comments, not as structured Yul; the generator is not part of the artifact. Memory grows to about 18 KB. Term identity of the derived twiddles and of the packed words relies on the checker folding constant mulmods and reading a chunk assembled from several stores as the concatenation of its bytes (as the rival rung does). The result is far above the 12,000 hard bound. The local checker run is a diagnostic; the hosted preflight is authoritative."
+}

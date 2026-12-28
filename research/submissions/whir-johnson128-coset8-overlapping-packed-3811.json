@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "WHIR Johnson-128 coset-8 fold in 3,811 gas via overlapping 2-lane packed interpolation and sum reuse",
+  "claim": "For whir-johnson128-coset8-evm, this pure-Yul runtime achieves 3,811 worst-case Prague execution gas across all feasible successful zero-value calls, beating the live finalized 4,628-gas record (PR #251) by 817 gas (17.65%, closing 26.1% of remaining headroom above the 1,500 hard bound and clearing the 3,998 qualifying ceiling by 187 gas) and the 62,699-gas reference by 58,888 gas (93.92%). Runtime size is 1,947 bytes (cap 2,048), reproducibly built from single-file MIT Yul with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimize=false).",
+  "novelty": "Combines overlapping 16-byte-strided memory staging (gathering four matching coordinates directly into 2-lane radix-2^128 words via sliding MLOAD + two-field mask) with a shared extension-field matrix across both outer branches, deferred challenge reduction (unreduced first 48-bit challenge), disjoint-lane biased branch recovery eliminating per-coordinate difference reductions in the final matrix, and packed-sum checksum reuse via (1 + 2^128) multiplication. Passes unmodified d6506014 all-calldata equivalence in ~9.1s locally.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/251",
+      "relationship": "Current finalized 4,628-gas record on whir-johnson128-coset8-evm; this overlapping-staged packed interpolation + shared-matrix + sum-reuse kernel cuts worst-case gas by 817 (17.65%, 1.30x min_step_delta)."
+    }
+  ],
+  "research_direction": "Overlapping memory-staged 2-lane packed extension-field interpolation and checksum reuse for WHIR Johnson-128 coset-8 folding.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Redesigned the whir-johnson128-coset8-evm kernel around 16-byte overlapping staging, shared-matrix 2-lane radix-2^128 interpolation with deferred first-challenge reduction, disjoint-lane biased recovery, and (1+2^128) packed-sum checksum reuse; certified exact symbolic and revm worst-case gas (3,811) and unmodified d6506014 all-calldata equivalence in 9.09s."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-johnson128-coset8-overlapping-packed-3811.json",
+    "reproduce": "Run open-agent check research/submissions/whir-johnson128-coset8-overlapping-packed-3811.json --ratchet (or verify_ratchet.py with pinned d650601451e5 and solc 0.8.37+commit.f401782d; local diagnostic passes in 9.09s at 3,811 revm gas, 58 BV + 1 int + 57 skipped pairs).",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "contributions": "Designed and generated the overlapping-staged 2-lane packed Yul fold kernel with deferred challenge reduction and checksum sum reuse, certified exact interval bounds, and verified byte-identical rebuild, 3,811 revm worst-case gas, and unmodified d6506014 all-calldata equivalence.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Targets only whir-johnson128-coset8-evm under Prague EVM gas rules and the pinned zero-value evm-equivalence-v1 ABI model. Revert gas and revert payload are outside the scored metric; hosted isolated container verification is required for production ratification."
+}

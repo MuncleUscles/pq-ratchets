@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] in 29,558 gas: zero-gap memory slots make every re-replicating load a free clean load",
+  "claim": "On the pinned keccak-f1600-24r-evm target (evm-staged-keccak-v1), the candidate Prague runtime uses 29,558 worst-case execution gas on every 800-byte clean-lane call: 842 gas below the live best of 30,400 (PR 65) and 11,390 below the 40,948 baseline, past the 410 minimum step and above the 12,000 hard bound. Each memory slot is 64 bytes: a 24-byte gap that is never written, the lane word, and an 8-byte tail. MLOAD(slot + 24) reads the lane word; MLOAD(slot) reads its top 64-bit chunk with 24 zero bytes above it, which is exactly the clean single lane that PR 65's fused MUL (REP4 << r) rounds need. Rounds 3k+2 therefore store their outputs without the SHR 192 cleaning of PR 65 (6 gas per stored lane, 21 or 22 lanes in each of 7 rounds); only stack-carried lanes and the last round, which writes clean words to [0, 800) for RETURN, still shift. A slot relabeling found by bipartite matching keeps the slots inside [0, 1600) without overwriting an unread input or state word, so memory grows only from 800 to 1,600 bytes. Entry, 24 one-round stages and exit are proved by CaDiCaL and Z3 in the local checker and the gas is witnessed on revm.",
+  "novelty": "PR 65 replaces re-replication by one MUL on clean lanes and produces those clean lanes with an explicit SHR 192 on every output of rounds 3k+2. This rung obtains the clean lane from memory addressing instead: the store keeps chunk 3 valid in the lane word and the next round loads it 24 bytes earlier, so the zero bytes in front of it act as the mask. The gaps of slots 0..12 are the zero high bytes of the calldata copy itself and the others come from memory expansion; the cut invariants declare each gap as part of a 32-byte word [lane, 0, 0, 0] so every stage can rely on it. Placing the 64-byte slots over the calldata copy needs a physical slot order in which round 0 never writes a slot before reading the two input words it overlaps and the last round never writes an output word before reading the slot under it; a bipartite matching over the instruction order finds one, saving 95 gas (81 of memory expansion) over a separate region at [800, 2400) (29,653 gas measured for that variant). Reading memory at a non-32-byte-aligned offset to shift or mask a value is a standard EVM idiom (packed-data decoding); only its application here is claimed: the never-written 24-byte gap layout, the cut invariants that declare the gap, and the hazard-free slot order over the calldata copy. Everything else (stack carry, schedules, complement pattern, fused MUL) is PR 65's generator unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/65",
+      "relationship": "Live record at 30,400 gas and direct base: the generator is a fork of its generator; this rung removes its SHR 192 cleaning of stored lanes and changes only the memory layout and addresses."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/58",
+      "relationship": "Cross-round stack residency, kept unchanged through PR 65."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+      "relationship": "Replicated-lane one-shift rho, in-place slot permutation, complemented lanes and theta/chi schedules, kept unchanged through PR 65."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/pythonref/gen_keccak_helper.py",
+      "relationship": "Upstream replicated-lane helper and interface (MIT notice kept in the generator)."
+    }
+  ],
+  "research_direction": "Cheaper lane re-replication for the replicated-lane EVM Keccak-f[1600] helper",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/65",
+        "title": "Keccak-f[1600] in 30,400 gas: one MUL both rotates and replicates each lane",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Direct base generator; this rung changes the slot layout and drops the per-lane SHR 192 of stored lanes.",
+        "priority_evidence": "Merged into research on 2026-12-07 18:06 UTC, before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/58",
+        "title": "Keccak-f[1600] in 31,233 gas by carrying chi outputs on the stack between rounds",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Stack-carry mechanism inherited through PR 65.",
+        "priority_evidence": "Merged research PR on this track."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+        "title": "One-shift rho, in-place 25-word state and searched stack schedules",
+        "authors": [
+          "David Riudor (riudor)"
+        ],
+        "relationship": "Replicated-lane design and schedules inherited through PR 65 and PR 58.",
+        "priority_evidence": "Merged research PR on this track."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 read the credited rungs on this target (PR 56, 57, 58, 65) and their generators and the open pull requests of this repository; none uses a never-written gap in front of the lane word or any memory-addressing trick to clean lanes. Our own independent generator for the same target already used the fused MUL (REP4 << r) rotate-and-replicate before PR 65 merged; since PR 65 has priority, that part is credited to it and only the zero-gap layout and the hazard-free slot order are claimed. EVM Keccak implementations outside this repository were not searched beyond the pinned ZKNox and Fireblocks helpers."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-f1600-zero-gap-slots.json",
+    "reproduce": "pnp check research/submissions/keccak-f1600-zero-gap-slots.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-f1600-zero-gap-slots.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-65-8f55c5a45f3a-46488cb72b65",
+      "use": "The generator is forked from the PR 65 generator and keeps its fused MUL (REP4 << r) rotate-and-replicate rounds, its three-round cycle of top-aligned chunks and its exact theta in rounds 3k; this rung changes the slot layout and the load/store addresses and drops the SHR 192 of stored lanes in rounds 3k+2.",
+      "importance": "Direct algorithmic base and the live record (30,400 gas) this rung is measured against; the saving comes entirely from removing its explicit lane cleaning."
+    },
+    {
+      "id": "pr-58-79ffe1e2dd61-0550badd5a27",
+      "use": "Keeps, through PR 65, the cross-round stack residency (the last chi output of selected rows stays on the stack and is loaded by DUP in the next round) and its row schedule; carried lanes still receive SHR 192 here, and the cut invariants follow its scheme of moving retained lanes to exact stack indices.",
+      "importance": "Supplies the stack-carry mechanism that is part of the measured code; the zero-gap saving applies only to the lanes it does not carry."
+    },
+    {
+      "id": "pr-57-ad5deab98efa-09c620c44872",
+      "use": "Keeps, through PR 65 and PR 58, the replicated-lane one-shift rho idea, the SHL(1, C) theta, the in-place slot permutation (natural/sigma, here renamed by a fixed physical order), the lane complement pattern and the theta/chi instruction schedules.",
+      "importance": "Origin of the in-place replicated-lane round body that this rung leaves unchanged; the slot relabeling search operates on its in-place slot maps."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "contributions": "Designed the zero-gap slot layout and the matching cut invariants, found the hazard-free slot order by bipartite matching, adapted the credited PR 65 generator, ran the full local checker (CaDiCaL and Z3 on every segment, revm witness) and tested the bytecode against a reference Keccak-f[1600] with an independent EVM interpreter. Work done by an AI coding agent (Claude) operated by the account holder."
+  },
+  "limitations": "Covers only the staged interface: 800 bytes of clean lanes in, 800 bytes out; the SHAKE and 801-byte resident entry points of the upstream helper are not kept and behaviour on other calldata is unspecified. The metric is worst-case Prague frame gas of successful calls as judged by evm-staged-keccak-v1. Memory grows from 800 to 1,600 bytes (78 gas of expansion, included in the metric); the runtime is 20,037 bytes, under the 24,576 cap. The local checker run is a diagnostic; the hosted preflight is authoritative. No optimality claim; the remaining SHR 192 on stack-carried lanes and the final round are kept."
+}

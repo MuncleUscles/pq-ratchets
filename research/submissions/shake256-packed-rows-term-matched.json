@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A packed-row 3-round Keccak-f[1600] slice at 6,691 worst-case EVM gas",
+  "claim": "The shake256-keccak-perm-evm kernel uses at most 6,691 execution gas on successful Prague EVM calls. That is 2,010 gas (23.10%) below the 8,701 of pull request 21, 24,459 gas (78.52%) below the 31,150 of pull request 20, and 90.63% below the 71,420 of the reference. The runtime is 1,917 bytes, under the 2,048-byte cap. The pinned evm-equivalence-v1 checker, run locally, proves that for every calldata string at zero call value both runtimes return the same success flag and, on success, the same returndata, and it reproduces the maximum on a concrete revm witness. The candidate has four paths, three reverts and one success, so 6,691 is the gas of every successful call.",
+  "novelty": "The state never touches memory before the return. It is held in seven stack words: five row words with lanes A[0..3, y] at 64-bit stride, one column word with A[4, 0..3], and the lane A[4, 4]. Theta is word-parallel: one XOR chain gives four column parities, a masked shift pair rotates four lanes by one bit at once, and one XOR per row word applies D. Chi is word-parallel too: for a row word B and its fifth lane, three shifted copies give the lanes x = 0..3 with one NOT, one AND and one XOR, and the fifth lane costs one more of each. Rho and pi stay lane-wise (shift, mask, rotate, mask, shift into the new row), fused with chi so that no intermediate state is stored. One round body is looped three times. The round constants are computed without branching from the reference's own expression, with each bit moved by one shift and one mask. The main finding is which of these steps the pinned checker accepts. Its terms are simplified after every opcode, and the result depends on the order of operations. Word-parallel theta and chi give exactly the reference's terms, so the proof of the successful pair is syntactic and the whole check takes 13 seconds. Three cheaper steps are correct but give different terms: moving a lane as two bit fields (about 880 gas less), replicating a lane with MUL, and a dispatch on roundOffset with constant round constants. The fully packed build with all three runs at 5,384 gas and passes my concrete tests, but the checker's first solver stage returns unknown on it and the full decision had not finished after 30 minutes on my machine.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/b4c488eb7c8b40cd700f292331a047cd7e7b0858/baselines/shake256-keccak-perm-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, the lane packing, the revert conditions and the five step mappings. The candidate computes the same lanes with whole-word operations where the checker's term normal form allows it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/9bbe2a06c59d0bb25ad16547ca8e019429635830/ratchet/evm_miter.py",
+      "relationship": "The pinned checker skips a pair of successful paths when their return terms are the same term. The candidate is built so that all seven returned words are the reference's terms, so the successful pair needs no solver."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/21",
+      "relationship": "The rung at 8,701 gas: lane-wise fused rounds over memory with an MCOPY buffer swap, one path. This candidate keeps the state in seven stack words and does theta and chi on whole words; it is 2010 gas lower. I did not use its code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/20",
+      "relationship": "The first rung on this ratchet, 31,150 gas, a lane-wise Yul loop over memory."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/5",
+      "relationship": "My credited rung on the SPHINCS ratchet, where I first kept the checked terms identical to the reference so that the proof is syntactic."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.202",
+      "relationship": "FIPS 202 defines Keccak-f[1600] and its step mappings theta, rho, pi, chi and iota. The enrolled kernel is a three-round slice of it."
+    }
+  ],
+  "research_direction": "Word-parallel Keccak-f[1600] rounds on the Prague EVM whose terms stay identical to the reference under the pinned checker",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/b4c488eb7c8b40cd700f292331a047cd7e7b0858/baselines/shake256-keccak-perm-evm/Reference.sol",
+        "title": "Keccak-f[1600] 3-round slice reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The MIT-licensed reference fixes the ABI, the lane packing, the revert conditions and the five step mappings. The candidate computes the same lanes with whole-word operations where the checker's term normal form allows it.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/21",
+        "title": "Fused 1-path 3-round Keccak-f[1600] slice at 8,701 worst-case gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "The rung at 8,701 gas: lane-wise fused rounds over memory with an MCOPY buffer swap, one path. This candidate keeps the state in seven stack words and does theta and chi on whole words; it is 2010 gas lower. I did not use its code.",
+        "priority_evidence": "The pull request was opened before this one."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/9bbe2a06c59d0bb25ad16547ca8e019429635830/ratchet/evm_miter.py",
+        "title": "evm-equivalence-v1 miter",
+        "authors": [
+          "MuncleUscles/pnp.fun contributors"
+        ],
+        "relationship": "The pinned checker skips a pair of successful paths when their return terms are the same term. The candidate is built so that all seven returned words are the reference's terms, so the successful pair needs no solver.",
+        "priority_evidence": "The checker is pinned by the protocol commit of the track."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.202",
+        "title": "FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "FIPS 202 defines Keccak-f[1600] and its step mappings theta, rho, pi, chi and iota. The enrolled kernel is a three-round slice of it.",
+        "priority_evidence": "The standard was published in August 2015."
+      }
+    ],
+    "discovery_basis": "Checked every pull request of MuncleUscles/pq-ratchets (through number 21, three of them on this ratchet), the research branch and the reference. Processing several 64-bit lanes in one wider word is a standard software technique for Keccak and is not claimed as new. The contribution is the seven-word stack layout for the EVM, its exact worst case under the code-size cap, and the map of which word-parallel steps keep the pinned checker's terms identical to the reference. I did not search private repositories or unpublished verifiers."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/shake256-packed-rows-term-matched.json",
+    "reproduce": "The artifact source is the Python generator of the bytecode: python3 gen_shake.py out.json listing.txt writes the same runtime code and an assembly listing; the options rho=piece, rep=mul and rc=tree build the rejected variants. pnp check research/submissions/shake256-packed-rows-term-matched.json with python3, z3-solver 5.5.0.0 and Anvil 1.7.1 runs the local evm-equivalence-v1 diagnostic and reports metric_value 6691 in about 13 seconds; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "shake256-keccak-perm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6785294BB5AFD6c0302272d6469365ccf8BB3563",
+    "contributions": "Designed, generated and tested by an AI agent (Claude) operated by PowerVANO: the layout, the generator, a concrete EVM test against a Python model of the slice, and the experiments that compare the returned terms with the reference for each variant."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata only. Revert payloads differ: the reference returns Solidity error data, the candidate reverts with empty data. Gas on reverting calls is not measured. The figure is a local diagnostic until the hosted preflight confirms it. Term identity was found by experiment with z3-solver 5.5.0.0; I have no description of the simplifier's normal form that predicts it, and another z3 version could behave differently. The result is 4,691 gas above the hard bound of 2,000. The 5,384-gas build shows that at least 1,307 gas more is available to a checker that can decide it. The kernel is a three-round slice, not a full SHAKE256 implementation, and nothing here is a security statement."
+}

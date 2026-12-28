@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A register-blocked 64-point ML-DSA verification kernel at 59,422 worst-case EVM gas",
+  "claim": "The 64-point ML-DSA verification kernel uses at most 59,422 execution gas on successful Prague EVM calls, down from 231,892 in the reference. The pinned local equivalence checker establishes the maximum and reproduces it on a concrete revm witness. For every supported calldata string at zero call value, both runtimes return the same success flag and, on success, the same returndata. The strict centered response norm, canonical coefficient checks and all 64 transform-domain equations are preserved.",
+  "novelty": "Two groups of three Cooley–Tukey layers retain each set of eight live coefficients on the stack. The first group reads the response from calldata, and the second consumes its outputs in the residual equations. The one shared 64-word array holds the intermediate boundary. An intermediate register-blocked implementation used a shared butterfly subroutine and cost 71,230 gas. Inlining those calls saves a further 11,808 gas. Embedding the 63 fixed twiddles also removes runtime power generation and bit reversal. These changes save 172,470 gas (74.38%) on the complete enrolled interface. The public copy-only fixture retains the reference transform and runtime twiddles.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference supplies the ABI, canonicality check, centered-norm predicate and field equations. We retained its interface and derived a specialized transform and residual schedule."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.204",
+      "relationship": "Algorithm 41 gives the ML-DSA NTT and bit-reversed twiddle convention at the standard degree. This target specializes the ring degree to 64."
+    },
+    {
+      "reference": "https://github.com/fireblocks-labs/evm-ml-dsa-verifier/blob/cca262b537a5ac2ee55efb427e5c61de0308e566/src/Ntt.sol",
+      "relationship": "Prior EVM implementation uses grouped radix-8 layers for a 256-point packed transform. It establishes prior art for layer fusion and precomputation."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/DECISIONS.md",
+      "relationship": "Documents fused radix-8 stages and packed Montgomery arithmetic in a full-size verifier. Our enrolled kernel uses scalar field operations on EVM stack words."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/tests/fixtures/ratchet/launch/mldsa-ntt64-norm-evm/mild.sol",
+      "relationship": "The launch fixture shortens a calldata copy. The six-layer transform and twiddle generation in the fixture remain unchanged from the enrolled reference."
+    }
+  ],
+  "research_direction": "Register-blocked negacyclic NTT and fused verification equations on the Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+        "title": "ML-DSA NTT64 and norm reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The MIT-licensed reference supplies the ABI, canonicality check, centered-norm predicate and field equations. We retained its interface and derived a specialized transform and residual schedule.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.204",
+        "title": "FIPS 204, Module-Lattice-Based Digital Signature Standard",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "Algorithm 41 gives the ML-DSA NTT and bit-reversed twiddle convention at the standard degree. This target specializes the ring degree to 64.",
+        "priority_evidence": "The standard was published on August 13, 2024."
+      },
+      {
+        "reference": "https://github.com/fireblocks-labs/evm-ml-dsa-verifier/blob/cca262b537a5ac2ee55efb427e5c61de0308e566/src/Ntt.sol",
+        "title": "EVM ML-DSA verifier NTT",
+        "authors": [
+          "Fireblocks Labs"
+        ],
+        "relationship": "Prior EVM implementation uses grouped radix-8 layers for a 256-point packed transform. It establishes prior art for layer fusion and precomputation.",
+        "priority_evidence": "Linked source revision provides a public implementation of the grouped transform."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/DECISIONS.md",
+        "title": "ETHDILITHIUM implementation decisions",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Documents fused radix-8 stages and packed Montgomery arithmetic in a full-size verifier. Our enrolled kernel uses scalar field operations on EVM stack words.",
+        "priority_evidence": "Linked public revision describes its packed Montgomery strategy."
+      }
+    ],
+    "discovery_basis": "Checked the live ResearchV6 ledger, target fixtures, public research PRs, FIPS 204, and published EVM ML-DSA implementations. The contribution is the target-specific scalar schedule and whole-interface equivalence with an exact worst-case gas result. Precomputed twiddles and fused transform layers have earlier implementations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-ntt64-register-block.json",
+    "reproduce": "Compile the artifact source with solc 0.8.37+commit.f401782d --bin-runtime --evm-version prague --optimize --optimize-runs 200 --metadata-hash none --no-cbor-metadata. Run pnp check research/submissions/mldsa-ntt64-register-block.json with the pinned Python checker and Anvil 1.7.1. The hosted preflight verifies the exact artifact bytes.",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861D3258B98449a9444f35D5aEFEbE",
+    "contributions": "Designed the scalar three-layer blocking schedule, generated the fixed twiddles and dataflow, integrated it with the normative verifier and reproduced the bytecode and gas. AI assistance was used for implementation, independent polynomial-evaluation checks, and prior-art review."
+  },
+  "limitations": "The benchmark fixes degree 64, one response polynomial and an identity public matrix. Full FIPS 204 verification uses degree 256 and includes matrix expansion, challenge hashing, hint processing and signature decoding. The checker covers zero call value and calldata lengths below 2^32. Its execution metric excludes transaction calldata, deployment and failure-path gas. The compiled runtime occupies 6,056 bytes. The track sets a 10,000-gas lower guardrail for enrolled results. Global optimality is open."
+}

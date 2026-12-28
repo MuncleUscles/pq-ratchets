@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON normalize (n = 512) at 106,243 worst-case gas: upstream's exact norm terms read straight from calldata",
+  "claim": "The ethfalcon-normalize512-evm kernel (upstream ZKNox ETHFALCON falcon_normalize with its caller's compact-range checks, n = 512, q = 12289, full size) uses at most 106,243 execution gas on successful Prague EVM calls, 195,569 gas (64.80%) below the 301,812 of the pinned reference. The runtime is 968 bytes, within the 989-byte max_codesize. It is rebuilt byte for byte from the artifact's single-file Yul source (7,049 characters, SPDX-License-Identifier: MIT) by solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled); I confirmed the rebuild with both the macOS and the linux-amd64 binaries. The pinned evm-equivalence-v1 checker, run locally, proves that for all calldata shorter than 2^32 bytes at zero call value both runtimes return the same success flag and, on success, the same 32-byte word, and reproduces the maximum on a concrete revm witness. The candidate has three paths (two reverts, one success) and no input-dependent branch on the success path, so 106,243 is the gas of every successful call. The returned word is the reference's own term after the checker's simplification, so the successful pair needs no solver; the whole local check takes about 20 seconds. It is also 35,987 gas below the 142,230 of open pull request 75. Like the reference, the contract is not payable.",
+  "novelty": "No credited record exists on this Epoch 3 target. Open pull request 75 (sh4den, calldata-streamed normalize at 142,230 gas) was opened at 19:49 UTC on 2026-12-07, after this candidate had passed the local checker, bytecode unchanged since; I did not read its code. This rung is 35,987 gas (25.30%) below it. Every coefficient is computed with upstream's exact expressions: s1i = addmod(h, q - s, q), the branch-free centering add(mul(cond, q - x), mul(1 - cond, x)) with cond = (x > 6144), the square, the out-of-range flag of s2 and the final and(iszero(outOfRange), iszero(norm > sigBound)). Only the data movement is new. (1) No _ZKNOX_NTT_Expand: s1 and hashed are never expanded into two 512-word memory arrays; lanes are read straight from calldata. (2) One unaligned CALLDATALOAD at 4 + 16e puts the 8 lanes of half-word e in its top 128 bits, so a single loop over 64 half-words handles s1, s2 and hashed together with constant shifts, and the top lane needs no mask (SHR 240). (3) Upstream's two-half SWAR carry test for the range of s1 and hashed is kept as is but runs over calldata, four s1 and four hashed words per iteration, before the norm loop. (4) The loop interleaves the s1 and s2 terms; the checker's simplifier flattens the sum, so the returned word stays the reference's term. Checker findings: the bool must be returned as iszero(iszero(r)), the term of Solidity's ABI cleanup, or the words differ syntactically; replacing the per-lane s2 flag by the SWAR carry test (99,498 gas, correct on every test) makes the successful pair need the solver, which had not finished after 8 minutes locally, so it was not chosen.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream falcon_normalize and falcon_checkCompactRange (MIT, ZKNOX) at the pinned commit: every arithmetic expression and the SWAR range test of the candidate are upstream's; the source keeps the MIT licence so upstream can merge it."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_utils.sol",
+      "relationship": "Upstream _ZKNOX_NTT_Expand (MIT, ZKNOX), whose 512-word expansion of s1 and hashed the candidate replaces by direct calldata lane reads."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea110bd0baa5a49ed4de08d97387bc571b5/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "The pinned reference harness fixes the ABI normalize(uint256[32],uint256[32],uint256[32]), the revert conditions and the bool output; its worst case is the 301,812-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/47db91f27e8b8b750ddd44c251fd1539e3932a6a/ratchet/evm_miter.py",
+      "relationship": "The pinned checker skips a successful pair when every returned chunk is the same term; the candidate is built so that its returned word is the reference's term."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/75",
+      "relationship": "Open rung on this target by sh4den at 142,230 gas (calldata-streamed normalize), opened after this candidate passed the local checker; not read, no code used. This rung is 35,987 gas lower."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+      "relationship": "Credited rung by PowerVANO on another ratchet that documented the term-matching approach (keep the checked terms identical to the reference). Idea used, no code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/36",
+      "relationship": "Our credited Epoch 2 rung (mldsa-unpackz256-packed-evm), where the same account first matched a 257-word output term for term; different target and code."
+    }
+  ],
+  "research_direction": "Term-matched, calldata-direct FN-DSA (Falcon-512) signature norm check on the Prague EVM for upstream ETHFALCON",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX_falcon_core.sol, falcon_normalize and falcon_checkCompactRange",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream functions (MIT) whose expressions the candidate keeps verbatim; only the data movement changes.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17, enrolled by the track (PR 66) before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+        "title": "A packed-row 3-round Keccak-f[1600] slice at 6,691 worst-case EVM gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "Term-matching approach on an Epoch 1 ratchet; idea reused, no code.",
+        "priority_evidence": "Merged before this contribution."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 at 19:47 UTC listed every pull request of MuncleUscles/pq-ratchets (74): the Epoch 3 targets enrolled by PR 66 had open or merged rungs except ethfalcon-normalize512-evm (PR 67 and 70 bitunpack, 69 leanpcs, 71 to 74 the four NTTs); PR 75 on this target appeared at 19:49 UTC, after the candidate passed. Read the pinned Reference.sol and target.json and the upstream file at the pinned commit. Reading lanes with unaligned loads and SWAR range tests are standard techniques and are not claimed as new; the contribution is their arrangement for this verifier step under the term-identity constraint, its exact worst case and the record of which variants the pinned checker accepts. I did not search private repositories."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize512-calldata-lanes.json",
+    "reproduce": "pnp check research/submissions/falcon-normalize512-calldata-lanes.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled) and, with python3, z3-solver 5.5.0.0 and Anvil 1.7.1, runs the local evm-equivalence-v1 diagnostic, which reports metric_value 106243 in about 20 seconds; pnp export-source research/artifacts/falcon-normalize512-calldata-lanes.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "contributions": "Designed, generated and tested by an AI coding agent (Claude) operated by using-system: the calldata lane layout, the loop structure, the generator of the Yul source, a concrete comparison against the reference on revm and in the checker's interpreter (corpus plus random valid and out-of-range inputs), and the experiments on which variants keep the checker's terms identical. All arithmetic expressions and the SWAR range test are ZKNOX's upstream code (MIT); the artifact's source stays under MIT so that upstream can merge it; this record is contributed under Apache-2.0."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata at zero call value; revert payloads (empty in both) and gas on reverting calls are not compared. The figure is a local diagnostic until the hosted preflight confirms it. Term identity was found by experiment with z3-solver 5.5.0.0; another z3 version could simplify differently. The candidate is a standalone contract with the reference's ABI that reads calldata, not a drop-in replacement for upstream's internal falcon_normalize(uint256[] memory, ...), which takes expanded memory arrays; upstream would apply the same lane reads to its compact memory words (MLOAD instead of CALLDATALOAD). The arithmetic per coefficient is upstream's and is not reduced here; the remaining cost is about 100 gas per coefficient. The result is 102,243 gas above the hard bound of 4,000. Nothing here is a security statement about Falcon."
+}

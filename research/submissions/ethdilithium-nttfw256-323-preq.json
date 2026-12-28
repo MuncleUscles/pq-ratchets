@@ -1,0 +1,124 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT (n = 256) at 74,524 gas: 3+2+3 Cooley-Tukey decomposition, stack-preloaded Pass B/C twiddles, and zero-SWAP pre-pushed-q butterflies",
+  "claim": "For ethdilithium-nttfw256-evm (nttFw(uint256[32]): ZKNox ETHDILITHIUM forward NTT with expand, compact, and 23-bit canonical lane check, n = 256, q = 8380417), the candidate uses 74,524 worst-case Prague execution gas on every successful call: 6,548 gas (8.08%) below the 81,072-gas live frontier (PR #96 by using-system; required min_step_delta = 2,650, threshold <= 78,422) and 191,199 gas (71.95%) below the 265,723-gas pinned reference. The runtime is 2,337 bytes (16 bytes below the 2,353-byte max_codesize cap) and compiles byte for byte from the MIT-licensed single-file Yul source via solc 0.8.37+commit.f401782d (--standard-json / --strict-assembly --evm-version prague --bin, optimizer off). The pinned evm-equivalence-v1 checker proves equal success flags and equal 1,024-byte return data at call value 0 across all calldata lengths < 2^32, with all 32 returned words simplifying to identical Z3 terms as Reference.sol.",
+  "novelty": "Preserving upstream ZKNoxHQ/ETHDILITHIUM@f9f4fe1d84e68304b425e054c273c276fe44ba11 modular terms (addmod(a, V, q), addmod(a, sub(q, V), q), V = mulmod(b, S, q)), psirev roots, and SWAR/compact packing for term-identical Z3 equivalence, we replace PR #96's 3+3+2 memory-table schedule (81,072 gas, 19,456 B memory) with five coordinated changes totaling -6,548 gas inside 2,337 B: (1) 3+2+3 Cooley-Tukey split (Pass A radix-8, Pass B radix-4, Pass C radix-8): Pass B 4-point blocks need only 3 twiddles per group instead of 7, eliminating PR #96's deep-stack Pass B SWAP spills and matching Pass A's 0-byte twiddle preload. (2) Stack-preloaded Pass B/C twiddles and pointers: preloading Pass C's 32x(7 twiddles + ptrC) and Pass B's 8x3 twiddles eliminates CODECOPY, all 448 twiddle MLOADs, and all shift/mask unpacks. (3) Single-loop Pass A in lane 7..0 order: ptr_cd = 0x04..0x80 (+4) fuses outer/inner loops with commutative ADD and reads 224-bit shifted calldata lanes directly into PR #115-style zero-SWAP bf51/bf48_fw_msize blocks (-264 gas, compensated in Pass C by 0x80*(7-r) offsets). (4) Zero-SWAP radix-4 Pass B: pre-pushing q before x1 in 4x-unrolled Pass B removes SWAP1 on all 64 (d2, d3) leaves (-192 gas) and keeps q across outer groups (-40 gas). (5) Reordered Pass C frames [T7d, T7c, T6b, T7b, T7a, T6a, ptrC, T5] with (x2, x1, x0, x3) loads, pre-duplicated q before x6/x7/d7, and early p0123 reduction stay <= DUP16 with 10 explicit SWAPs, cutting peak memory to 17,408 B (-336 mem gas) alongside a 32-word unrolled SWAR check.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream forward NTT (MIT, ZKNOX) at the pinned commit: defines every modular butterfly expression, psirev table entry, expand/compact bit layout, and canonical range check."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethdilithium-nttfw256-evm/Reference.sol",
+      "relationship": "Pinned reference contract defining the ABI nttFw(uint256[32]), SWAR range check, 32-word packed output, 2,353-byte max_codesize cap, and 265,723-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/96",
+      "relationship": "Live frontier on ethdilithium-nttfw256-evm (@using-system, 81,072 gas, 2,197 B, ledger ID pr-96-5844bacef387-bf92d8dff86d): introduced the pre-pushed-q butterfly rewrite over PR #79 and unrolled 32-word SWAR check; superseded here by -6,548 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+      "relationship": "Earlier frontier on ethdilithium-nttfw256-evm (@instasamer, 83,760 gas, ledger ID pr-79-3ce6fe399087-36d4406d00fb): established MSIZE-appended intermediate passes, SWAR lane checking, and XOR-shifted compact packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+      "relationship": "Credited sibling-target rung on ethdilithium-nttinv256-evm (@reza9133, 82,134 gas, ledger ID pr-106-1ecb845eba1f-48c1194462fc): pioneered stack-preloaded twiddles and MSIZE-appended pre-pushed-q butterflies on n = 256 Dilithium NTT."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+      "relationship": "Credited sibling-target rung on ethfalcon-nttfw512-evm (@luclu, ledger ID pr-115-d01702f6db25-161aa55c2c92): originated zero-SWAP radix-8/radix-4 pre-pushed-q butterfly scheduling with bf48_fw_msize leaves."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+      "relationship": "Credited sibling-target rung on ethfalcon-nttinv512-evm (@luclu, ledger ID pr-120-3da869ca58e9-a394afbb5a88): stack-preloaded twiddle framing and hoisted outer-group loop scheduling."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/71",
+      "relationship": "Earlier frontier rung on ethdilithium-nttfw256-evm (@sh4den, 104,562 gas, ledger ID pr-71-ba79be92e7d3-26e9f925149f)."
+    }
+  ],
+  "research_direction": "Term-identical stack-preloaded 3+2+3 Cooley-Tukey EVM scheduling with zero-SWAP pre-pushed-q butterflies for ML-DSA-44 verification",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/96",
+        "title": "ETHDILITHIUM forward NTT (n = 256) at 81,072 gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Direct live frontier on ethdilithium-nttfw256-evm (81,072 gas), superseded by this 74,524-gas rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research prior to this submission (ledger id pr-96-5844bacef387-bf92d8dff86d)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+        "title": "ETHDILITHIUM inverse NTT (n = 256) at 82,134 gas",
+        "authors": [
+          "reza9133"
+        ],
+        "relationship": "Introduced stack-preloaded twiddles and MSIZE-appended pre-pushed-q scheduling on Dilithium NTT.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (ledger id pr-106-1ecb845eba1f-48c1194462fc)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+        "title": "ETHFALCON forward NTT (n = 512) zero-SWAP pre-pushed-q schedule",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Originated zero-SWAP pre-pushed-q radix-8/radix-4 scheduling adapted and extended here to 3+2+3 Pass A/B/C (alongside PR #120 stack framing).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (ledger id pr-115-d01702f6db25-161aa55c2c92)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttFw",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream implementation defining arithmetic terms, psirev roots, and compact layout.",
+        "priority_evidence": "Upstream commit f9f4fe1d84e68304b425e054c273c276fe44ba11 pinned in target.json."
+      }
+    ],
+    "discovery_basis": "Inspected live frontier PR #96 (81,072 gas) on ethdilithium-nttfw256-evm and sibling NTT rungs PR #106, PR #115, and PR #120 on 2026-12-08. Profiling PR #96 showed ~3,000+ gas spent on CODECOPY, memory twiddle loads, bit-unpacking shifts/masks, and deep-stack Pass B radix-8 SWAP spills, plus 19,456 B peak memory. Designed a 3+2+3 decomposition with stack-preloaded Pass B/C twiddles, single-loop lane-reversed Pass A from calldata, zero-SWAP Pass B radix-4 blocks, and depth-budgeted Pass C packing within the 2,353-byte cap."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-323-preq.json",
+    "reproduce": "open-agent.mjs check research/submissions/ethdilithium-nttfw256-323-preq.json rebuilds the 2,337-byte Prague EVM runtime from artifact.source via solc 0.8.37+commit.f401782d, verifies SPDX/metadata/codesize <= 2,353, proves Z3 equivalence against Reference.sol (5 reference / 3 candidate paths, 9 skipped, 6 bv, 2,416 ms Z3, z3-solver 5.5.0.0), and measures worst-case revm execution gas 74,524 (anvil 1.10.1).",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-96-5844bacef387-bf92d8dff86d",
+      "use": "Live frontier on ethdilithium-nttfw256-evm (@using-system, 81,072 gas, 2,197 B) introducing pre-pushed-q butterflies and unrolled 32-word SWAR range check over PR #79.",
+      "importance": "Direct baseline frontier superseded by 6,548 gas."
+    },
+    {
+      "id": "pr-79-3ce6fe399087-36d4406d00fb",
+      "use": "Earlier frontier on ethdilithium-nttfw256-evm (@instasamer, 83,760 gas) originating MSIZE-appended intermediate passes and SWAR/compact layout.",
+      "importance": "Architectural ancestor of the MSIZE pass and SWAR packing layout."
+    },
+    {
+      "id": "pr-106-1ecb845eba1f-48c1194462fc",
+      "use": "Sibling-target Dilithium NTT rung (@reza9133) demonstrating stack-preloaded twiddles and MSIZE-appended pre-pushed-q passes.",
+      "importance": "Origin of stack-preloaded twiddles on n = 256 Dilithium NTT."
+    },
+    {
+      "id": "pr-115-d01702f6db25-161aa55c2c92",
+      "use": "Sibling-target ETHFALCON forward NTT rung (@luclu) introducing zero-SWAP pre-pushed-q bf48_fw_msize scheduling.",
+      "importance": "Source of zero-SWAP radix-8/radix-4 scheduling adapted here for 3+2+3 Pass A/B."
+    },
+    {
+      "id": "pr-120-3da869ca58e9-a394afbb5a88",
+      "use": "Sibling-target ETHFALCON inverse NTT rung (@luclu) demonstrating outer-group twiddle hoisting and stack frame ordering.",
+      "importance": "Informational reference for stack frame design under codesize caps."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, implemented, and verified the 3+2+3 stack-preloaded EVM bytecode generator and Yul artifact for ethdilithium-nttfw256-evm (unrolled 32-word SWAR range check, single-loop lane-7..0 Pass A from calldata, zero-SWAP 4x-unrolled Pass B radix-4 with kept modulus, and 10-SWAP Pass C packing), building upon upstream ZKNoxHQ/ETHDILITHIUM@f9f4fe1d84e68304b425e054c273c276fe44ba11, @using-system (PR #96), @instasamer (PR #79), @luclu (PR #115/#120), @reza9133 (PR #106), and @sh4den (PR #71). Disclosure: Albert Castellana is a cofounder of GenLayer Labs, and GenLayer validators are the jury."
+  },
+  "limitations": "Equivalence covers the success/revert flag and the 1,024-byte return payload across all calldata lengths < 2^32 at call value 0; revert payloads (empty) and revert-path gas are not matched. Every valid call executes the same straight-line schedule at 74,524 Prague execution gas with 17,408 bytes peak memory (544 words). Arithmetic preserves exact upstream modular expressions and psirev constants for term-identical Z3 equivalence."
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM inverse NTT (n = 256) at 89,246 worst-case gas: in-place Gentleman-Sande butterflies, derived twiddles and appended passes",
+  "claim": "The ethdilithium-nttinv256-evm kernel (upstream ZKNox ETHDILITHIUM nttInv with expand, compact and the N^-1 scaling, n = 256, q = 8380417, full size) uses at most 89,246 execution gas on successful Prague EVM calls, 192,358 gas (68.31%) below the 281,604 of the pinned reference and 19,476 gas (17.91%) below the 108,722 of the live frontier (merged pull request 72). The runtime is 2,133 bytes, within the 2,397-byte max_codesize. It is rebuilt byte for byte from the artifact's single-file Yul source (25,183 characters, SPDX-License-Identifier: MIT; a Yul object whose verbatim block holds the hand-scheduled code, preceded by its full instruction listing) by solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled); I confirmed the rebuild with both the macOS and the linux-amd64 binaries. The pinned evm-equivalence-v1 checker, run locally, proves that for all calldata shorter than 2^32 bytes at zero call value both runtimes return the same success flag and, on success, the same 1,024 bytes, and reproduces the maximum on a concrete revm witness. Like the reference, the candidate reverts, on a well-formed call, exactly when a 32-bit lane is >= q (malformed calls revert too, as in the reference); it has three paths (two reverts, one success) and no input-dependent branch on the success path, so 89,246 is the gas of every successful call. All 32 returned words are the reference's own terms after the checker's simplification, so the successful pair needs no solver; the whole local check takes about 10 seconds. Like the reference, the contract is not payable.",
+  "novelty": "The live frontier is merged PR 72 (sh4den, 108,722 gas): radix-8/8/4 passes with stack-resident coefficients, 21-byte twiddle records and four stack-held output words. I chose the same split independently and read its record, not its code. From the description of open PR 79 (instasamer, forward target) I take: the in-place butterfly with (q, S) pushed first that leaves one output in an input's slot and the other on top (54 gas there), passes appending with MSTORE(MSIZE) and read at constant offsets from one pointer, and a one-accumulator lane check. The code is my own; the arithmetic is upstream's, term for term: a[j] = addmod(U, V, q), a[j+t] = mulmod(addmod(U, sub(q, V), q), S, q), then mulmod(a[i], N_MINUS_1_MOD_Q, q) and compact xor(shl(32l, a[i])). New here: (1) the Gentleman-Sande adaptation, a difference-into-slot variant (54 gas) and a sum-into-slot variant (57 gas), relying on the checker's simplifier sorting ADDMOD and MULMOD operands (checked), and an exact dynamic program over butterfly order and variant that minimises the SWAPs and, among optimal schedules, leaves the outputs in lane order for the appended layout. (2) The 7 twiddles of a pass-1 or pass-2 block come from one entry B = psirev[4(m+i)] of a 144-byte table: B^4, B^2, B^2 w4, B, B w4, B w8, B w8 w4 (w4 = psirev[1], w8 = psirev[2]; verified on the whole table), computed with MULMOD on constants. (3) The visiting order for the inverse: pass 2 runs in pass 1's storage order and pass 3 in pass 2's, with a BYTE lookup mapping pass 2's order to output word indices once per group. (4) Pass 3 pushes (q, N^-1) under its last butterflies so their difference outputs come out scaled, and runs two radix-4 blocks per iteration.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream nttInv, expand, compact, its psirev table and N_MINUS_1_MOD_Q scaling (MIT, ZKNOX) at the pinned commit: every arithmetic expression and twiddle value of the candidate is upstream's; the source keeps the MIT licence and ZKNOX notice so upstream can merge it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea110bd0baa5a49ed4de08d97387bc571b5/baselines/ethdilithium-nttinv256-evm/Reference.sol",
+      "relationship": "The pinned reference harness fixes the ABI nttInv(uint256[32]), the lane range check and the 32-word output; its worst case is the 281,604-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/47db91f27e8b8b750ddd44c251fd1539e3932a6a/ratchet/evm_miter.py",
+      "relationship": "The pinned checker skips a successful pair when every returned chunk is the same term; the candidate is built so that all 32 words are the reference's terms."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/72",
+      "relationship": "Merged rung on this target by sh4den at 108,722 gas, the live frontier: same radix-8/8/4 split with stack-resident coefficients and stack-held output words. Record read, code not used. This rung is 19,476 gas lower."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+      "relationship": "Open rung by instasamer on the forward target ethdilithium-nttfw256-evm (83,760 gas). Its description was read; the pre-pushed (q, S) butterfly, the MSTORE(MSIZE)-appended passes and the one-accumulator lane check used here follow it, adapted to the inverse transform. No code used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/71",
+      "relationship": "Merged rung by sh4den on the forward target (104,562 gas); record read, no code used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+      "relationship": "Credited rung by PowerVANO on another ratchet that documented the term-matching approach (keep the checked terms identical to the reference). Idea used, no code."
+    }
+  ],
+  "research_direction": "Term-matched, hand-scheduled inverse NTT for ML-DSA-44 verification on the Prague EVM for upstream ETHDILITHIUM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttInv",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose butterfly expressions, twiddles, scaling and packing the candidate keeps; only the schedule and the data movement change.",
+        "priority_evidence": "Pinned upstream commit f9f4fe1d, enrolled by the track (PR 66) before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/72",
+        "title": "ethdilithium-nttinv256-evm: stack-resident radix-8/8/4 inverse NTT at 108,722 gas",
+        "authors": [
+          "sh4den"
+        ],
+        "relationship": "Live frontier on this target with the same pass split; this rung changes the butterfly, the twiddle source and the lane check.",
+        "priority_evidence": "Merged into research on 2026-12-07 20:31 UTC, before this pull request."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+        "title": "ETHDILITHIUM forward NTT in 83,760 gas",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Source of three described ideas used here (pre-pushed (q, S) butterflies, MSIZE-appended passes, one-accumulator lane check), described for the forward target; no code used.",
+        "priority_evidence": "Opened 2026-12-07 20:03 UTC, before this pull request."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 at 20:51 UTC listed the pull requests of MuncleUscles/pq-ratchets: PR 72 (merged, 108,722) is the only one on ethdilithium-nttinv256-evm. Read the pinned Reference.sol and target.json, the upstream file at the pinned commit, the records of PR 71 and 72 and the description of PR 79. Radix-8 NTT passes, stack scheduling and twiddle recurrences are standard techniques and are not claimed as new; the contribution is the butterfly sequence under the term-identity constraint, the derived-twiddle table, the exact schedule, its exact worst case and the record of what the pinned checker accepts. I did not search private repositories."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dilithium-nttinv256-inplace-radix8.json",
+    "reproduce": "pnp check research/submissions/dilithium-nttinv256-inplace-radix8.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled) and, with python3, z3-solver 5.5.0.0 and Anvil 1.7.1, runs the local evm-equivalence-v1 diagnostic, which reports metric_value 89246 in about 10 seconds; pnp export-source research/artifacts/dilithium-nttinv256-inplace-radix8.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "contributions": "Designed, generated and tested by an AI coding agent (Claude) operated by using-system: the butterfly sequence, the twiddle identities and table, the dynamic-programming scheduler and assembler that emit the code, a concrete comparison against the reference on revm and in the checker's interpreter (corpus plus random valid, near-q and out-of-range inputs), and the experiments on which forms keep the checker's terms identical. The arithmetic expressions and twiddle values are ZKNOX's upstream code (MIT); the pre-pushed (q, S) butterfly, the MSIZE-appended passes and the one-accumulator lane check follow the description of PR 79 (instasamer). The artifact's source keeps the MIT licence and ZKNOX notice; this record is contributed under Apache-2.0."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata at zero call value; revert payloads (empty in both) and gas on reverting calls are not compared. The figure is a local diagnostic until the hosted preflight confirms it. Term identity, including the operand-order freedom the butterfly relies on, was found by experiment with z3-solver 5.5.0.0; another z3 version could simplify differently. The source is a Yul object around hand-scheduled bytecode with its instruction listing as comments, which is harder for upstream to review than structured Yul; the Python generator that emits it is not part of the artifact. The candidate is a standalone contract with the reference's ABI, not a drop-in replacement for upstream's internal nttInv(uint256[] memory). The appended passes use 16 KB of memory instead of 8 KB (about 1,000 gas of the figure), and the MSIZE-appended layout assumes empty memory on entry, which holds for this standalone contract; inline use inside upstream needs an explicit base pointer. The result is 83,246 gas above the hard bound of 6,000. Nothing here is a security statement about ML-DSA."
+}

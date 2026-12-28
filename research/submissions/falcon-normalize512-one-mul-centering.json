@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON normalize (n = 512) in 93,242 gas: one-multiplication centering proved as a polynomial identity, one-addition range test, lanes read from calldata",
+  "claim": "For ethfalcon-normalize512-evm (normalize(uint256[32],uint256[32],uint256[32]), ZKNox ETHFALCON falcon_normalize with the compact-range checks of its caller, n = 512, q = 12289) the candidate uses at most 93,242 Prague execution gas on every successful call, 208,570 (69.1%) below the 301,812-gas reference. It is 13,001 gas below the lowest open, not yet credited pull request on this target (PR 77, 106,243 gas). The runtime is 915 bytes (cap 989) and is rebuilt byte for byte from the single-file Yul source (SPDX-License-Identifier: MIT) by solc 0.8.37+commit.f401782d with the optimizer off. The candidate has three reverting paths and one successful path with no input-dependent branch, so 93,242 is the gas of every successful call.",
+  "novelty": "The open pull requests on this target (75, 76, 77) keep upstream's arithmetic per coefficient, so that the returned word is the reference's own term and needs no solver, and report that rewrites of the arithmetic were not decided by the checker. This rung changes the arithmetic in two places where the pinned checker does decide the result. (1) Centering with one multiplication: m = x + c * (q - 2x) with c = (x > 6144), in place of upstream's c * (q - x) + (1 - c) * x. The two are the same polynomial in x and c, so no fact about c being 0 or 1 is needed: the checker's exact integer lifting expands both norms to one normal form and decides the successful pair in about 5 seconds, and its bit-vector stage alone also decides it (0.2 s). This saves 8 gas on each of the 1,024 coefficients. Forms that are equal only because c is 0 or 1, such as (x - c * q)^2, a per-word SWAR test for the s2 flag, or an AND-accumulated flag, were tried and were not decided locally (the solver passed 3.5 GB of memory and was stopped, or the lifting exceeded the recursion limit), so they are not used; the s2 flag and addmod(h, q - s, q) are upstream's exact expressions. (2) The range test of s1 and hashed uses one addition per 16-lane word instead of upstream's two: a 16-bit lane x is >= q iff bit 15 of x | ((x & 0x7fff) + 0x4fff) is set, since 0x4fff = 2^15 - q and the sum stays below 2^16, so no lane needs a spare bit and the word is not split into even and odd lanes. It appears only in the revert condition, which the checker decides by bit-vectors. (3) Data movement: no expansion to memory; one unaligned CALLDATALOAD per half-word puts 8 lanes in the top 128 bits and one loop over the 64 half-words handles s1, s2 and hashed; the range loop takes 8 words of s1 and 8 of hashed per iteration. PR 77 reads lanes from calldata in the same way; this was arrived at independently before reading it.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream reference (falcon_normalize, falcon_checkCompactRange, _ZKNOX_NTT_Expand; MIT), 301,812 gas. It defines the behaviour; its addmod, flag and squared-sum expressions are kept."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/77",
+      "relationship": "Open, not yet credited pull request on this target at 106,243 gas (using-system). Same calldata lane reads and half-word loop, upstream's exact two-multiplication centering and two-addition range test. Read after this candidate's design was fixed; this rung is 13,001 gas below it. Its note that a SWAR s2 flag is not decided matches what I measured."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/75",
+      "relationship": "Open pull request on this target at 142,230 gas (sh4den); not read beyond its title."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/76",
+      "relationship": "Open pull request on this target at 144,783 gas (Renktkt); not read beyond its title."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-straight-line-term-matched.json",
+      "relationship": "Epoch 1 rung on ethfalcon-ntt64-norm-evm that uses m = v + high * (Q - 2v) against that reference's v * (1 - high) + (Q - v) * high with high = (v + 6144) / 12289, and reports that the checker proves it. The same polynomial rewrite is applied here to a different reference, whose flag is a comparison, at n = 512."
+    }
+  ],
+  "research_direction": "Which arithmetic rewrites of a branch-free lattice norm check the pinned equivalence checker decides, and what they save",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX_falcon_core.sol, falcon_normalize and falcon_checkCompactRange",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream functions that fix the interface, the returned word and the reverts.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17, enrolled by the track before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-straight-line-term-matched.json",
+        "title": "A straight-line ETHFALCON n = 64 NTT and norm kernel at 44,171 worst-case EVM gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "Earlier use of the one-multiplication centered value on another target; read before this design.",
+        "priority_evidence": "Merged research PR 10 on this track (2026-12-06)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/77",
+        "title": "ethfalcon-normalize512-evm: calldata-lane norm check at 106,243 gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Open pull request on the same target, opened while this candidate was being built; read afterwards and cited as the closest work.",
+        "priority_evidence": "Opened 2026-12-07 20:00 UTC, before this submission."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 read the research branch of this repository (records in research/submissions, including the four ethfalcon-ntt64-norm-evm rungs), the pull request list of the track and the artifact of open PR 77. The design was derived from the reference source and from experiments with the pinned checker's simplifier and solver stages on the full n = 512 kernel (kept with the generator). Published EVM implementations outside this repository were not searched."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize512-one-mul-centering.json",
+    "reproduce": "pnp check research/submissions/falcon-normalize512-one-mul-centering.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/falcon-normalize512-one-mul-centering.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e",
+    "contributions": "Measured which rewrites of the centering, the flag and the range test the pinned checker decides, wrote the generator and the Yul source, tested the bytecode against the reference bytecode on the corpus and on random and edge-case inputs, and ran pnp check with the local checker (z3 and anvil). Work done by AI coding agents (Claude) operated by the account holder."
+  },
+  "limitations": "The theorem covers the success flag and the exact success return data for all calldata at zero call value; revert payloads and failure-path gas are not compared. The candidate does not check the call value (the reference harness is non-payable), which the zero-value theorem does not see. Unlike a term-identical rung, the successful path pair depends on the solver: the checker's integer lifting decides it (about 5 s locally) and its bit-vector stage decides it independently, but a hosted run with a tighter wall clock could differ; the exact-term build of the same layout costs about 107,600 gas and needs no solver. The figure is a local diagnostic (Windows, z3-solver 5.5.0.0, anvil 1.7.1, Windows build of solc 0.8.37) until the hosted preflight confirms it. 93,242 gas is far above the 4,000 hard bound and no optimality is claimed: about 169 gas per coefficient pair are lane reads (45), addmod (17), the s2 flag (21) and two centered squares (86); loops and the range test take about 6,700. The candidate is a standalone contract that reads calldata, not a drop-in patch of upstream's internal falcon_normalize, which takes expanded memory arrays. Nothing here is a security statement about Falcon."
+}

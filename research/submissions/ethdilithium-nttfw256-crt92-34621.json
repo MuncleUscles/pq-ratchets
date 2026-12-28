@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethdilithium-nttfw256-evm: 34,621 gas via zero-call zero-c_lo zero-NOT B=92 CRT packed Cooley-Tukey",
+  "claim": "Full n = 256, q = 8,380,417 ETHDILITHIUM forward NTT (ntt(uint256[32]), selector 0xdf496439) executes in 34,621 worst-case Prague EVM execution gas with 2,349 bytes of MIT-licensed Yul runtime bytecode (<= 2,353-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 37,889-gas frontier (PR #285) by 3,268 gas (-8.63%, clearing the 35,239 qualifying ceiling under min_step_delta = 2,650 by 618 gas), on PR #282 (58,926 gas) by 24,305 gas (-41.25%), and on the 265,723-gas ZKNox ETHDILITHIUM baseline by 231,102 gas (-86.97%, 7.68x speedup).",
+  "novelty": "Replaces the subroutine-dispatched, signed-twiddle B=118 CRT kernel of PR #285 with a zero-call, zero-c_lo, zero-NOT B=92 CRT 2-pass (radix-16 x radix-16) packed Cooley-Tukey kernel through five coordinated techniques: (1) Pre-scaled Pass-1 L0 eliminating all 128 Pass-2 c_lo multiplications: folding S_P1 = (-2^-128) mod q = 8,306,926 into Pass-1 L0 (C_LO0 = S_P1, C_HI0 = sc(S_P1 * psirev[1]) = 1,297,551) cuts total multiplications from 960 to 896 (-64 MULs), eliminates every c_lo MUL from Pass-2 ingress (54 vs 63 gas/word), and shrinks the low CRT residue u = (Y & M128) % q from 46 bits to 23 bits while keeping Pass-1 worst-case 32-bit bv2int lane span at 121.41 bits < 128 bits. (2) Zero-NOT B=92 CRT with 100% unsigned Pass-2 twiddles: the 23-bit u residue collapses the CRT split from B = 118 to B = 92 (max X span 203.4 bits << 255 bits), permitting all 240 preloaded Pass-2 twiddles to remain positive unsigned residues mod q (0 NOT opcodes vs 203 in PR #285). (3) Zero-call inlined Pass 1 with fused Half-2 L1+L2+L3 and permuted MSIZE MSTORE: removes all 16 JUMP subroutine calls, consumes SP directly on the last L0 load, and lets beam-searched L3 emit its 16 outputs in minimal-SWAP slot_of[m] order consumed directly by Pass-2 ptr frames. (4) Stack-pinned Q, direct twiddle consumption, and ADDMOD L7 egress: consumes w4 on the last L4 butterfly and all six w5_0/w5_1/w6_0..w6_3 twiddles directly during L5/L6, pins Q through L7 so Y0..Y6 use ADDMOD(t, X, Q) instead of ADD+DUP+SWAP1+MOD, and consumes both M_CRT and Q directly on Y7. (5) Compact ONES = (~0) / 0xffffffff guard constant synthesis (BIAS23 = ONES * 0x1fff, HI_BITS = ONES * 0xff800000) saves 42 bytes outside the hot loops, enabling an 8x-unrolled canonical-lane guard loop inside 2,349 / 2,353 bytes. Local unmodified evm-equivalence-v1 Z3 proof completes in 24.51s (5 reference paths, 3 candidate paths, 6 BV + 1 Int + 8 skipped pairs, exact 34,621 worst-case gas).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/285",
+      "relationship": "Live credited frontier for ethdilithium-nttfw256-evm at 37,889 gas using a subroutine-dispatched 2-lane radix-16 B=118 CRT kernel with signed twiddles and Pass-2 c_lo multiplications. This zero-call, zero-c_lo, zero-NOT B=92 CRT kernel with direct twiddle consumption and ADDMOD L7 egress cuts worst-case gas by 3,268 (-8.63%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/282",
+      "relationship": "Earlier credited frontier at 58,926 gas using scalar deferred reductions; this packed B=92 CRT kernel reduces gas by 24,305 (-41.25%)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream MIT-licensed ETHDILITHIUM nttFw implementation pinned by the target (265,723 gas baseline)."
+    }
+  ],
+  "research_direction": "Zero-call, zero-c_lo, zero-NOT B=92 CRT 2-pass radix-16x16 packed Cooley-Tukey ETHDILITHIUM forward NTT with direct twiddle consumption and ADDMOD L7 egress.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/285",
+        "title": "ETHDILITHIUM forward NTT in 37,889 gas via 2-lane radix-16 CRT zero-MULMOD SWAR",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Live 37,889-gas frontier on ethdilithium-nttfw256-evm that this zero-call zero-c_lo zero-NOT B=92 CRT kernel improves on by 3,268 gas (-8.63%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      }
+    ],
+    "discovery_basis": "Inspected upstream/research (live frontier PR #285 at 37,889 gas) and open PRs against research; no active PR beats the 35,239-gas qualifying ceiling on ethdilithium-nttfw256-evm. Designed and locally verified this 34,621-gas zero-call zero-c_lo zero-NOT B=92 CRT kernel with exact solc 0.8.37 rebuild within 2,349 / 2,353 bytes and unmodified evm-equivalence-v1 Z3 equivalence proof in 24.51s."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-crt92-34621.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttfw256-crt92-34621.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the zero-call zero-c_lo zero-NOT B=92 CRT 2-pass radix-16x16 packed Cooley-Tukey ETHDILITHIUM forward NTT with fused Half-2 L1+L2+L3 permuted MSIZE MSTORE, direct w4/w5/w6/M_CRT/Q consumption, ADDMOD L7 egress, and compact ONES guard synthesis for 8x-unrolled lane validation; verified exact solc 0.8.37 rebuild (2,349 / 2,353 B), concrete corpus equivalence, and full local Z3 proof (24.51s, 34,621 gas)."
+  },
+  "limitations": "Covers the pinned ntt(uint256[32]) ABI for n = 256, q = 8,380,417 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 2,353-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 6,000-gas hard bound."
+}

@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A straight-line ETHFALCON n = 64 NTT and norm kernel at 44,171 worst-case EVM gas",
+  "claim": "The ethfalcon-ntt64-norm-evm kernel uses at most 44,171 execution gas on successful Prague EVM calls, down from 365,268 in the reference, a reduction of 321,097 gas (87.91%). The pinned evm-equivalence-v1 checker, run locally, proves that for every calldata string at zero call value both runtimes return the same success flag and, on success, the same returndata, and it reproduces the maximum on a concrete revm witness. The candidate has three paths, two reverts and one success, so 44,171 is the gas of every successful call.",
+  "novelty": "The runtime is 21,723 bytes of straight-line code with two JUMPIs. The 63 twiddles are PUSH immediates, and the 384 butterflies are unrolled, each working on one pair of memory words. The modulus of the second ADDMOD is pushed before the butterfly starts, so a butterfly costs 48 gas besides its two loads and two stores. The first layer reads calldata directly, with addmod(s1, Q - c, Q) formed inline, and the last layer of each transform feeds the pointwise product and the residue sum without a store. Every ADDMOD and MULMOD takes the operands the reference gives it, so the residue sum is the same term as in the reference and needs no solver. The norm uses m = v + high * (Q - 2v) in place of v * (1 - high) + (Q - v) * high, with the reference's own high = (v + 6144) / 12289. The two are equal as polynomials; the checker's integer stage times out on the pair and its bit-vector stage then proves it at once. This saves 1,408 gas over the exact expression (45,579 gas). Two cheaper norm forms that replace the division by a comparison make the checker return unknown and are not used. The 256 range flags are ORed into one branch, after a separate branch for the calldata length and selector. With the length in the same branch the checker needed 24 minutes on an earlier build, because every later CALLDATALOAD re-proved a calldata bound; with the split it needs two minutes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, the canonicality check, the two transforms, the pointwise products and the norm predicate. The candidate evaluates the same modular operations on the same operands and changes only the schedule, plus one ring-identity rewrite in the norm."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/evm_miter.py",
+      "relationship": "The pinned checker skips a pair of successful paths when their return terms are the same term, and otherwise asks Z3. The candidate keeps every ADDMOD and MULMOD of the reference, so the residue term is identical and only the rewritten norm reaches the solver."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/6",
+      "relationship": "An open rung on the same ratchet at 137,722 gas, built from paired two-layer transforms. This candidate does not fuse layers; it is 93,551 gas lower. I did not use its code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/3",
+      "relationship": "A credited rung on the ML-DSA ratchet that keeps eight coefficients on the stack across three layers. By my gas count that schedule is no cheaper for this kernel than one butterfly per memory pair once the modulus is pushed ahead of its operands; I did not build it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/5",
+      "relationship": "My credited rung on the SPHINCS ratchet, which introduced the same proof strategy for hashes: keep the checked terms identical to the reference so that the proof is syntactic."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON",
+      "relationship": "A full-size EVM Falcon verifier with table-driven transforms, which is prior art for precomputed twiddles. The enrolled kernel here is the n = 64 scalar form."
+    }
+  ],
+  "research_direction": "Straight-line lattice signature verification kernels on the Prague EVM with modular terms kept identical to the reference",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+        "title": "ETHFALCON NTT64 and norm reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The MIT-licensed reference fixes the ABI, the canonicality check, the two transforms, the pointwise products and the norm predicate. The candidate evaluates the same modular operations on the same operands and changes only the schedule, plus one ring-identity rewrite in the norm.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/evm_miter.py",
+        "title": "evm-equivalence-v1 miter",
+        "authors": [
+          "MuncleUscles/pnp.fun contributors"
+        ],
+        "relationship": "The pinned checker skips a pair of successful paths when their return terms are the same term, and otherwise asks Z3. The candidate keeps every ADDMOD and MULMOD of the reference, so the residue term is identical and only the rewritten norm reaches the solver.",
+        "priority_evidence": "The checker is pinned by the protocol commit of the track."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/6",
+        "title": "Paired two-layer ETHFALCON transforms at 137,722 worst-case execution gas",
+        "authors": [
+          "sirmoremoney"
+        ],
+        "relationship": "An open rung on the same ratchet at 137,722 gas, built from paired two-layer transforms. This candidate does not fuse layers; it is 93,551 gas lower. I did not use its code.",
+        "priority_evidence": "The pull request was opened before this one."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/3",
+        "title": "A register-blocked 64-point ML-DSA verification kernel at 59,422 worst-case EVM gas",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "A credited rung on the ML-DSA ratchet that keeps eight coefficients on the stack across three layers. By my gas count that schedule is no cheaper for this kernel than one butterfly per memory pair once the modulus is pushed ahead of its operands; I did not build it.",
+        "priority_evidence": "The pull request was merged before this contribution."
+      }
+    ],
+    "discovery_basis": "Checked every pull request of MuncleUscles/pq-ratchets (six), the research branch, the launch fixtures of the pinned protocol commit and the reference. Unrolled transforms with embedded twiddles are standard and are not claimed as new. The contribution is the schedule for this kernel, its exact worst case, and two facts about the pinned checker: identical modular terms make the residue proof syntactic, and a polynomial rewrite of the norm is still decided. I did not search private repositories or unpublished verifiers."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-straight-line-term-matched.json",
+    "reproduce": "The artifact source is the Python generator of the bytecode: python3 gen_falcon.py out.json listing.txt writes the same runtime code and an assembly listing. pnp check research/submissions/ethfalcon-straight-line-term-matched.json with python3, z3-solver 5.5.0.0 and Anvil 1.7.1 runs the local evm-equivalence-v1 diagnostic and reports metric_value 44171 in about two minutes; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6785294BB5AFD6c0302272d6469365ccf8BB3563",
+    "contributions": "Designed, generated and tested by an AI agent (Claude) operated by PowerVANO: the schedule, the generator, the comparison of return terms against the reference, the norm rewrite and its rejected variants, and the diagnosis of the checker's running time."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata only. Revert payloads differ: the reference returns Solidity error data, the candidate reverts with empty data. Gas on reverting calls is not measured. The figure is a local diagnostic until the hosted preflight confirms it. The proof of the rewritten norm depends on the solver, unlike the rest; the exact-norm build at 45,579 gas has no such dependence. The kernel is the n = 64 benchmark, not Falcon-512, and nothing here is a security statement. The result is 32,171 gas above the hard bound of 12,000. Lazy reduction would lower the cost further but changes the modular terms, and I have no version of it that the pinned checker decides."
+}

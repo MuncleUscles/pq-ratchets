@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 19,392 gas via 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR and Dijkstra 94-gas 2-leaf projection",
+  "claim": "Degree-64 ETHFALCON NTT and centered-norm verification kernel (verify(uint256[64],uint256[64],uint256[64],uint256[64]), selector 0x71a98004) executes in 19,392 worst-case Prague EVM execution gas with 12,209 bytes of MIT-licensed Yul runtime bytecode (compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 3,842 gas (-16.54%, clearing the 3,650-gas min_step_delta by 192 gas) below the live 23,234-gas incumbent (PR #122) and 345,876 gas (-94.69%, 18.84x speedup) below the 365,268-gas baseline.",
+  "novelty": "Upgrades PR #122's 2-lane square-zero encoding (192 word butterflies) to a 4-lane T = 2^64 (T^4 = 0 mod 2^256) nilpotent SWAR packing (A_even, A_odd, B_even, B_odd) across 5 layers with four compounding breakthroughs: (1) D=1 symmetric Karatsuba radix-4 across Layers 1+2 using w1 = 1479, w2 = -4043, w3 = 5146 (p1 = 4043*(x3+x1), -u1 = p1 - 9189*x3, +u3 = 9189*x1 - p1), cutting 8 rational MULs to 4 MULs per 4-tuple while shrinking the L1+L2 row L1 norm by 33% (15,827 -> 10,669); (2) D=1 direct 5-MUL radix-4 across Layers 4+5 with sign-absorbed ADD/SUB, dropping worst-case 256-bit projection span ratio from 0.447 to 0.246 and collapsing 16 Pass-2 pair biases into just 4 Layer-3 biases on Pass-1 Block 0 (24 gas total, zero Pass-2 biases); (3) exact Dijkstra-optimal 94-gas 2-leaf MULMOD/ADDMOD projection (2 SWAPs, zero POP, 6 gas above the 88-gas ALU floor) chained via SWAP3 across 4-h batches; and (4) Stage A/B split separating pure zero-SWAP 51-gas centered-square accumulation from zero-DUP/zero-SWAP 39-gas 4-lane packing with a rotated 12-word batched range guard.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/122",
+      "relationship": "Live credited incumbent for ethfalcon-ntt64-norm-evm at 23,234 gas (2-lane square-zero encoding running 192 word butterflies). This 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR and Dijkstra 94-gas 2-leaf projection cuts 3,842 gas (-16.54%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/47",
+      "relationship": "Prior 27,206-gas credited milestone (lazy radix-8 NTT with padded centered-square norm)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/ae5673c84142a899508274e59f7d78c6b55f818f/baselines/ethfalcon-ntt64-norm-evm",
+      "relationship": "Pinned 365,268-gas ETHFALCON degree-64 NTT and norm verification reference implementation."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-64 NTT and norm verification via 4-lane T = 2^64 Karatsuba radix-4 SWAR.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/ae5673c84142a899508274e59f7d78c6b55f818f/baselines/ethfalcon-ntt64-norm-evm",
+        "title": "Pinned ETHFALCON-64 NTT and norm EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the degree-64, q = 12289 verify(uint256[64],uint256[64],uint256[64],uint256[64]) ABI and 365,268-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/122",
+        "title": "Two ETHFALCON transforms in one word with a square-zero multiplier at 23,234 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Live 23,234-gas 2-lane incumbent beaten by 3,842 gas (-16.54%) via 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR.",
+        "priority_evidence": "Merged commit d59fe885 on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets open and merged PRs on research (incumbent PR #122 at 23,234 gas); zero open PRs target ethfalcon-ntt64-norm-evm or implement 4-lane T = 2^64 D=1 Karatsuba radix-4 SWAR."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-4lane-19392.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-ntt64-norm-4lane-19392.json with the pinned evm-equivalence-v1 checker (protocol b00539ab) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 12,209-byte runtime, symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 19,392 worst-case gas.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the 4-lane T = 2^64 nilpotent SWAR ETHFALCON-64 NTT and norm kernel with D=1 symmetric Karatsuba radix-4 (L1+L2), D=1 direct 5-MUL radix-4 (L4+L5) with 4 Layer-3 biases, Dijkstra-optimal 94-gas 2-leaf projection, Stage A/B split with rotated 12-word batched range guard, and MIT-licensed Yul bytecode generator achieving 19,392 worst-case Prague gas in 12,209 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone degree-64, q = 12289 verify(uint256[64],uint256[64],uint256[64],uint256[64]) frame (selector 0x71a98004) under the pinned Prague evm-equivalence-v1 frame gas metric. Deployment cost, transaction calldata gas, and degree-512 packed Falcon verification are out of scope."
+}

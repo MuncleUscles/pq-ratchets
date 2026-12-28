@@ -1,0 +1,104 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 forward NTT at 146,120 gas with deferred residues and dead-label elimination",
+  "claim": "The candidate measures 146,120 successful frame gas in 2,077 runtime bytes. It is 18,944 gas below the 165,064-gas credited frontier and 8,192 below open PR #165 at 154,312, so it clears the 5,550-gas post-#165 step by 2,642. A hosted-equivalent exact run of the merged and live-pinned verifier commit 18e5ad97b9a5085442fc4f6fd7dc2630a5edb32d proved all-input equivalence and replayed the 146,120-gas worst case on Anvil 1.7.1 in 47.35 seconds with a 1,046,474,752-byte cgroup peak, below the 6 GiB limit.",
+  "novelty": "This is one composed candidate, superseding an unposted 147,656-gas local package rather than splitting it into another rung. It combines PR #165's deferred arithmetic in layers 1-6 with eight bounded lazy butterflies in layers 7-8, then removes 48 static JUMPDEST labels that are not targets of any control-flow instruction. The runtime has exactly five JUMPI instructions and retains their five JUMPDEST targets; every removed label is a sequential fall-through no-op inside one of the two 32-iteration butterfly loops. JUMPDEST changes no stack or memory value and costs one gas, so 48 removed labels times 32 executions gives the exact measured 1,536-gas reduction from 147,656 to 146,120. The builder hash-pins the bytecode parent, checks the complete target and removal sets, retargets all five absolute PUSH2 destinations after compaction, and asserts the final layout.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/165",
+      "relationship": "Direct public bytecode parent. It contributes the deferred intermediate arithmetic in layers 1-6. This contribution retains that work, adds the bounded lazy layer-7/8 schedules, and removes only non-target fall-through labels."
+    },
+    {
+      "reference": "sha256:f63ea5bc124bafc092cc582b704bd529e3fad889a2b6639ea6cf74294fcf695b",
+      "relationship": "Immutable unposted 147,656-gas local precursor containing PR #165 plus the eight bounded lazy layer-7/8 schedules. The current artifact is derived from these exact bytes only by deleting 48 non-target JUMPDEST no-ops and retargeting five jumps."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/136",
+      "relationship": "Credited 165,064-gas runtime underlying PR #165 and the local precursor; supplies the ABI, first two passes, final kernel, root order and output packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+      "relationship": "Credited radix-8 ancestor of PR #136 and PR #165, including the split passes, derived roots and pre-pushed modulus."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/pull/232",
+      "relationship": "Verifier performance change used by the hosted-equivalent exact run. It normalizes exact packed-word side definitions and does not change the candidate runtime or equivalence relation."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Pinned MIT-licensed upstream forward NTT, compact-lane representation, modulus and bit-reversed root schedule."
+    }
+  ],
+  "research_direction": "Remove control-flow-neutral work from Falcon-512 forward NTT while retaining bounded deferred residues and canonical checker-provable outputs.",
+  "provenance": {
+    "mode": "integration",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/165",
+        "title": "Falcon-512 forward NTT with deferred intermediate sums",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Direct public bytecode parent at head 81301efbc2f5789ac945394a93a987eb3aa589ce. Its deferred layer-1-to-6 arithmetic is incorporated unchanged.",
+        "priority_evidence": "Open PR #165 reports 154,312 gas and artifact SHA-256 7ddf41910d2995ea1914229403fe6e15808bdcd80e0248e2dd2953a51b5dd819; it was not credited when this record was prepared."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/136",
+        "title": "ETHFALCON forward NTT in 165,064 gas with overlapping stores and stack-fed final blocks",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Credited common ancestor of PR #165 and the local lazy precursor. It provides the final-pass kernel in which the eight bounded lazy schedules and the removable labels occur.",
+        "priority_evidence": "Credited ledger record pr-136-583fab211b88-23edb72a08f9 at 165,064 gas; artifact SHA-256 e00e7f718c0f37d2a788afc79967a6327ab30d7fca263b3680715cef6b24282d."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+        "title": "ETHFALCON forward NTT with pre-pushed-q radix-8 kernels",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Earlier credited ancestor supplying the radix-8 split, first arithmetic schedules, derived roots and pre-pushed modulus later extended by PR #136 and PR #165.",
+        "priority_evidence": "Credited ledger record pr-115-d01702f6db25-161aa55c2c92 at 173,189 gas."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX ETHFALCON forward NTT",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream definition of the compact Falcon-512 forward transform, field arithmetic and roots to which the runtime is proved equivalent.",
+        "priority_evidence": "The target pins commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 and enforces the upstream MIT license in artifact.source."
+      }
+    ],
+    "discovery_basis": "Refreshed canonical research head 24609c19b0e109a4cb6a600acc73b70ccf667b86 and queried the complete open research PR list on 2026-12-09. The credited forward-NTT frontier remained 165,064 gas; PR #165 was the only lower open proposal at 154,312, while open PR #82 remained above the frontier at 229,800. Inspected credited PRs #115 and #136, open PR #165, the complete disassembly and one successful-path trace of the 147,656-gas precursor. The trace exposed 48 non-target JUMPDEST executions per 32-iteration loop. Builder SHA-256 3140c1f76068b540df9e42927cd1033cbbce4dd527e689896d0285bdd716650a deterministically derives the artifact from precursor SHA-256 f63ea5bc124bafc092cc582b704bd529e3fad889a2b6639ea6cf74294fcf695b. Reproduction report SHA-256 27f2b1e433ab1f84a02896775c394237b2fa877cf67366d0a462026704dc8acd."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-forward-dead-jumpdest48.json",
+    "reproduce": "Run pnp check research/submissions/falcon-forward-dead-jumpdest48.json for schema, artifact and source-rebuild checks. The live-pinned verifier commit 18e5ad97b9a5085442fc4f6fd7dc2630a5edb32d passes the isolated 6 GiB/no-swap/two-CPU/1,500-second gate at 146,120 gas. Artifact SHA-256: 34f85c3ef521f7aba3d991a98a47845e891345ed110d6fccfa892aafa301eb41. Bytecode SHA-256: d989c0f27f8bd2f3989cadcb45234a669673055abe47e250561afaa613f402d8. Pinned solc 0.8.37 rebuilds source SHA-256 63746fc01c01450297e75edafa6b93295555158aa3f6a12ec80999e89e91a2fb. Exact stdout SHA-256: d5af6961464098b3c00324292a34261de08d1072b13b9cd7a22053ac05baea5e. A wrong-twiddle control was rejected with a concrete/revm counterexample (stdout 4989006f53575b4a31d193b18376b6a37897534db30c1aee980dba614fd9752c). Run pnp preflight PR_NUMBER --wait on the exact pull-request revision before signing.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-136-583fab211b88-23edb72a08f9",
+      "use": "Provides the credited 165,064-gas runtime, ABI, root order, two transform passes, stack-fed final kernel and overlapping output packing extended here.",
+      "importance": "Direct credited ancestor and current finalized frontier."
+    },
+    {
+      "id": "pr-115-d01702f6db25-161aa55c2c92",
+      "use": "Provides the credited radix-8 split, derived roots and pre-pushed modulus inherited through PR #136 and PR #165.",
+      "importance": "Transitive credited arithmetic and scheduling ancestor."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9d5f347Cb0105739660A30DF167e93524E2EDb31",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "codex"
+    },
+    "contributions": "Codex, working for pixelcircuits, composed PR #165 with the bounded lazy layer-7/8 schedule, identified and removed the 48 non-target fall-through labels, implemented the hash-pinned compaction and jump-retargeting builder, developed verifier PR #232 and CI follow-up #233, and ran source/corpus/revm, repeated hosted-equivalent exact gates and the wrong-twiddle rejection control. PR #165, credited PRs #136/#115 and ZKNox upstream are attributed separately above."
+  },
+  "limitations": "The exact 146,120-gas result is hosted-equivalent local evidence against the merged, live-pinned verifier, not production preflight evidence for this pull-request revision. This record must not be signed until hosted preflight passes the exact revision. The score covers successful zero-value calls to the standalone forward NTT. Revert payloads, failure-path gas, deployment and transaction calldata costs, and the rest of Falcon verification are outside the metric. The direct parent PR #165 is open and uncredited, and the 147,656-gas precursor is disclosed by immutable hash rather than a public PR. Optimality and the 12,000-gas hard bound remain open."
+}

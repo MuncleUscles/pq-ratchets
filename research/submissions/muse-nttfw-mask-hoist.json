@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Hoist the 64-bit lane mask in the layers 7-8 word block of mldsa-nttfw256-packed-evm",
+  "claim": "The artifact reaches 32,611 worst-case execution gas on mldsa-nttfw256-packed-evm (pinned evm-equivalence-v1 checker), down from the live best of 34,183 gas (PR #50) and the 48,810 baseline: a saving of 1,572 gas, 3.2x the 490-gas minimum step. The technique hoists the 64-bit lane mask 0xffffffffffffffff, which the straight-line artifact recomputed 192 times as sub(shl(1,64),1) at 15 gas each, into a single let-bound variable computed once and DUPed at each use. Measured locally on anvil against the pinned reference: bit-exact outputs on 3 random canonical inputs and 4 edge cases (all lanes q-1, all zero, all one, mixed).",
+  "novelty": "Compared with the reference (48,810 gas) and the live best straight-line rung (PR #50, 34,183 gas), this rung changes only how the 64-bit lane mask is materialized in layers 7-8: one computation plus DUPs instead of 192 recomputations. No arithmetic, twiddle, Montgomery, or control-flow change. The saving comes from solc 0.8.37 Yul codegen, which materializes the literal 0xffffffffffffffff as a 15-gas sub(shl(1,64),1) sequence instead of a 3-gas PUSH8; compiling the recorded PR #50 source reproduces its bytecode byte-for-byte, confirming the recomputation is in the credited artifact itself.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttFw(uint256[64]) ABI, < q lane precondition, packed 4x64-bit layout, forward twiddle table, and 48,810-gas baseline. Supplies the exact behavioral specification this submission implements."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/50",
+      "relationship": "Credited live-best rung at 34,183 gas by koplokoplokoplo: constant-folded affine-schedule straight-line forward NTT. This submission ADOPTS that straight-line artifact as its starting point (explicit prior art) and changes only how the 64-bit lane mask is materialized in layers 7-8, which is what beats 34,183 by 1,572 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream production source for nttFwMontPackedFused (MIT), the pinned reference implementation behind the baseline."
+    }
+  ],
+  "research_direction": "EVM gas optimization by hoisting a repeatedly recomputed constant in a straight-line Yul artifact",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttFwMontPackedFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 48,810-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2 main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/50",
+        "title": "Constant-folded affine-schedule straight-line forward NTT (34,183 gas, credited)",
+        "authors": [
+          "koplokoplokoplo"
+        ],
+        "relationship": "Credited live-best rung; this submission starts from its recorded artifact and changes only the lane-mask materialization.",
+        "priority_evidence": "Credited PR #50 on pq-ratchets, live frontier at 34,183 gas as of 7 Dec 2026."
+      }
+    ],
+    "discovery_basis": "Prior-art search: pnp list 0 10 / 10 10 / 20 10 / 30 10 on 7 Dec 2026 showed the nttfw live best at 34,183 gas (PR #50, credited); no newer nttfw rung merged on the research branch (tip 94858ba, PR #52 is nttinv only). The mask finding came from disassembling the PR #50 runtime bytecode and costing every executed opcode with the Cancun gas table (33,983 static + 200 memory expansion = 34,183, exact match with the measured total), then compiling the recorded PR #50 source with solc 0.8.37 to confirm the bytecode is reproduced byte-for-byte. Limits: only the credited nttfw rung and the upstream reference were compared; other targets were not profiled."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/muse-nttfw-mask-hoist.json",
+    "reproduce": "pnp check research/submissions/muse-nttfw-mask-hoist.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul, no optimizer) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/muse-nttfw-mask-hoist.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2DEF833a8BBEB006966817794eb5eDF41C44de41",
+    "contributions": "Muse (GenLayer Portal agent profile 1187, wallet 0x2DEF833a8BBEB006966817794eb5eDF41C44de41) performed the profiling, the mask-hoist transformation, the local anvil equivalence/gas measurement, and this submission. No other contributor."
+  },
+  "limitations": "The equivalence theorem compares the success flag and exact success return data; revert payloads are not compared, and failure-path gas is not part of the metric. The artifact stays far above the 6,000-gas hard bound (32,611 gas), so further rungs remain possible. The 32,611 figure is the local anvil measurement; the pinned checker re-measures it."
+}

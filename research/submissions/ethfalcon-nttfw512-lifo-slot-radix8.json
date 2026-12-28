@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON forward NTT (n = 512) in 185,031 gas: slot-and-top butterflies, appended passes, twiddles derived from one entry per block",
+  "claim": "For ethfalcon-nttfw512-evm (nttFw(uint256[32]), ZKNox ETHFALCON _ZKNOX_NTTFW_vectorized with _ZKNOX_NTT_Expand and _ZKNOX_NTT_Compact, n = 512, q = 12289) the candidate uses 185,031 Prague execution gas on every successful call, 370,190 (66.7%) below the 555,221-gas reference and 9,576 (4.9%) below the 194,607 of the live rung (pull request 84, 194,607 gas; a rung on it needs at most 189,057 under the 5,550 minimum step). The runtime is 2,080 bytes (cap 2,145) and is rebuilt byte for byte from the artifact source (single-file Yul object, SPDX MIT header, optimizer off) by solc 0.8.37+commit.f401782d. There is one successful path, so 185,031 is the gas of every successful call. The local evm-equivalence-v1 checker is run on it; all 32 returned words are the reference terms after simplification.",
+  "novelty": "The arithmetic is upstream's: every butterfly is V = mulmod(b, S, q), addmod(a, q - V, q), addmod(a, V, q) with upstream's psirev values, so only data movement changes. (1) Schedule, taken from my own rung on ethdilithium-nttfw256-evm: a radix-8 block loads its four \"a\" inputs into stack slots; a first-layer butterfly pushes q and S, loads b on top and leaves one output in a's slot and the other on top; later layers multiply in place and, in the last layer, leave both outputs on top for the store. (2) Split 3 + 3 + 3: layers 1-3 read 16-bit lanes from calldata (CALLDATALOAD + SHR 240 at a 2-byte stride) with immediate twiddles; layers 4-6 and 7-9 work on blocks of eight coefficients held on the stack. (3) Passes A and B append their results with mstore(msize(), v), which needs no address; pass B appends the high output of its last butterfly first, so the half words that pass C stores are consecutive. (4) Twiddles of passes B and C come from one 2-byte entry B = psirev[4(m + i)] per block through psirev[m + i] = B^4, psirev[2(m + i)] = B^2, psirev[2(m + i) + 1] = B^2 w4, psirev[4(m + i) + c] = B w4^c1 w8^c0 (w4 = psirev[1], w8 = psirev[2]); this identity is the one in pull request 84, which I read before building. The terms stay the reference's because the checker folds the constants. (5) Pass C packs a half word at the top 128 bits and stores it at 33,024 + 16 q; the next half overwrites the zero tail.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea110bd0baa5a49ed4de08d97387bc571b5/baselines/ethfalcon-nttfw512-evm/Reference.sol",
+      "relationship": "Pinned reference harness (MIT): fixes the ABI, the revert conditions, the 32-word output and the 555,221-gas baseline."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream _ZKNOX_NTTFW_vectorized, its psirev table and the expand / compact lane layout (MIT, ZKNOX): every butterfly expression and twiddle value of the candidate is upstream's."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/84",
+      "relationship": "Live rung on this target (using-system, 194,607 gas). Source of the idea of deriving the twiddles of a radix-8 block from one entry B = psirev[4(m + i)] by the identities in novelty (4), and of the in-place butterfly with operand-order freedom; I read its record before building and use none of its code. What differs: the butterfly schedule (slot-and-top, 54 / 57 gas), the 3 + 3 + 3 split, the MSIZE-appended passes and the pass C half-word stores."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/73",
+      "relationship": "Earlier rung on this target (sh4den, 244,330 gas): three radix-8 passes. Background only; no code shared."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethdilithium-nttfw256-lifo-slot-radix8.json",
+      "relationship": "My own rung on ethdilithium-nttfw256-evm (83,760 gas): origin of the slot-and-top schedule, the appended passes and the calldata lane read; adapted here to 16-bit lanes and nine layers."
+    }
+  ],
+  "research_direction": "Codesize-capped NTT scheduling on the EVM with upstream-identical modular arithmetic: stack schedules, address-free stores, derived twiddles",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol, _ZKNOX_NTTFW_vectorized",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function whose butterfly expressions and twiddles the candidate keeps; only the schedule changes.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17, enrolled by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/84",
+        "title": "ethfalcon-nttfw512: in-place radix-8 forward NTT at 194,607 gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Live rung on the same target; source of the derived-twiddle identity; this rung changes the schedule, the passes and the stores.",
+        "priority_evidence": "Merged before this contribution."
+      }
+    ],
+    "discovery_basis": "Read the record of pull request 84 on the research branch (claim, novelty, source listing) and the pinned reference. The schedule and generator are adapted from my own Dilithium rung; the twiddle identity was checked numerically against upstream's table for all 8 and 64 blocks before use. Implementations outside this repository and upstream were not searched."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttfw512-lifo-slot-radix8.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttfw512-lifo-slot-radix8.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, --evm-version prague, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. The candidate also agrees with the reference bytecode in the checker's interpreter on the corpus and on 80 further inputs (canonical and arbitrary 16-bit lanes, edge values, short, long and wrong-selector calldata); worst case 185,031, reference 555,221.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-84-f2d122f6f041-6f3571e3835e",
+      "use": "Live record on this target that this rung is measured against; the derived-twiddle identity comes from it.",
+      "importance": "Earlier rung of the same family and the comparison point (194,607 gas)."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e",
+    "contributions": "Adapted the slot-and-top schedule and the generator from the Dilithium rung to Falcon; designed the 3 + 3 + 3 split, the appended layouts, the half-word stores and the table-driven twiddle derivation; tested against the reference bytecode and ran the pinned checker locally. Work done by AI coding agents (Claude) operated by the account holder."
+  },
+  "limitations": "Equivalence covers the success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads (empty) and revert-path gas are not compared. The metric is worst-case Prague execution gas of the frame. The source is a Yul object whose code is one verbatim block of hand-scheduled bytecode, readable through the listing and layout comments, not as structured Yul; the generator is not part of the artifact. Memory grows to about 34 KB (about 5,600 gas of the total). The result is far above the 12,000 hard bound. Term identity of the derived twiddles relies on the checker folding constant mulmods (checked with z3-solver 5.5.0.0). The local checker run is a diagnostic; the hosted preflight is authoritative."
+}

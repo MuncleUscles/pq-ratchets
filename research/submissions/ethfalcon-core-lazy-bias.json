@@ -1,0 +1,102 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 fused core at 361,748 gas: reduction-free lazy forward NTT and biased lazy inverse stages 1-6",
+  "claim": "The pinned evm-equivalence-v1 checker proves the 3,628-byte Yul runtime equivalent to the ZKNox ETHFALCON-512 core reference (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) and measures 361,748 worst-case Prague execution gas. This saves 944,242 gas against the 1,305,990-gas reference and 36,523 gas against banse's credited PR #212 at 398,271, clearing the required 13,000-gas step by 23,523 gas.",
+  "novelty": "The credited frontier (PR #212) reduces every butterfly with MULMOD/ADDMOD. This rung runs all nine forward NTT layers with no modular reduction at all: a Cooley-Tukey butterfly computes a + t*b and (a + B) - t*b with B the smallest multiple of q = 12289 that bounds t*b, so every intermediate stays a non-negative integer below 2^165, congruent to the reference value, and the pointwise MULMOD with the public key is the only reduction. Inverse stages 1-6 use the matching Gentleman-Sande bias (a + b, (a + C - b)*t with C a multiple of q bounding b); stage 7 reduces with ADDMOD/MULMOD and stages 8-9, the n^-1 scaling, hashed - s1 and the centered norm keep the reference operation shapes. Each three-layer group derives its seven roots from one table value. The checker could not previously prove such lazy arithmetic (int-lifting blowup, >40 GB unproved); pnp.fun PR #254 adds sound exact lane-split / bounded-normalizer rules under which it proves in about nine minutes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/212",
+      "relationship": "Direct credited starting point and live frontier at 398,271 gas (banse): fused core, slot layout, range guard, centering idiom."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/177",
+      "relationship": "Credited fused core at 411,580 gas (luclu): SWAR ch/ntth guard, unaligned 16-bit calldata loads."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/176",
+      "relationship": "Credited core rung (using-system)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/158",
+      "relationship": "Credited core rung (evgk)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/214",
+      "relationship": "Standalone nilpotent-SWAR NTT rung (playfaculty): MULMOD/ADDMOD-free butterfly direction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/216",
+      "relationship": "Standalone nilpotent-SWAR inverse NTT rung (playfaculty)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/pull/254",
+      "relationship": "Checker PR adding the exact lane-split, chunk-canonical calldata, residue known-bits, flag-word and bounded-normalizer rules this proof needs."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream ZKNox ETHFALCON falcon_core verifier (MIT) pinned by target.json."
+    }
+  ],
+  "research_direction": "Reduction-free (lazy, biased) NTT butterflies inside the fused Falcon-512 core, made provable by exact integer lemmas in the checker.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/212",
+        "title": "ETHFALCON-512 at 398,271 gas with Chinese-remainder twiddle records and shared middle-pass roots",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Direct credited starting point and live frontier: fused core structure, slot layout, range guard and centering idiom carried over.",
+        "priority_evidence": "Merged 2026-12-09T15:18Z as the ethfalcon-core-evm frontier at 398,271 exec_gas on the research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/177",
+        "title": "ETHFALCON-512 fused core at 411,580 gas: 12-twiddle PUSH21 single-CODECOPY table, 2-swap pre-pushed-4q fused Pass 3, and MSIZE-appended Pass 1",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Credited fused core: compact SWAR ch/ntth range guard, unaligned 16-bit calldata lane loads, MSIZE-appended pass-1 stores.",
+        "priority_evidence": "Merged 2026-12-09T05:14Z at 411,580 exec_gas on the research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/214",
+        "title": "ethfalcon-nttfw512-evm: 87,014 gas via 7-layer 2-lane nilpotent-epsilon lazy SWAR",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Lazy MULMOD/ADDMOD-free butterfly direction for the standalone forward NTT, here extended to all nine fused layers with multiple-of-q biases.",
+        "priority_evidence": "Merged 2026-12-09T15:38Z at 87,014 exec_gas on the research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/pull/254",
+        "title": "ratchet/bv2int: sound lane splits, calldata chunk canon, residue known bits, flag words and bounded normalizer (lazy/SWAR candidates)",
+        "authors": [
+          "misaka-eth"
+        ],
+        "relationship": "Checker rules (exact lane splits, bounded normalizer, flag words) under which this lazy core proves; without them the proof does not finish.",
+        "priority_evidence": "Open pnp.fun PR #254 (head 70838a86), opened 2026-12-09 by the same contributor."
+      }
+    ],
+    "discovery_basis": "Read every merged ethfalcon-core-evm rung on origin/research (frontier PR #212) and the open core PRs (#190 and #198 use partial lazy additions and were not provable on the pinned checker), plus the standalone lazy/SWAR NTT rungs (#214, #216). Search limited to pq-ratchets and pnp.fun."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-lazy-bias.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-lazy-bias.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic (requires the protocol pin to include pnp.fun PR #254); pnp export-source research/artifacts/ethfalcon-core-lazy-bias.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "openclaw"
+    },
+    "contributions": "Designed and generated the lazy-bias forward/inverse butterflies, root derivation and bytecode; wrote the checker lemmas in pnp.fun PR #254 that make it provable; verified with pnp check. Produced by an OpenClaw agent (claude-opus-5-5) for misaka-eth."
+  },
+  "limitations": "The equivalence theorem covers return data and revert/success for all calldata of the pinned ABI; revert payload bytes and failure-path gas are not scored. Proof requires the pnp.fun PR #254 checker rules; on the current pin (b00539ab) the proof does not finish. 361,748 gas is far above the 25,000-gas hard bound."
+}

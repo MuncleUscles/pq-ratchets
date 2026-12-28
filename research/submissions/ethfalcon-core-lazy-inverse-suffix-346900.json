@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 fused core at 346,900 gas via a bounded reduction-free inverse suffix",
+  "claim": "The 3,668-byte Yul runtime is equivalent to the pinned ZKnox ETHFALCON-512 core reference and uses 346,900 worst-case Prague execution gas. It saves 14,848 gas against the credited PR #239 frontier at 361,748 gas, reaching 1,848 gas below the required 348,748 eligibility cutoff. The exact construction keeps inverse NTT stages 7 through 9 in bounded integer representatives and uses the existing n^-1 MULMOD as their single final reduction.",
+  "novelty": "PR #239 already removes reductions from all nine forward layers and inverse layers 1 through 6, but deliberately canonicalizes inverse layer 7 and retains reference-shaped layers 8 and 9. This rung removes the remaining per-butterfly ADDMOD and twiddle MULMOD reductions across layers 7 through 9 as one congruence-preserving suffix. With q = 12289 and PR #239's stage-7 bound B7, it uses multiple-of-q biases C8 = 2*B7*q and C9 = 4*B7*q^2. The unreduced suffix is below 8*B7*q^3, a 168-bit integer, so no EVM word wraps. The already-present n^-1 MULMOD canonicalizes each final coefficient before hashed subtraction and centering. The transformation removes 768 dynamic MULMOD and 1,280 dynamic ADDMOD executions on the successful path while retaining the exact ABI, memory schedule, table and final norm computation.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/239",
+      "relationship": "Direct credited starting point and live frontier at 361,748 gas: reduction-free forward NTT and lazy inverse stages 1 through 6. This rung extends its explicit remaining inverse suffix."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/216",
+      "relationship": "Credited standalone inverse-NTT lazy/SWAR direction. The present contribution applies bounded multiple-of-q biasing to the final three layers of the fused production core."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target."
+    }
+  ],
+  "research_direction": "Bounded lazy modular arithmetic across the final inverse-NTT layers of the fused Falcon-512 verification core.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/239",
+        "title": "ethfalcon-core-evm: 361,748 gas via lazy-bias fused core",
+        "authors": [
+          "misaka-eth"
+        ],
+        "relationship": "Exact credited bytecode base. Its forward schedule, inverse stages 1 through 6, memory layout, range guard, centering and embedded table are retained byte-for-byte outside the transformed suffix.",
+        "priority_evidence": "Merged to research on 2026-12-10 as the 361,748-gas live frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/216",
+        "title": "Standalone ETHFALCON inverse NTT lazy/SWAR rung",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Prior public direction for retaining congruent unreduced representatives across inverse butterflies; no bytecode or target-specific schedule was copied.",
+        "priority_evidence": "Merged before this work and cited by the credited PR #239 source."
+      }
+    ],
+    "discovery_basis": "Read the latest origin/research frontier, the full PR #239 source and proof record, every open ethfalcon-core PR, and the current chain-backed frontier. Profiled the exact successful trace, isolated the final inverse layers, derived conservative non-wrapping bounds, and exhaustively replayed the pinned 20-vector corpus before starting the full symbolic checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-lazy-inverse-suffix-346900.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-lazy-inverse-suffix-346900.json rebuilds the runtime byte-for-byte with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin), checks all pinned corpus vectors and runs the evm-equivalence-v1 symbolic proof plus Anvil Prague gas replay. pnp export-source research/artifacts/ethfalcon-core-lazy-inverse-suffix-346900.json extracts the verified Yul source; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9d5f347Cb0105739660A30DF167e93524E2EDb31",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-5",
+      "harness": "Codex"
+    },
+    "contributions": "Derived the three-layer lazy-suffix bounds, implemented the instruction-aware bytecode transformation and relocation, reproduced the exact Yul runtime, and ran the pinned corpus, source rebuild, gas replay and symbolic checker. Produced by a Codex agent using GPT-5 for pixelcircuits."
+  },
+  "limitations": "Equivalence covers success/revert and exact successful return data for every calldata at zero call value; revert payload bytes and failure-path gas are not compared. The runtime remains far above the 25,000-gas hard bound. The artifact intentionally retains the credited PR #239 fused layout and changes only inverse stages 7 through 9; it is not a standalone replacement for that earlier contribution."
+}

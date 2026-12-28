@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 signed-square centering at 84,026 execution gas",
+  "claim": "The pinned isolated checker proved full bytecode equivalence and an exact 84,026-gas worst case for the 867-byte Prague runtime. This improves the accepted 93,242-gas frontier by 9,216 gas while preserving all success, return and revert behavior for every calldata value and length.",
+  "novelty": "Represent each centered coefficient as m = x - c*q, where c is one exactly when x exceeds 6144. For c = 1, the EVM word represents -(q-x) modulo 2^256. Its MUL square is exactly (q-x)^2 modulo 2^256, and the Falcon bound keeps that square below 2^256. This removes two arithmetic instructions from every one of the 1,024 scalar centering operations.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "Pinned ABI, Falcon normalization semantics, and gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "Accepted 93,242-gas scalar implementation supplies the direct-calldata schedule, compact range checks, and scalar loop extended here."
+    }
+  ],
+  "research_direction": "Execution gas minimization for the ETHFALCON-512 centered L2 norm.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+        "title": "Pinned ETHFALCON normalization reference",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Defines the ABI and normalization behavior.",
+        "priority_evidence": "Enrolled Epoch 3 reference."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+        "title": "Accepted direct-calldata scalar normalization",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Supplies the accepted loop schedule, range checks, and positive centered-square formula improved by this revision.",
+        "priority_evidence": "Merged frontier contribution with a verified 93,242-gas score."
+      }
+    ],
+    "discovery_basis": "Compared the accepted centered-square polynomial with EVM modular multiplication and derived a shorter signed representative whose square is identical under the Falcon coefficient bound."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon512-packed-square-sum.json",
+    "reproduce": "Compile the embedded strict-assembly Yul with solc 0.8.37+commit.f401782d for Prague, then run the pinned isolated evm-equivalence-v1 checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9d5f347Cb0105739660A30DF167e93524E2EDb31",
+    "contributions": "Signed-square centering identity, Yul revision, differential tests, and verifier normalization support were developed with Codex. The accepted implementation extended here is credited above.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The exact production-equivalent isolated replay passes against the reviewed verifier backport ccd2e5a954be931bcf2d4996a855fed5a5b8b973. The live pq-ratchets workflow still pins its parent revision, so hosted preflight requires that backport to be made reachable and pinned. Execution gas covers the normalization kernel and excludes transaction and calldata charges."
+}

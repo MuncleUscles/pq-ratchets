@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Straight-line fused forward NTT for ML-DSA at 34183 gas (mldsa-nttfw256-packed-evm)",
+  "claim": "The mldsa-nttfw256-packed-evm kernel uses at most 34183 execution gas on successful Prague zero-value calls within 16,672 B runtime bytecode, down from the 48,810-gas pinned baseline (-14,627, 30.0%, required step 490) and down from the best open competitor PR #35 (35,547 gas) by 1,364 gas. Fully unrolled Pass 1 with constant-folded affine addresses, fused Pass 2+3 on-stack pipeline, all Pass 3 twiddles as inline immediates (zero-table), and a single accumulated domain check (bad1/bad2). Local pnp check passed (localChecker passed, rebuild matches, candidate 34183 vs reference 48,810).",
+  "novelty": "Method (one sentence): Constant-folded affine-schedule straight-line forward NTT -- the Pass 1 loop's addresses are affine functions of a fixed trip count (8), so the loop is unrolled and every load/store address is constant-folded, eliminating the address arithmetic and loop overhead, on top of a fused Pass 2+3 on-stack pipeline with all Pass 3 twiddles as inline immediates. Proof sketch: the Pass 1 loop is `for p in {0,32,...,224}` with loads at p+4+{0,1024,512,1536,256,1280,768,1792} and stores at p+{0,256,...,1792}; trip count fixed, addresses affine in p, no data-dependent control flow, and each iteration's butterfly depends only on its own eight loaded words. Unrolling with p=32*i therefore executes the identical 64 loads and 64 stores in the identical order with identical values -- a pure schedule transformation, verified by the pinned equivalence checker. The fused Pass 2+3 pipeline keeps Pass 2 outputs in registers (no intermediate memory round-trip); each Pass 2 output word is consumed by exactly one Pass 3 word transform in the same block, so the fusion is semantics-preserving. Over the ZKNox baseline: (1) Pass 1 fully straight-line -- all 64 calldataloads / 64 mstores use compile-time constant offsets, removing ~1,364 gas of add/loop overhead (the new element over PR #35, which keeps Pass 1 as a loop with computed addresses); (2) Pass 2+3 fused into one on-stack pipeline per 8-word block; (3) Pass 3 fully unrolled with every twiddle as an inline immediate (zero-table); (4) direct-calldata Pass 1 with a single accumulated domain check (bad1/bad2, one final revert). Checker discipline: reference AST forms preserved (scalar sums, no LT-for-DIV, no multi-bit ORs) so Z3/bv2int decides. The fused-pipeline architecture is adopted from PR #35's open (uncredited) submission, but this is our own implementation written from the upstream Reference.sol + twiddle data -- no source copied -- and the constant-folded Pass 1 schedule is new.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttFw(uint256[64]) ABI, < q lane precondition, packed 4x64-bit layout, forward twiddle table, and 48,810-gas baseline. Supplies the exact behavioral specification and the butterfly/twiddle mathematics this submission implements."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/35",
+      "relationship": "Open (uncredited, preflight-passed-only, never submitted) competitor rung at 35,547 gas by hrishikeshio: fused Pass 2+3 on-stack pipeline, zero-table inline twiddles, direct-calldata Pass 1 loop + batched domain check, fully-unrolled Pass 3. This submission ADOPTS that fused-pipeline architecture (explicit prior art) but is our own implementation written from the upstream Reference.sol + twiddle data, and adds the new constant-folded affine-schedule straight-line Pass 1 (all addresses constant), which is what beats 35,547 by 1,364 gas. PR #35 keeps Pass 1 as a loop with computed addresses."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/31",
+      "relationship": "Open competitor rung at 47,349 gas using calldatacopy + in-memory lane validation with the upstream nttFwMontPackedFused unchanged; this submission rewrites the kernel and does not reuse that approach."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/39",
+      "relationship": "Our own earlier rung (nttfw-unrolled-inline, 43,477 gas, preflight passed) -- superseded by this submission. PR #39 used a Pass 3 loop with an in-code twiddle table and a Pass 1 loop; this submission replaces both with the fused pipeline + straight-line Pass 1. PR #39's worker verdict was INVALID due to the Epoch 2 protocol bug (compiler-block Catch-22, pnp.fun issue #159), not on merit/gas."
+    }
+  ],
+  "research_direction": "Straight-line fused-schedule forward NTT for ML-DSA-44 (constant-folded affine addresses + on-stack Pass 2+3 pipeline)",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttFwMontPackedFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 48,810-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2 main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/35",
+        "title": "Fused Pass 2+3 on-stack pipeline rung (35,547 gas, preflight-passed-only)",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Open competitor rung; its fused-pipeline architecture is adopted here (explicit prior art) with our own implementation and the new constant-folded Pass 1 schedule on top.",
+        "priority_evidence": "Open PR #35 on pq-ratchets, preflight passed (run 47743820629), never submitted, not credited."
+      }
+    ],
+    "discovery_basis": "Checked pq-ratchets Epoch 2 frontier on mldsa-nttfw256-packed-evm (48,810-gas pinned baseline). Open PR #35 at 35,547 gas (preflight passed, never submitted) beats our earlier PR #39 (43,477 gas) by 7,930 gas, so PR #39 must not be resubmitted as-is. This candidate adopts #35's fused Pass 2+3 pipeline architecture with our own implementation, and adds the new constant-folded affine-schedule straight-line Pass 1, verified locally at 34,183 gas -- 1,364 gas below #35."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw-fused-straightline.json",
+    "reproduce": "pnp check research/submissions/nttfw-fused-straightline.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/nttfw-fused-straightline.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9480bb0Dc7aAe5b13B239132105083481eE94f8C",
+    "contributions": "Designed and generated the straight-line fused forward-NTT pipeline: constant-folded affine-schedule Pass 1 (fully unrolled, constant addresses), fused Pass 2+3 on-stack blocks with inline twiddle immediates, and the accumulated bad1/bad2 domain check."
+  },
+  "limitations": "Local check only (local-dev-unverified) until hosted preflight passes. Built while the Epoch 2 protocol bug (compiler-block Catch-22, pnp.fun issue #159) blocks require_source submissions; PR + preflight + submit to follow once the protocol fix ships."
+}

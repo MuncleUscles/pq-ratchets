@@ -1,0 +1,42 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Fused unrolled-round 3-round FIPS-202 Keccak-f[1600] SHAKE slice at 8,701 worst-case EVM gas",
+  "claim": "The shake256-keccak-perm-evm kernel uses at most 8701 execution gas on successful Prague EVM calls within 1601 B runtime bytecode (<= 2,048 B cap), down from 71,420 in the baseline (-62719, 87.82%). Uses single-path roundOffset validation (mod 3 == 0 and <= 21), unrolled 25-lane state unpacking/packing, branchless compressed RC7 round-constant expansion, and a 3-iteration loop over one fused theta-rho-pi-chi-iota round with MCOPY state swap. Pending hosted evm-equivalence-v1 verification.",
+  "novelty": "Compiles to 1601 bytes of Prague bytecode (<= 2,048 B max_codesize) by fusing theta parity application, rho bit-rotation, pi permutation, chi non-linear mix, and branchless RC7 iota expansion into one straight-line 25-lane round body executed across 3 concrete iterations with MCOPY buffer transfer on a single symbolic execution path, eliminating all inner lane loops and RHO/PI table lookups.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+      "relationship": "Defines the pinned FIPS-202 3-round permute(uint256[7],uint256) ABI, packing, canonicity checks, and 71,420-gas baseline."
+    }
+  ],
+  "research_direction": "Code-size-bounded fused Keccak-f[1600] permutation slices for EVM SHAKE128/SHAKE256 verification",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Checked pq-ratchets enrolled target shake256-keccak-perm-evm: 0 merged records on frontier; baseline is 71,420 gas with max_codesize 2,048 B.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+        "title": "FIPS-202 Keccak-f[1600] 3-round permutation slice reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 71,420-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/shake256-fused-keccak3.json",
+    "reproduce": "python3 embedded artifact source regenerates the exact bytecode and runs differential verification against corpus_keccak_perm; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 5.5.0.0 + revm 1.7.1).",
+    "ratchet": "shake256-keccak-perm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the packed 192-bit RC binary dispatch, fused unrolled single-round theta-rho-pi-chi-iota schedule with MCOPY, and Prague EVM bytecode generator."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for permute within the 2,048 B codesize cap, excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic strings; evm-equivalence-v1 verifies success equality and identical return bytes on success."
+}

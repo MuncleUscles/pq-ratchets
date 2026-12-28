@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Precomputed twiddles for the compact ETHDILITHIUM inverse NTT",
+  "claim": "The 2,370-byte implementation of the 256-coefficient inverse NTT uses 86,346 Prague execution gas on a successful call, improving the PR 81 frontier of 89,246 gas by 2,900.",
+  "novelty": "Push the fixed twiddles and input words onto the EVM stack in reverse block order. Each pass consumes the next group without computing modular powers or loading a twiddle table. Reorder lane extraction to consume the input word, share one pass-two loop body, and duplicate live constants to stay within the runtime size cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/81",
+      "relationship": "Supplies the compact ABI, baseline generator output, in-place butterfly schedule, table layout, memory schedule and prior 89,246-gas benchmark."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Defines the upstream modulus, inverse twiddles, post-scaling and compact layout whose behavior the pinned checker compares."
+    }
+  ],
+  "research_direction": "Stack scheduling of precomputed constants in the inverse NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/81",
+        "title": "Credited radix-8/8/4 inverse transform",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Supplies the compact ABI, baseline generator output, in-place butterfly schedule, table layout, memory schedule and prior 89,246-gas benchmark.",
+        "priority_evidence": "Pinned upstream source or merged contribution predates this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "Production inverse NTT",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Defines the upstream modulus, inverse twiddles, post-scaling and compact layout whose behavior the pinned checker compares.",
+        "priority_evidence": "Pinned upstream source or merged contribution predates this submission."
+      }
+    ],
+    "discovery_basis": "Reviewed all five tracks and compared current and merged inverse-NTT submissions. The emitted stack schedule extends the PR 81 radix-8/8/4 transform."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/inverse-ntt-stack-schedule.json",
+    "reproduce": "pnp check research/submissions/inverse-ntt-stack-schedule.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/inverse-ntt-stack-schedule.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-81-c44b0c23d0c7-6160678153f9",
+      "use": "Retains the credited radix-8/8/4 arithmetic and ABI, specializing its group setup and loop structure.",
+      "importance": "The full compact inverse-NTT implementation and exact previous frontier are the base of this change."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x089aE2d7EFD134A5d5a41A334435A28A35D43DE3",
+    "contributions": "Codex, for kirilaa, derived the stack layout, generated relocated instructions and precomputed constants, and compared the resulting runtime with PR 81."
+  },
+  "limitations": "The schedule specializes the pinned inverse transform, modulus, compact ABI, and Prague execution metric. Its larger runtime trades deployed bytes for execution gas."
+}

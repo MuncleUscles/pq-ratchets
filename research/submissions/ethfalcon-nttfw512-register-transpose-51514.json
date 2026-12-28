@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 forward NTT: 51,514 gas with a sixteen-register transpose",
+  "claim": "The standalone ethfalcon-nttfw512-evm forward transform costs 51,514 worst-case Prague frame gas in 2,126 bytes. Against PR #266 at 57,368 gas this saves 5,854 gas. The unmodified pinned all-calldata checker passes locally, including byte-identical source rebuild and an independent revm replay of its worst successful witness.",
+  "novelty": "Four first-pass column calls return all sixteen packed intermediate words on the EVM stack instead of writing a transpose scratchpad. A last-use row schedule consumes the interleaved stack, permutes the order of the emitted words and corrects their addresses in the second-pass table. Moving the field bias into the consumer shortens the scratch prefix to 224 bytes; pinning the low mask in the old modulus slot pays for the direct lane projections without exceeding the code cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/266",
+      "relationship": "Supplies the two-pass four-lane transform, its jointly scaled twiddles and radix schedule. The algorithm and its 57,368-gas implementation are prior work."
+    },
+    {
+      "reference": "sha256:5d2adae1f55b06f7a6d2d8a21c99dd0afc42458143d2acb5da21c74710b26866",
+      "relationship": "An earlier local 53,500-gas implementation contributed the multiplier-based four-coefficient expansion and direct lane masks. The register-transpose and memory-layout improvements are relative to this starting point."
+    }
+  ],
+  "research_direction": "Reduce the memory traffic and register-management gas of the enrolled standalone Falcon-512 forward transform.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/266",
+        "title": "Four-lane two-pass ETHFALCON forward transform",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "The arithmetic schedule and twiddle constants are adapted from this MIT implementation; the first-pass exchange, register lifetimes, and physical layout are replaced.",
+        "priority_evidence": "The merged research artifact was reproduced byte-for-byte and replayed through the same local verifier before development."
+      }
+    ],
+    "discovery_basis": "Compared the designated research checkout, the supplied target audit, and earlier local experiments. The comparison is not a live global leaderboard search."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttfw512-register-transpose-51514.json",
+    "reproduce": "Run the unmodified d650601451e51ac9cd04687b176544531d5d32d5 scripts/verify_ratchet.py with --local-dev --checker evm-equivalence-v1, this artifact and the enrolled target ratchet configuration. Use solc 0.8.37+commit.f401782d for Prague.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and tested the stack-resident transpose, row store permutation, scratch rebasing and constant allocation, and independently replayed proof and meter with AI assistance."
+  },
+  "limitations": "Standalone forward transform only; no claim on the inverse transform, full signature verification, deployment gas, production verification, global optimality or points."
+}

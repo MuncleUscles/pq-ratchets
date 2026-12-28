@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Share one product across two Keccak rho rotations at 23,341 gas",
+  "claim": "The 24-round Keccak-f[1600] permutation on the enrolled 800-byte clean-lane interface uses 23,341 Prague execution gas and 16,949 runtime bytes. Compared with the 23,843-gas, 23,849-byte implementation in PR 204 this saves 502 gas (2.11%) and 6,900 runtime bytes (28.93%). The enrolled gas step is 410.",
+  "novelty": "Compute two distinct lane rotations from one EVM product. Write the alternating-lane word as X = A*2^128 + B for 64-bit A and B. Its product with 1 + 2^64 has four nonoverlapping limbs A,A,B,B from high to low. Multiplying X by (1 + 2^64)*2^r yields rotl64(A,r) in its top lane. Shifting that same product left by 128+s-r yields rotl64(B,s) in the top lane, including r=0 or s=0. Intermediate EVM truncation only drops bits above the final result because the second shift is positive. Overlapping stores preserve the top lane at each destination. For the fifth row, keep the product live across the intervening store so it cannot overwrite already assembled lanes. Applying the change only to the four ordinary output rows measured 23,477 gas and 18,998 bytes. Applying it also to the fifth row and the edge inputs reaches the reported metric.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/204",
+      "relationship": "Direct generator base. Supplies the seven-word diagonal layout, alternating-lane extraction mask, round schedule, overlapping stores, theta, chi and cut invariants. It rotates the two live lanes in a masked pair with separate multiplications."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/24609c19b0e109a4cb6a600acc73b70ccf667b86/research/submissions/keccak-f1600-top-aligned-replication.json",
+      "relationship": "Earlier replication and shift extraction of individual Keccak lanes. This submission uses one product to extract two different neighboring rotation results."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/keccak-f1600-24r-evm",
+      "relationship": "Defines the full 24-round permutation, clean 800-byte lane encoding, Prague frame-gas metric and staged proof obligation."
+    }
+  ],
+  "research_direction": "Reduce the cost of the Keccak rho rotation step by reusing intermediate products across distinct 64-bit lanes.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/204",
+        "title": "Seven-word diagonal-packed Keccak permutation",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Direct generator base. Supplies the seven-word diagonal layout, alternating-lane extraction mask, round schedule, overlapping stores, theta, chi and cut invariants. It rotates the two live lanes in a masked pair with separate multiplications.",
+        "priority_evidence": "Published before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/24609c19b0e109a4cb6a600acc73b70ccf667b86/research/submissions/keccak-f1600-top-aligned-replication.json",
+        "title": "Top-aligned replicated Keccak lane encoding",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Earlier replication and shift extraction of individual Keccak lanes. This submission uses one product to extract two different neighboring rotation results.",
+        "priority_evidence": "Published before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/fe3dc1c46f3c303324bd593cf6eb173ea30008c1/baselines/keccak-f1600-24r-evm",
+        "title": "Enrolled Keccak-f[1600] reference",
+        "authors": [
+          "pq-ratchets contributors",
+          "ZKNoxHQ"
+        ],
+        "relationship": "Defines the full 24-round permutation, clean 800-byte lane encoding, Prague frame-gas metric and staged proof obligation.",
+        "priority_evidence": "Published before this submission."
+      }
+    ],
+    "discovery_basis": "Expanded the products used by the alternating-lane extractor of PR 204, derived the relative shift for an independently rotated second lane, and tested ordinary rows and the interleaved edge-row stores separately."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-shared-rho-products.json",
+    "reproduce": "Run pnp check research/submissions/keccak-shared-rho-products.json. The artifact contains the complete Python source, runtime and 25 cut states. The staged checker rebuilds the runtime, checks entry, 24 rounds and exit, and replays the Prague gas on 16 reference states. The record gives the ordinary-row-only control.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex derived the two-rotation product identity, integrated the memory-order-sensitive edge cases, measured the ablation and verified the implementation. The diagonal architecture and original generator are credited to playfaculty."
+  },
+  "limitations": "The metric covers one full Keccak-f[1600] permutation with clean 64-bit lanes on Prague. Padding, sponge absorption, transaction intrinsic gas and deployment gas lie outside this benchmark."
+}

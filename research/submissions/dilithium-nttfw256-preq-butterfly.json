@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT (n = 256) at 81,072 gas: PR 79's butterflies with an extra copy of q pushed before b, one SWAP fewer in 896 of 1,024",
+  "claim": "The ethdilithium-nttfw256-evm kernel (upstream ZKNox ETHDILITHIUM nttFw with expand and compact, n = 256, q = 8380417, full size) uses 81,072 execution gas on every successful Prague EVM call: 2,688 gas (3.21%) below the 83,760 of the live frontier (merged pull request 79; required step 2,650) and 184,651 gas (69.49%) below the 265,723-gas pinned reference. The runtime is 2,197 bytes (max_codesize 2,353) and is rebuilt byte for byte from the artifact's single-file Yul source (SPDX-License-Identifier: MIT, optimizer off) by solc 0.8.37+commit.f401782d. The pinned evm-equivalence-v1 checker proves equal success flags and equal return data for all calldata shorter than 2^32 bytes at call value 0; the success pair needs no solver call because all 32 returned words are the same terms as the reference's (9 pairs skipped, 6 decided by the bit-vector query). Run in the pinned isolated image built by github/build-ratchet-v1.sh it returns verification \"verified\" with metric_value 81072. The success path is a single path, so 81,072 is the gas of every successful call.",
+  "novelty": "PR 79 (instasamer, 83,760) schedules each butterfly V = mulmod(b, S, q), a[j+t] = addmod(a, sub(q, V), q), a[j] = addmod(a, V, q) as DUPq DUPS <b> MULMOD DUPq DUP2 DUPq SUB DUPa ADDMOD SWAP DUPq SWAP2 ADDMOD (54 gas with b loaded, 57 in place): two SWAPs bring q back under a and V for the last ADDMOD. New here: an extra copy of q pushed before b. The stack under V is then (.., a, .., q, V) and the tail DUP2 DUP2 DUP2 SUB DUPa ADDMOD SWAPa ADDMOD ends in the same state, a[j+t] in a's slot and a[j] on top, with one SWAP (51 and 54 gas); in an abstract one-butterfly stack model (bfsearch.py: at most 7 stack items, DUP/SWAP/POP/PUSH q), 15 gas of stack operations after the MULMOD is the minimum for that end state. The expressions and operand roles are unchanged, so every returned word stays term-identical to the reference. Applied by a patcher that rewrites 36 of PR 79's 40 butterfly sites (all 12 of pass A, all 16 of pass B, 8 of 12 in pass C, including the sites whose twiddle comes from a record or whose modulus is pushed because the stack is deep) and accepts a rewrite only when a symbolic execution of the basic block gives the same stack, expression for expression, as the original; 896 of the 1,024 butterflies executed are rewritten (-2,688 gas). The 4 sites left are pass C butterflies that leave the sum in a's slot, for which the extra copy of q saves nothing.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+      "relationship": "Live frontier (83,760 gas, instasamer, MIT). Its code is the base of this rung: passes, memory layout, lane check, twiddle records and XOR packing are kept; only butterfly instruction sequences are replaced. Credited in the artifact source."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream nttFw, expand and compact (MIT, ZKNOX) at the pinned commit: every arithmetic expression and twiddle value is upstream's."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/4d8ea71f47257c5d26541534deafc46c27cc066c/baselines/ethdilithium-nttfw256-evm/Reference.sol",
+      "relationship": "Pinned reference harness: ABI nttFw(uint256[32]), lane range check, 32-word output; 265,723-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/943d19bb677c98d77d6f5166b78dde75475edea5/ratchet/evm_miter.py",
+      "relationship": "The pinned checker skips a successful pair when every returned chunk is the same term; the rewrite keeps the terms of PR 79, which already match."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/81",
+      "relationship": "Our inverse-NTT rung (89,246 gas) on ethdilithium-nttinv256-evm, which used PR 79's in-place butterfly style (two SWAPs); the extra copy of q is new relative to it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/71",
+      "relationship": "Earlier rung on this target by sh4den (104,562 gas); record read, no code used."
+    }
+  ],
+  "research_direction": "Term-matched, hand-scheduled forward NTT for ML-DSA-44 verification on the Prague EVM for upstream ETHDILITHIUM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+        "title": "ETHDILITHIUM forward NTT in 83,760 gas: slot-and-top butterfly schedule, MSIZE-appended passes, term-identical arithmetic",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Base code (MIT); this rung changes its butterfly sequences only.",
+        "priority_evidence": "Merged into research on 2026-12-07 before this pull request."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttFw",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose expressions and twiddles are kept.",
+        "priority_evidence": "Pinned upstream commit f9f4fe1d, enrolled by the track before this contribution."
+      }
+    ],
+    "discovery_basis": "On 2026-12-08 listed the pull requests of MuncleUscles/pq-ratchets (PR 79 merged at 83,760 is the live frontier; no open PR on this target), read PR 79's record and source listing and profiled it on Anvil (2,048 butterfly SWAPs among 3,160). An exhaustive search over stack sequences for one butterfly, in an abstract stack model, found the extra-copy-of-q form; the patcher applies it where symbolic execution proves the resulting stack unchanged. Pushing operands early to avoid SWAPs is a standard scheduling technique and is not claimed as new in general; the contribution is this butterfly sequence under the term-identity constraint and its measured effect. I did not search private repositories."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dilithium-nttfw256-preq-butterfly.json",
+    "reproduce": "pnp check research/submissions/dilithium-nttfw256-preq-butterfly.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and, with python3, z3-solver 5.5.0.0 and Anvil 1.7.1, runs the local evm-equivalence-v1 diagnostic (metric_value 81072, about 9 seconds); pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "contributions": "Found, implemented and tested by an AI coding agent (Claude) operated by using-system: the butterfly search, the symbolic-execution patcher, differential tests against the reference bytecode on Anvil (pinned corpus, 40 random canonical polynomials, all-zero and all-(q-1) inputs, lanes q, q + 1, 2^23, 2^31, 2^32 - 1, short, long and wrong-selector calldata) and the pinned checker runs. The base code is PR 79 by instasamer (MIT) and the arithmetic is ZKNOX's upstream code (MIT); the artifact source credits both. This record is contributed under Apache-2.0."
+  },
+  "limitations": "This rung is an incremental schedule improvement on PR 79's code, not a new NTT design: about 72% of the instructions are PR 79's unchanged; 36 butterfly sites are rewritten and 4 of 40 are unchanged. Equivalence covers the success flag and the 1,024 return bytes at call value 0; revert payloads (empty) and revert-path gas are not compared. Term identity relies on the checker's simplifier treating MULMOD/ADDMOD operand order as irrelevant, as PR 79 does, checked with z3-solver 5.5.0.0. Memory still grows to 19,456 bytes (about 2,546 gas of the figure). The source is a Yul object around hand-scheduled bytecode with its listing as comments; the patcher is not part of the artifact. The result is far above the 6,000-gas hard bound. Nothing here is a security statement about ML-DSA."
+}

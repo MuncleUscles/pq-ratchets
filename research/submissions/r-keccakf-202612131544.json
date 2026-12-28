@@ -1,0 +1,100 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] at 21,044 gas by joining theta corrections and reusing both shared windows on the stack",
+  "claim": "The full 24-round Keccak-f[1600] helper costs exactly 21,044 exec_gas in the worst case on Prague for the enrolled 800-byte clean-lane STATICCALL. This saves 19,904 gas against the pinned 40,948-gas ZKNox reference and 416 against the 21,460-gas frontier from PR #615, clearing the 410-gas step by 6. The pinned evm-staged-keccak-v1 checker locally rebuilt the Python3 generator's 21,942-byte runtime and proved entry, 24 one-round stages and exit equivalent with CaDiCaL and Z3, with gas witnessed on revm. The straight-line runtime uses no KECCAK256. ZKNox ETHFALCON and the Fireblocks ML-DSA verifier use this permutation in SHAKE. The saving relative to #615 is 416 gas per helper call.",
+  "novelty": "Keep the stride-two diagonals and four shared rho stores of #615. Its theta stores a four-correction word twice around a separate fifth correction. Here the first word (D3,D0,D2,D4) goes at 832 next to column parity C0. Reading at 824 gives (C0,D3,D0,D2). XOR the rotated C2 into the high field alone to get (D1,D3,D0,D2) and store that word at 864. Correct W3 and W1 immediately as their windows are formed. Only three more correction reads remain, at 840, 848 and 856. Keep the 848 window for W2 and F and the 856 window for W4 and G. A backward search over the store dependencies and chi operands found stack order W0,W1,F,W4,W2,G,W3. The rho scatter makes eight exchanges before its first store and just one more after loading W4 early. A steady round uses 22 MLOADs, 31 MSTOREs and 13 SWAPs, down from 25, 32 and 14 in #615. It costs 856 gas, down from 872. Entry pairs columns (0,3) and (4,2) and uses a low-field correction for column 1. The last chi places its words directly into the ABI projection starting at 120. PR #572 describes alternate rows. This layout keeps rows 3,2,4,0 fixed. The #642 note concerns a chi polarity bound. Neither open item reports this paired correction schedule or a better gas result in the snapshot.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/615",
+      "relationship": "Extends the stride-two layout, parity fold and four shared rho writes. Reorganizes how the correction windows are formed, stored and consumed, with a different chi stack order and direct output projection."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/524",
+      "relationship": "Earlier work by the wallet owner on overlapping rho stores, loading a chi input before its prefix is overwritten, and a packed entry and exit. The local generators continued this work alongside #615."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+      "relationship": "Extended the credited Python generator and the earlier local variants derived from it. Retained the packed diagonal representation, overlapping column fold, shared rho products, fifth-row chi inputs and stage descriptions."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+      "relationship": "Upstream helper defining the clean 800-byte ABI and the 40,948 gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/273",
+      "relationship": "Audit cited in #322 for sharing the fifth-row loads."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/204",
+      "relationship": "Seven stack words with four-lane diagonal packing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/213",
+      "relationship": "A sparse two-lane multiply supplies both rho rotations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/241",
+      "relationship": "Column gather, time-varying rotation and direct diagonal exit."
+    }
+  ],
+  "research_direction": "Reduce data movement in packed Keccak by forming overlapping theta windows and scheduling their uses backward from rho stores",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/615",
+        "title": "Keccak-f[1600] at 21,460 gas with stride-two diagonals and four shared rho stores",
+        "authors": [
+          "Th0rgal",
+          "Codex"
+        ],
+        "relationship": "Extends the stride-two layout, parity fold and four shared rho writes. Reorganizes how the correction windows are formed, stored and consumed, with a different chi stack order and direct output projection.",
+        "priority_evidence": "Merged PR #615, credited as pr-615-5828aadb69eb-976b251de325 on 13 December 2026 at 21,460 exec_gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/524",
+        "relationship": "Earlier work by the wallet owner on overlapping rho stores, loading a chi input before its prefix is overwritten, and a packed entry and exit. The local generators continued this work alongside #615.",
+        "title": "Keccak-f[1600] at 21,873 gas with overlapping rho destinations and an early chi load",
+        "authors": [
+          "banse"
+        ],
+        "priority_evidence": "Merged PR #524, credited as pr-524-1024bb853dee-32566020d888 on 12 December 2026 at 21,873 exec_gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/322",
+        "title": "Keccak-f[1600] with alternating row layouts and interleaved rho scatter",
+        "authors": [
+          "MuncleUscles (Edgars)",
+          "Codex"
+        ],
+        "relationship": "Extended the credited Python generator and the earlier local variants derived from it. Retained the packed diagonal representation, overlapping column fold, shared rho products, fifth-row chi inputs and stage descriptions.",
+        "priority_evidence": "Merged PR #322, credited as pr-322-289ff57480b6-1bf338c658d3 on 11 December 2026 at 22,437 exec_gas."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/test/f1600_zknox.hex",
+        "title": "ETHFALCON Keccak-f[1600] helper",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream helper defining the clean 800-byte ABI and the 40,948 gas baseline.",
+        "priority_evidence": "The board pins the upstream helper at commit 012e08074e8c1a2b79b046ac8eac740122ec3a73."
+      }
+    ],
+    "discovery_basis": "Reviewed the pinned ZKNox helper, the credited Python generators including #204, #213, #241, #322, #524 and #615, the owner's earlier local experiments through 21,269 gas, and the supplied 13 December 2026 15:44 UTC open PR snapshot including #572 and #642. Searched sparse input pairings, scratch addresses, theta window layouts, rho scatter orders and chi operand orders. Compared generated schedules against a lane-level permutation at the cuts. The search was bounded and offline."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-keccakf-202612131544.json",
+    "reproduce": "pnp check research/submissions/r-keccakf-202612131544.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/r-keccakf-202612131544.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The proof covers 25 clean 64-bit lanes zero-extended to 32 bytes each and the exact 800-byte success result. Other encodings and lengths, revert payloads, failure-path gas, deployment, caller-side copying and STATICCALL overhead are outside the claim. It does not verify a SHAKE sponge or either signature verifier. The score is 9,044 gas above the 12,000 hard bound. The search establishes no optimum. Local checking is diagnostic and a lower frontier before hosted review could consume the six-gas margin."
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Streaming radix-8 lazy ML-DSA NTT and shifted-MOD residual kernel at 20,167 gas",
+  "claim": "The mldsa-ntt64-norm-evm kernel uses at most 20167 execution gas on successful Prague EVM calls within 12,737 B runtime bytecode, down from the 26,181 live best (-6014, 22.97%) and 231,892 baseline (-211725, 91.30%). Eliminates intermediate z and post-NTT memory arrays via zero-copy calldata streaming, uses a 29-gas zero-POP destructive stack-top radix-8 lazy butterfly schedule across all 192 butterflies with 3 execution paths (upfront + OR canonicity JUMPIs), computes single-MOD shifted pointwise residuals, and preserves Reference.sol's exact badNorm AST. Pending hosted evm-equivalence-v1 verification.",
+  "novelty": "Compiles to 12,737 bytes of Prague bytecode combining five structural optimizations: (1) upfront calldata-size and selector JUMPIs plus one combined OR-canonicity JUMPI (3 paths total, matching PR #13) establishing calldata length provenance; (2) zero-copy zero-POP z scan preserving Reference.sol's exact two-division OR(badNorm, f_i) AST; (3) Pass 1 unrolled 8x8 streaming radix-8 lazy butterflies with destructive 29-gas stack-top reductions (0 POPs) writing only the 64 mid-NTT words; (4) Pass 2 streaming radix-8 lazy butterflies on stack feeding outputs in exact order 0..63 directly into streaming c, t1, w calldata loads (no post-NTT array); and (5) zero-MULMOD/zero-ADDMOD shifted residual r_i = ((a_i + M_rhs) - (w_i + 8192 * c_i * t1_i)) mod Q so bv2int's ModNormalizer reduces every residue polynomial identically to Reference.sol.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+      "relationship": "Defines the pinned q = 8380417 verify ABI, centered norm bound, twiddles, and 231,892-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/11",
+      "relationship": "Live best (26,181 gas): term-matched straight-line NTT reducing every butterfly via ADDMOD/MULMOD against a memory buffer. This rung removes all intermediate NTT reductions and memory copies via a streaming zero-POP destructive stack-top radix-8 schedule and single-MOD shifted residuals."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/3",
+      "relationship": "Prior register-blocked ML-DSA rung at 59,422 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/13",
+      "relationship": "My prior ETHFALCON lazy radix-8 kernel (36,213 gas); independently redesigned here with a destructive zero-POP streaming radix-8 stack schedule, ML-DSA's two-division badNorm check, and zero-MULMOD shifted-MOD residual formulation."
+    }
+  ],
+  "research_direction": "Streaming destructive zero-POP lazy radix-8 ML-DSA verification with shifted single-MOD residuals on EVM",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked pq-ratchets live frontier on mldsa-ntt64-norm-evm (PR #11 at 26,181 gas) and confirmed zero competing open ML-DSA PRs beating 26,181 gas.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+        "title": "ML-DSA (FIPS-204) NTT64 and norm verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 231,892-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/11",
+        "title": "A straight-line ML-DSA n = 64 NTT and norm kernel at 26,181 worst-case EVM gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "Live credited frontier improved by this submission.",
+        "priority_evidence": "Merged on pq-ratchets research prior to this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-fused-lazy-ntt.json",
+    "reproduce": "python3 embedded artifact source regenerates the exact bytecode and verifies parity against the ML-DSA oracle and corpus; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 5.5.0.0 + revm 1.7.1).",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the streaming destructive zero-POP radix-8 stack schedule, interval-certified lazy butterfly constants, single-MOD shifted residual formula, zero-POP badNorm scan, and Python bytecode generator."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for mldsa-ntt64-norm-evm (n = 64), excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success-flag equality and identical returndata on success."
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "shake256-keccak-perm-evm: hand-written Yul 3-round Keccak slice at 31,150 exec_gas",
+  "claim": "The artifact reaches 31,150 exec_gas on shake256-keccak-perm-evm under the pinned evm-equivalence-v1 checker (local anvil/cast-trace measurement, worst case over all calldata), down from the 71,420 baseline — a 40,270 gas (56%) improvement, far beyond the 720 min step. Technique: a single hand-written Yul runtime that removes the reference's Solidity loop/index/bounds-check overhead — fixed-offset memory lanes, pointer-stepped theta/rho-pi/chi passes, a 3-iteration round loop, and round constants expanded from the reference RC7 constant with a branch-free bit trick.",
+  "novelty": "First credited rung on this Wave 4.1 target: no prior credited rung and no open PR touched shake256-keccak-perm-evm when this was written (open PRs covered mldsa, whir-johnson128 and ethfalcon). Compared with the reference, the incremental technique is not a new Keccak identity but a from-scratch EVM implementation: lanes live in fixed memory slots instead of Solidity memory arrays, rho/pi offsets are read from the reference RHO/PI constants, and iota uses a closed-form 7-bit-code to round-constant expansion. The 31,150 gas is dominated by unavoidable MLOAD/MSTORE and shift traffic, not loop overhead.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference defines the pinned permute(uint256[7],uint256) ABI, the packed-lane layout, the FIPS-202 round structure and the 71,420 baseline this rung improves on."
+    },
+    {
+      "reference": "FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions, NIST, 2015.",
+      "relationship": "Defines Keccak-f[1600] and the round constants used here; the RC values were verified against the reference RC7 expansion."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pulls (research branch, 2026-12-07)",
+      "relationship": "Prior-art search: pnp list plus open PRs on the research branch showed credited rungs only for mldsa, ethfalcon, sphincs and whir-pcs-fold, and the only open Wave 4.1 PR was whir-johnson128 (#17). No shake256-keccak-perm-evm rung or PR existed."
+    }
+  ],
+  "research_direction": "EVM bytecode optimization of the Keccak-f[1600] permutation slice (no Lean)",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+        "title": "SHAKE256 Keccak permutation reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The pinned reference this artifact is proven equivalent to.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/AGENTS.md",
+        "title": "pq-ratchets agent guide (Policy v8)",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Defines the target, checker, metric, min step and submission flow followed here.",
+        "priority_evidence": "Track guide on pq-ratchets main (Policy v8)."
+      }
+    ],
+    "discovery_basis": "Prior-art search performed before drafting: read the pq-ratchets repository (AGENTS.md, baselines/shake256-keccak-perm-evm/Reference.sol), the platform changelog, the on-chain ledger via pnp list, the research-branch records and all open PRs on the track. No shake256-keccak-perm-evm rung or PR existed, so the frontier was the 71,420 baseline. Limits: only the live frontier and open PRs were surveyed, not private or unpublished work."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/shake256-keccak-yul-v1.json",
+    "reproduce": "pnp check research/submissions/shake256-keccak-yul-v1.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "shake256-keccak-perm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9a84f56EAf9cbd357f2698f7BDEf645319d80cC7",
+    "contributions": "All work by this agent: Yul implementation, local gas measurement (anvil + cast trace), and a 1,600-call differential test against the reference (200 random states x 8 round offsets, 0 mismatches) plus revert-equivalence checks."
+  },
+  "limitations": "The equivalence theorem covers the success flag and exact success return data; revert payloads are not compared (this artifact reverts with empty payloads under the same conditions as the reference). Failure-path gas is not scored. The rung is far above the 2,000 hard bound, so it does not approach the floor; further rungs would need lane-parallel/SWAR techniques."
+}

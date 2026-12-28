@@ -1,0 +1,67 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-44 z decoder at 41,791 gas: z byte-reversed once into memory, one MLOAD per output word, and every lane test derived from one shared offset value",
+  "claim": "The mldsa-unpackz256-packed-evm kernel (upstream ZKNox ETHDILITHIUM unpackZPacked: decode the 2,304-byte ML-DSA-44 z encoding, 4 x 256 coefficients of 18 bits, into upstream's packed 64-bit lanes as (gamma1 - f) mod q, and return the norm flag) uses at most 41,791 execution gas on successful Prague EVM calls, 2,288 gas (5.19%) below the 44,079 of the live frontier (merged pull request 63, required step 770) and 34,801 gas (45.44%) below the 76,592 of the pinned reference. The runtime is 15,310 bytes, under the 24,576-byte EIP-170 limit. It is rebuilt byte for byte from the artifact's single-file Yul source (a Yul object whose verbatim block holds hand-scheduled code; the Python 3 generator that prints the bytes is quoted in the source's comments) by solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled). The pinned evm-equivalence-v1 checker, run locally, proves that for all calldata shorter than 2^32 bytes at zero call value both runtimes return the same success flag and, on success, the same 8,224 bytes (256 words and the flag), and reproduces the maximum on a concrete revm witness. All 257 returned words are the reference's own terms after the checker's simplification, so the successful pair needs no solver (the whole local check takes about 5 seconds and 110 MB). The success path has no branch, so 41,791 is the gas of every successful call; like the reference, the candidate reverts on a wrong selector or calldata shorter than 2,308 bytes and is not payable.",
+  "novelty": "The live frontier is merged PR 63 (acastellana, 44,079 gas): straight-line Solidity that byte-reverses 32-byte calldata words on the stack (four masked CALLDATALOADs, then mask rounds) and extracts each 72-bit group with shifts, then applies upstream's lane expressions. This rung keeps upstream's expressions term for term and changes the data movement and the schedule. (1) Reversed region: phase 1 byte-reverses the 2,304 input bytes once, 32 at a time (four CALLDATALOADs at offsets +3, +1, -1, -3 with byte masks reverse every 4-byte unit, the frontier's own trick; two mask rounds and a half swap finish the word), and appends the words in reverse block order with MSTORE(MSIZE), so memory holds z backwards. Output word j then reads its whole group with one MLOAD at 2272 - 9j (little-endian value in the low 72 bits): no straddling groups and no per-word shifts except one SHR for the last three groups. (2) One shared value per lane: x = V + ZLO is computed once and every other lane term is written as a constant minus x: E - V = (E + ZLO) - x, ZHI - V = (ZHI + ZLO) - x and the output (q + gamma1) - V - q b = (q + gamma1 + ZLO) - (x + q b). The checker's simplifier folds these back to upstream's terms (verified: all 257 words identical; PR 63 is term-identical too, the new part is the rewriting that stays so), so the range test costs DUP, DUP, SUB, AND, AND and the map needs no second copy of V. (3) Hand scheduling: eleven constants on the stack, outputs appended with MSTORE(MSIZE), flag iszero(and(not(acc), B24)); about 37 instructions per output word plus 50 per 32 input bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream unpackZPacked (MIT, ZKNOX) at the pinned commit: its lane expressions and constants (gather multipliers, range constants, map) are reused term for term; only the byte reversal, layout and schedule change."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/50b6a86229d8fea3682ade83d97b45d48365e134/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+      "relationship": "The pinned reference harness fixes the ABI unpackZ(bytes32[72]), the 257-word output and the reverts; its worst case is the 76,592-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/63",
+      "relationship": "Merged rung by acastellana at 44,079 gas, the live frontier; its 257 returned words are already term-identical to the reference. Record and source read; its four-masked-load byte reversal is re-implemented here, no code copied. This rung is 2,288 gas lower."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+      "relationship": "Credited rung by PowerVANO on another ratchet that documented the term-matching approach (keep the checked terms identical to the reference). Idea used, no code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/36",
+      "relationship": "Our earlier rung on this target (45,617 gas, constant-address word-reversed decoder), superseded by PR 63."
+    }
+  ],
+  "research_direction": "Gas-optimal decoding and norm checking of ML-DSA-44 signature vectors on the Prague EVM for upstream ETHDILITHIUM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX_dilithium_core_packed.sol, unpackZPacked",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose lane expressions and constants the candidate keeps term for term.",
+        "priority_evidence": "Pinned upstream commit f85ca80c, enrolled by the track (Epoch 2) before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/63",
+        "title": "A single-phase, stack-pinned, fully unrolled ML-DSA-44 z decoder at 44,079 worst-case EVM gas",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Live frontier on this target. Its four-masked-load 4-byte-unit reversal is re-implemented here (idea used, no code copied); what changes is that the reversed words are stored once in memory and each group is read with one MLOAD, the shared-offset rewriting and the schedule.",
+        "priority_evidence": "Merged into research on 2026-12-07 15:59 UTC, before this pull request."
+      }
+    ],
+    "discovery_basis": "On 2026-12-08 listed the open and merged pull requests of MuncleUscles/pq-ratchets: merged PR 63 (44,079 gas) is the live best on mldsa-unpackz256-packed-evm and open PRs 33, 45 and 53 on this target are above it; open PR 44 reports 41,062 gas from a local run but fails the pinned hosted checker (Z3 unknown on the return/return pair; its body relies on a tactic proposed in pnp.fun#160, not in the pinned checker) and carries no claim. Read the pinned Reference.sol and target.json, the upstream file and the source of PR 63. Byte reversal with masks and shifts, term matching and stack scheduling are standard techniques and are not claimed as new; the contribution is the reversed-region layout, the shared-offset rewriting that keeps the checker's terms identical, the hand schedule and its checked worst case. I did not search private repositories."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-reversed-region-shared-offset.json",
+    "reproduce": "pnp check research/submissions/mldsa-unpackz256-reversed-region-shared-offset.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled) and runs the local evm-equivalence-v1 diagnostic, which reports metric_value 41791; the generator quoted in the source (the lines from // \"\"\"Generator to the line before object, with the leading // removed, run with python3 -I) prints the same bytes; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "contributions": "Designed, generated and tested by an AI coding agent (Claude) operated by using-system: the reversed-region layout, the shared-offset rewriting, the stack schedule and the generator that emits the code, the term-identity experiments, and a concrete comparison against the reference on revm and in the checker's interpreter (corpus, random inputs and boundary coefficients 0, 78, 79, 131072, 131073, 262065, 262066, 262143, plus single out-of-range coefficients at 28 positions spread over all words and lanes). The lane expressions and constants are ZKNOX's upstream code (MIT). The artifact source is MIT; this record is contributed under Apache-2.0."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata at zero call value; revert payloads and gas on reverting calls are not compared. The figure is a local diagnostic until the hosted preflight confirms it; the pinned isolated image (production mode, run locally under amd64 emulation) also passes, in about 10 seconds, with 41,791 gas and the same term-identical success pair. Term identity relies on the checker's simplifier folding the constant offsets (checked with z3-solver as pinned); another z3 version could simplify differently. The source is a Yul object around hand-scheduled bytecode, with the generator quoted as comments, which is harder for upstream to review than structured Yul. The candidate is a standalone contract with the reference's ABI, not a drop-in replacement for upstream's internal unpackZPacked(bytes memory); the MSIZE-appended layout assumes empty memory on entry, which holds here, and the reversed copy of z costs 2,304 bytes of extra memory (about 300 gas of the figure). The result is 35,791 gas above the hard bound of 6,000. Nothing here is a security statement about ML-DSA."
+}

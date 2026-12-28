@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Shared coefficient loop for three leanPCS Karatsuba products at 191,019 gas",
+  "claim": "The leanPCS six-round privacy sumcheck verifier uses exactly 191,019 worst-case execution gas on successful Prague calls. The pinned reference is also the live best in the supplied snapshot at 276,027 gas. Sharing one coefficient loop among the three Karatsuba products saves 85,008 gas per worst-case verification (30.8%). The pinned local evm-equivalence-v1 checker proved matching success or revert behavior and identical successful return data across all calldata at zero call value. The worst-case witness replayed at 191,019 gas on revm. The MIT-licensed source rebuilds to 815 bytes against a 2,048-byte runtime cap.",
+  "novelty": "For each MULFIELD call the reference runs a separate 64-step loop for each of its three Karatsuba products. The candidate updates three accumulators at each coefficient position using one index and one shift offset. Across twelve MULFIELD calls this cuts the number of inner loop iterations from 2,304 to 768 while retaining the field operations in their original order within each product. PR #107 (pawansatoshi, 197,403 gas) advances eight consecutive positions within a single product. This candidate advances one position across all three products. PR #102 (Renktkt, 227,643 gas) builds a mask by negating an extracted bit. This candidate retains the reference SIGNEXTEND expression. The shared loop alone clears the minimum step against the enrolled frontier and is 6,384 gas below the faster open proposal.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+      "relationship": "The live frontier is the enrolled reference. It runs three 64-iteration carryless products per field multiplication."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "The pinned MIT draft supplies the leanPCS privacy sumcheck protocol and PCS claim construction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/107",
+      "relationship": "pawansatoshi reports 197,403 gas from advancing eight coefficients in one loop while retaining the reference masks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/102",
+      "relationship": "Renktkt reports 227,643 gas from selecting a shifted multiplicand with a negated bit."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/gf128-coset8-shared-mask-lanes.json",
+      "relationship": "Related leanPCS coset-fold work computes two field products in packed lanes with shared challenge-bit masks. The PIOP schedule here carries three separate Karatsuba accumulators for one field product."
+    }
+  ],
+  "research_direction": "Sharing coefficient indices across Karatsuba products in leanPCS field multiplication",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+        "title": "Pinned reference for leanpcs-privacy-piop-sumcheck-evm",
+        "authors": [
+          "pq-ratchets maintainers"
+        ],
+        "relationship": "Starting Solidity source and live frontier for this target. The field reduction, round logic and ABI come from this reference.",
+        "priority_evidence": "The supplied target.json fixes a 276,027-gas baseline and pins the reference runtime by SHA-256. The snapshot contains no credited rung for this target."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "EIP draft for leanPCS",
+        "authors": [
+          "leanEthereum/leanPCS contributors"
+        ],
+        "relationship": "Defines the upstream verifier and field representation implemented by the enrolled reference.",
+        "priority_evidence": "The enrolled target pins leanEthereum/leanPCS commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/107",
+        "title": "ratchet(leanpcs-privacy-piop-sumcheck-evm): eight coefficient updates per loop at 197,403 gas",
+        "authors": [
+          "pawansatoshi"
+        ],
+        "relationship": "Compared loop schedules for the same target. This earlier PR advances eight coefficient positions within a single carryless product.",
+        "priority_evidence": "Listed in the supplied board snapshot, opened 2026-12-08T14:38:26Z."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/102",
+        "title": "ratchet(leanpcs-privacy-piop-sumcheck-evm): two-op mask carryless multiply at 227,643 gas",
+        "authors": [
+          "Renktkt"
+        ],
+        "relationship": "Compared coefficient-selection logic for the same target. This earlier PR constructs a mask by negating an extracted bit.",
+        "priority_evidence": "Listed in the supplied board snapshot, opened 2026-12-08T12:57:58Z."
+      }
+    ],
+    "discovery_basis": "Searched the supplied research branch's submissions and artifacts for leanPCS and clmul64, read the related coset-8 fold, and compared the enrolled PIOP source and target with the 2026-12-08 open PR snapshot, including #102 and #107. The baseline was the live best and had no credited-rung PR. The prior-art search was limited to the offline materials."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-piop-202612081438.json",
+    "reproduce": "pnp check research/submissions/r-piop-202612081438.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/r-piop-202612081438.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex)."
+  },
+  "limitations": "Equivalence covers the success flag and exact return bytes for successful zero-value calls on Prague. The checker excludes revert payloads and failure-path gas. The metric measures execution inside the verifier frame. Deployment, transaction intrinsic gas, calldata charges and surrounding protocol costs are outside that frame. The target's 3,500-gas hard bound is a submission floor."
+}

@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 241,751 gas via 3-pass subtree-fused dual-SWAR (4+5 forward / 5+4 asymmetric B = 117 inverse)",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 241,751 worst-case Prague EVM execution gas with 4,018 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 286,111-gas frontier (PR #291) by 44,360 gas (-15.50%, 3.41x the 13,000-gas min_step_delta, required <= 273,111) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,064,239 gas (-81.49%, 5.40x speedup).",
+  "novelty": "Replaces the 6-pass dual-SWAR pipeline of PR #291 (3 forward passes + 3 inverse passes across FW_BUF1, FW_BUF2, INV_BUF1, INV_BUF2) with a 3-pass subtree-fused architecture that eliminates both FW_BUF1 (4 KB) and INV_BUF1 (8 KB), cuts max memory from 0x5000 to 0x3900, and removes all inner-loop memory spills inside the 4,045-byte cap: (1) Pass 1 (Fused 4-lane T = 2^64 Forward L1..L4): adopts the 9-op bit-spread calldata unpack and executes L1+L2 into a 16-word scratchpad immediately followed by 4 inline radix-4 L3+L4 groups into a single 4 KB FW_BUF, cutting Forward L1..L4 from 24,644 to 19,349 gas. (2) Pass 2 (Subtree-Fused Forward L5..L9 + Pointwise MULMOD + Asymmetric B = 117 Inverse L1..L5): each of 16 groups consumes one 72-byte record from a 36-chunk interleaved table (64 Inv-L1 base roots with 2^{-117} mod q folded), runs a 6-argument zero-spill sub_blk4_core using packed 64-bit ntth calldata slices and plain-MUL odd-pair scaling w1_p1 = w1_p0 * 1479 (proven safe at B = 117 with lane 0 <= 115 < 116 bits and lane 1 <= 137 < 138 bits) plus on-the-fly w9_p1 = w9_p0 * Z1, returns [P1, P0] directly on the stack with zero exit POPs, and immediately runs on-stack Inv L2+L3, Inv L4, and Inv L5 before writing once to INV_BUF. (3) Pass 3 (Radix-16 Inv L6..L9 + Fused ch - s1 + ||s1||^2): keeps all 4 L6+L7 radix-4 blocks inline, fuses second-half L8 directly with L9 in a 4-iteration loop (eliminating 0x100..0x1e0 scratch round-trips and updating norm on the stack once per 8 coefficients), and reads paired (ch1, ch0) via a single 4-byte CALLDATALOAD per 2-lane word. (4) Stage 1 ||s2||^2: uses a zero-padded memory window at 0x20 with 8-batched Reference-canonical outOfRange_s2 and stack-resident norm, cutting Stage 1 from 43,950 to 34,609 gas. Local evm-equivalence-v1 Z3 proof completes in 437.1s (4 candidate paths, 6 reference paths, 14 bv + 1 int pair).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/291",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 286,111 gas (6-pass fused dual-SWAR with 3 forward passes, 3 inverse passes, spilled sub_blk4_core/sub_l9_norm_pair, and 4x scalar Stage 1). This rung introduces 3-pass subtree fusion (4+5 forward / 5+4 asymmetric B = 117 inverse), zero-spill 6-arg sub_blk4_core with MUL-only w1_p1, radix-16 fused L8+L9 Pass 3, and memwindow 8-batched Stage 1, saving 44,360 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/266",
+      "relationship": "Credited standalone ethfalcon-nttfw512-evm frontier (57,368 gas) demonstrating 2-pass (4+5) 4-lane T = 2^64 forward NTT scheduling and 9-op bit-spread calldata unpacking; adapted here for Pass 1 of falcon_core."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited standalone ethfalcon-normalize512-evm frontier (72,404 gas) demonstrating zero-padded memory-window 16-bit lane extraction with 8-batched outOfRange flags; adapted here for Stage 1 ||s2||^2."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+      "relationship": "Credited standalone ethfalcon-nttinv512-evm frontier (71,351 gas) demonstrating asymmetric 2-lane reduction-free inverse NTT packing; extended here to B = 117 with MUL-only w1_p1 = w1_p0 * 1479 inside a 5+4 subtree-fused core."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target."
+    }
+  ],
+  "research_direction": "3-pass subtree-fused dual-SWAR ETHFALCON-512 core (4+5 forward, 5+4 asymmetric B = 117 inverse, fused L8+L9 norm).",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/291",
+        "title": "ethfalcon-core-evm: 286,111 gas via fused 4-lane T = 2^64 forward SWAR and 2-lane B = 120 inverse SWAR",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 286,111-gas frontier on ethfalcon-core-evm that this rung improves on by 44,360 gas via 3-pass subtree fusion, zero-spill sub_blk4_core, asymmetric B = 117 MUL-only w1_p1, fused L8+L9 Pass 3, and memwindow Stage 1.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/266",
+        "title": "pq-ratchets(ethfalcon-nttfw512-evm): 57,368 gas via 2-pass (4+5) 4-lane T = 2^64 SWAR",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Prior standalone forward-NTT frontier introducing the 9-op bit-spread calldata unpack and 2-pass (4+5) forward scheduling adapted in Pass 1.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Prior standalone normalization frontier demonstrating zero-padded memory-window 16-bit extraction and 8-batched outOfRange flags adapted in Stage 1.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+        "title": "pq-ratchets(ethfalcon-nttinv512-evm): 71,351 gas via asymmetric B=118 zero-MULMOD SWAR and 8-SWAP radix-8",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Prior standalone inverse-NTT frontier demonstrating asymmetric 2-lane reduction-free packing; extended here to B = 117 with MUL-only w1_p1 and 5+4 subtree fusion.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Inspected upstream/research (live frontier PR #291 at 286,111 gas) and all open PRs against research; no open competitive PR targets ethfalcon-core-evm below 397,000 gas or combines 4+5 forward and 5+4 asymmetric B = 117 inverse subtree fusion."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-subtree-241751.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-subtree-241751.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), runs all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 3-pass subtree-fused dual-SWAR ETHFALCON-512 core (4+5 4-lane T = 2^64 forward NTT, zero-spill 6-arg sub_blk4_core with packed 64-bit ntth slices and B = 117 MUL-only w1_p1, 5+4 subtree-fused inverse NTT with 64-root interleaved table, radix-16 Pass 3 fusing L8+L9+paired ch+norm, and zero-padded memwindow Stage 1 ||s2||^2), verified exact solc 0.8.37 rebuild within 4,018 / 4,045 B, all 20 corpus vectors, and full local Z3 equivalence (437.1s)."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound."
+}

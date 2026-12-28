@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHDILITHIUM forward NTT in 83,760 gas: slot-and-top butterfly schedule, MSIZE-appended passes, term-identical arithmetic",
+  "claim": "For ethdilithium-nttfw256-evm (nttFw(uint256[32]), ZKNox ETHDILITHIUM nttFw + expand + compact, n = 256, q = 8380417) the candidate uses 83,760 Prague execution gas on every successful call, 181,963 (68.5%) below the 265,723-gas reference. No rung is credited on this target; the only other candidate, open PR 71, states 104,562 gas and this rung is 20,802 below that (7.8 minimum steps). The runtime is 2,242 bytes (cap 2,353) and is rebuilt byte for byte from the artifact source (single-file Yul object, SPDX MIT header, optimizer off) by solc 0.8.37+commit.f401782d. The successful path is a single path, so 83,760 is the gas of every successful call. The local evm-equivalence-v1 checker proves equal success flags and equal return data for all calldata at call value 0: the success pair needs no solver call because all 32 returned words are the same Z3 terms as the reference, and the revert pairs are decided by the bit-vector query.",
+  "novelty": "The arithmetic is upstream's and unchanged: each butterfly is V = mulmod(b, S, q), addmod(a, q - V, q), addmod(a, V, q), 27 gas plus 21 gas of constants and copies that no schedule avoids. The work is the data movement around the 1,024 butterflies: about 34 gas each beyond that 48-gas floor, against about 211 in the reference and 54 in PR 71. (1) Schedule. A block loads its \"a\" inputs into stack slots. A first-layer butterfly pushes q and the twiddle, loads b on top, and leaves one output in a's slot and the other on top (54 gas, no dead value). Later layers multiply in place (the checker's simplifier makes mulmod / addmod operand order irrelevant) and update a's slot or, in the last layer, leave both outputs on top for the store (57 gas). Depositing first-layer outputs in the order [a, b, d, c] makes each four-coefficient sub-block need one SWAP1: an eight-coefficient block costs 4 x 54 + 8 x 57 + 6 gas. (2) Split 3 + 2 + 3: layers 1-3 read lanes from calldata with immediate twiddles; layers 4-5 keep the three twiddles of a group on the stack as loop state, four blocks per iteration; layers 6-8 work inside one output word with one 21-byte record. 640 of 1,024 twiddle uses cost 3 gas. (3) Stores without addresses: every pass appends results with mstore(msize(), v) (5 gas plus memory growth, not 12), the schedule emits them in index order, and the next pass reads the block-major layout at constant offsets from one pointer (2,048 bytes apart after pass A, 128 after pass B). (4) Lane check with one accumulator, acc |= w | (w + 0x1fff..), and one final AND: 21 gas per word, proved equal to the reference test by the checker. (5) Twiddle records are PUSH9 / PUSH21 instructions after the code; the end of their single CODECOPY sets MSIZE to the start of the first result area.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethdilithium-nttfw256-evm/Reference.sol",
+      "relationship": "Pinned reference (MIT): fixes the ABI, the lane check, the psirev table and the 265,723-gas baseline. Its butterfly expressions and XOR packing are reproduced exactly; its loops, expand and compact are replaced."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream ZKNox nttFw (MIT) that the reference transcribes; source of the arithmetic and of the twiddle table."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/71",
+      "relationship": "Earlier rung on this target (sh4den, 104,562 gas, open and preflighted when this record was written). I read its description and record before building. Same family: term-identical butterflies in stack-resident radix blocks, twiddle records as PUSH data placed by one CODECOPY, XOR packing in the last stage; those ideas are credited to it. No code of it is used. Differences that account for the 20,802 gas: the slot-and-top butterfly schedule (54 / 57 gas per butterfly), the 3 + 2 + 3 split with stack-resident twiddles for layers 4-5, MSIZE-appended stores, and the single-accumulator lane check."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-ssa-lifo-scheduled.json",
+      "relationship": "Credited rung on mldsa-nttfw256-packed-evm (acastellana). Source of two ideas reused here: ordering butterflies so values are consumed last-in-first-out, and the single lane-domain accumulator bad |= w | (w + c). Different target and arithmetic (SWAR Montgomery, 13,772 bytes); no code shared."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-fused-straightline.json",
+      "relationship": "Credited rung on mldsa-nttfw256-packed-evm (koplokoplokoplo): radix-8 passes with on-stack pipelines and inline twiddles. Background for the pass structure; no code shared."
+    }
+  ],
+  "research_direction": "Codesize-capped NTT scheduling on the EVM with upstream-identical modular arithmetic: stack schedules and address-free stores",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttFw",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function and twiddle table reproduced by this rung.",
+        "priority_evidence": "Pinned upstream commit f9f4fe1d, enrolled by the track before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/71",
+        "title": "ethdilithium-nttfw256-evm: stack-resident radix-4/8/8 forward NTT at 104,562 gas",
+        "authors": [
+          "sh4den"
+        ],
+        "relationship": "Earlier candidate on the same target with the same proof strategy and block family; read before this rung was built.",
+        "priority_evidence": "Opened 2026-12-07 19:36 UTC, before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-ssa-lifo-scheduled.json",
+        "title": "SSA LIFO-scheduled straight-line forward NTT for ML-DSA at 30,932 gas",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Origin of the last-in-first-out consumption order and of the single-accumulator lane check as used on this track.",
+        "priority_evidence": "Merged research PR 60 on this track."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 listed all open and merged PRs of MuncleUscles/pq-ratchets and read the research branch records on the NTT targets (mldsa-nttfw256-packed-evm, mldsa-nttinv256-packed-evm, ethfalcon and mldsa ntt64) and PR 71 on this target. Read the pinned checker sources (symbolic_evm.py, evm_miter.py) to confirm that a success pair is skipped only when the return words are the same simplified term, and measured that its simplifier makes mulmod and addmod operand order irrelevant. Radix-2^k blocking, register-resident butterflies and bump-pointer appends are standard; I did not find the slot-and-top schedule or MSIZE-appended NTT passes in the repository. Implementations outside this repository and upstream were not searched."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-lifo-slot-radix8.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttfw256-lifo-slot-radix8.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, --evm-version prague, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local run (Windows, z3-solver 5.5.0.0, Anvil 1.7.1): 5 reference and 3 candidate paths, 9 pairs skipped, 6 decided by the bit-vector query, about 6 s; candidate worst case 83,760, reference 265,723. The candidate also agrees with the reference bytecode in the checker's interpreter on the corpus and on 57 further inputs (random canonical polynomials, lanes equal to q, q + 1, 2^23, 2^31, 2^32 - 1, short, long and wrong-selector calldata).",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e",
+    "contributions": "Designed the slot-and-top butterfly schedule, the 3 + 2 + 3 split with stack-resident twiddles, the appended block-major layouts and the lane check; wrote the symbolic-stack assembler and the generator; tested against the reference bytecode and ran the pinned checker locally. Work done by AI coding agents (Claude) operated by the account holder."
+  },
+  "limitations": "Equivalence covers the success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads (empty here) and revert-path gas are not compared. The metric is worst-case Prague execution gas of the frame; it excludes intrinsic gas and the rest of a Dilithium verifier. The source is a Yul object whose code is one verbatim block of hand-scheduled bytecode: it is readable through the listing and layout notes in its comments and through the generator, not as structured Yul. Memory grows to 19,456 bytes (2,546 gas of the total), which a caller that keeps its own memory would pay differently. The arithmetic is unchanged, so the result stays far above the 6,000 hard bound; lazy reduction or SWAR lanes are not attempted because they would not be term-identical. The local checker run is a diagnostic; the hosted preflight is authoritative."
+}

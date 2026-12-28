@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Per-word canonicity test and lazy sumcheck for the WHIR coset-8 fold at 7,322 gas",
+  "claim": "On the pinned whir-johnson128-coset8-evm target the 2,018-byte Prague runtime (2,048-byte cap) uses 7,322 worst-case execution gas on a successful call. That is 1,072 gas (12.8%) below the live best of 8,394 (PR #23) and 88.3% below the 62,699 baseline. The pinned evm-equivalence-v1 checker proves equal success flags and success return data, including the ok flag, for all calldata at zero value, and the maximum replays on revm (Anvil 1.7.1).",
+  "novelty": "The live best tests each of the 45 limbs separately for canonicity (GT p-1, ADD into a flag) and uses a separate shr(160) top-bits test. This rung tests each packed word once: (w | (w + C)) & HI == 0, with C = (2^31 - p) in each 32-bit lane and HI = bit 31 of each lane plus bits 160..255. The test is exact for p = 2^31 - 2^24 + 1. A limb >= 2^31 or a nonzero top bit shows in w. For limbs < 2^31, adding 2^24 - 1 sets bit 31 iff the limb >= p and cannot carry out of the lane. Nine word tests replace 45 limb tests and nine top-bit tests. The sumcheck also accumulates the 40 limbs with plain ADD (sums < 2^34) and reduces once per limb before the EQ, instead of 40 ADDMOD.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Defines foldCoset8, packed-word canonicity, the sumcheck flag, the transcript and the 62,699-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/23",
+      "relationship": "Live best (8,394 gas). This rung reuses its generator, fold schedule and memory map, and changes only canonicity and sumcheck accumulation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/24",
+      "relationship": "Open, non-winning rung (9,175 gas) that also uses ADD-flag canonicity and a lazy sumcheck. Its per-group flags differ from the single packed-word lane test here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/7",
+      "relationship": "Our earlier whir-pcs-fold-evm rung, which introduced the lazy shifted-challenge basis that PR #17 and PR #23 build on."
+    }
+  ],
+  "research_direction": "SWAR packed-limb canonicity and lazy sumcheck accumulation for KoalaBear^5 WHIR folding under an EVM codesize cap",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked the live frontier (pnp list: PR #23 credited at 8,394) and every open pq-ratchets PR before writing. PR #24 is open on this target but does not beat the live best. Profiling PR #23 showed about 1,800 gas spent on per-limb canonicity and ADDMOD sumcheck. SWAR range checks and lazy reduction are standard techniques; no priority claim is made for them.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+        "title": "WHIR KoalaBear^5 coset-8 fold reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Behavioral specification and baseline.",
+        "priority_evidence": "Pinned baseline on pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/23",
+        "title": "Fused pair-unpack and unrolled coset-8 fold at 8,394 gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Generator (Apache-2.0) extended by this rung; credited live best.",
+        "priority_evidence": "Merged to research and credited before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-coset8-word-canon.json",
+    "reproduce": "python3 gen_lazy.py OUT.json (the artifact source) regenerates the bytecode and runs 263 differential vectors. The pinned RatchetV1 checker (protocol 9bbe2a06) reports exec_gas 7322 locally; pnp preflight PR_NUMBER --wait runs it isolated.",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2f5762345B235d6F9F0111aA15756Ec595A3b265",
+    "contributions": "The contributor (GitHub sh4den) directed the work. Claude (Anthropic) profiled PR #23, designed the packed-word canonicity test and lazy sumcheck, patched the generator and ran the pinned checker locally. The fold generator is by hrishikeshio (PR #23)."
+  },
+  "limitations": "Fixed benchmark: worst-case execution frame gas of successful zero-value Prague calls. It excludes intrinsic, deployment and failure-path gas and a full WHIR verifier. Revert payloads are empty, which the theorem does not compare. The lane test is specific to p = 2^31 - 2^24 + 1 and 32-bit lanes. The fold itself is unchanged from PR #23. The 1,500-gas hard bound is not an optimality claim."
+}

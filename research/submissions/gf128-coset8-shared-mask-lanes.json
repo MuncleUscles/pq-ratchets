@@ -1,0 +1,67 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "GF(2^128) coset-8 MULFIELD fold in 20,166 gas: challenge-bit SIGNEXTEND masks over two packed 128-bit lanes, term-matched to the reference",
+  "claim": "The leanpcs-gf128-mulfield-coset8-evm kernel (leanEthereum/leanPCS eip-draft-mulfield.md, foldCoset8(uint256[8],uint256[3],uint256), binary-tower GF(2^128) k = 3 WHIR coset fold with 7 MULFIELD multiplications plus the sumcheck flag) uses at most 20,166 execution gas on every successful Prague call, 141,027 below the pinned 161,193 baseline (87.49%, 88.1 times the 1,600 minimum step) and above the 3,000 hard bound. The runtime is 979 bytes (cap 2,048) and rebuilds byte for byte from the artifact's single-file Yul object (6,087 chars, SPDX MIT header) with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer disabled). The evm-equivalence-v1 checker (z3-solver 5.5.0.0, Anvil 1.7.1), run locally through pnp check, proves equivalence to Reference.sol for all calldata: the success/success pair needs no solving because both return words are the same Z3 term after the checker's per-opcode simplification, and the 7 mixed revert/success pairs are decided by the quick bit-vector query. 20,166 is the checker's symbolic worst case, witnessed by a concrete calldata replayed in its interpreter and on revm.",
+  "novelty": "First rung on this target. The reference runs 21 bit-serial clmul64 loops (1,344 iterations of about 120 gas) that select on the bits of the coset element. This rung (1) selects on the bits of the challenge instead: the mask for bit i of a 64-bit challenge half is SIGNEXTEND(k, a << s) with i = 8k + 7 - s (one DUP, one PUSH, one SIGNEXTEND), and its low garbage bits only ever meet zeros; (2) packs two coset elements into one word as two 128-bit lanes, so each AND/XOR yields the partial product of two multiplications, with the operand pre-shifted 8 times and the accumulator shifted right once per value of s (7 shifts per 64 partial products); (3) keeps the two lanes packed through the whole fold: round 0 pairs (c0,c4) and (c2,c6) so that its outputs are already the packed operands of round 1, and round 2 reuses the same routine; the reduction modulo Y^64+Y^4+Y^3+Y+1 and the Karatsuba recombination also run on both lanes at once; (4) keeps the reference's Karatsuba operands (a0, a1, a0^a1 against b0, b1, b0^b1), so every AND is between the same pairs of bits as in the reference; (5) makes the two programs identical for the checker rather than merely equivalent. Z3's simplifier slices an XOR of concatenations down to single bits only along explicit piece boundaries, which the high lane gets from its leading zeros and the low lane does not. Using the linearity of the reduction, the low lane is reduced as red(lo ^ hi) and the high lane's result is XORed back afterwards (X ^= X >> 128 before each reduction, R ^= R >> 128 once after, 36 gas per two-lane multiplication): the sliced high lane forces the low lane into the same canonical per-bit term as the reference. Without it the checker would have to bit-blast seven chained 128-bit multiplications. The fold is 4 calls of one two-lane MULFIELD routine and 12 calls of one straight-line 64-partial-product routine at 20 gas per partial product pair.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "Upstream MULFIELD draft (MIT): defines the tower K = GF(2)[Y]/(Y^64+Y^4+Y^3+Y+1), E = K[X]/(X^2+YX+1), the element encoding and the plain-EVM multiplication this target benchmarks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-gf128-mulfield-coset8-evm/Reference.sol",
+      "relationship": "Pinned reference (MIT): fixes the ABI, the revert rule, the Karatsuba split, reduce128 and the fold order. This rung keeps its Karatsuba operands and reduction formula and replaces the bit-serial clmul64 loop."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-unpackz256-1phase-unrolled.json",
+      "relationship": "Credited rung on another target that documents syntactic term matching under evm-equivalence-v1 (success pair skipped when return words are the same term). Same proof strategy; no code shared."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+      "relationship": "Credited rung on another target that reports that SAR-based masks break the term match while the reference's mask expression keeps it; consistent with what was measured here (SAR and 0 - bit masks do not normalise, SIGNEXTEND masks do)."
+    },
+    {
+      "reference": "A. Karatsuba, Yu. Ofman, Multiplication of multidigit numbers on automata, Soviet Physics Doklady 7 (1963)",
+      "relationship": "The three-product split of the 128-bit carry-less multiplication, inherited unchanged from the reference."
+    }
+  ],
+  "research_direction": "Shared-mask, lane-packed carry-less multiplication for binary-tower field folds on the EVM, kept term-identical to the upstream reference",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "EIP draft: MULFIELD opcode (leanPCS)",
+        "authors": [
+          "leanEthereum/leanPCS contributors"
+        ],
+        "relationship": "Source of the field, the encoding and the reference algorithm that the pinned Reference.sol transcribes.",
+        "priority_evidence": "Pinned upstream commit 38432076 named in the target's target.json."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-gf128-mulfield-coset8-evm/Reference.sol",
+        "title": "pq-ratchets Reference.sol for leanpcs-gf128-mulfield-coset8-evm",
+        "authors": [
+          "MuncleUscles/pq-ratchets maintainers"
+        ],
+        "relationship": "The program this rung is proved equivalent to; its Karatsuba operands and reduction are reproduced, its clmul64 loop is replaced.",
+        "priority_evidence": "Target enrolled on 2026-12-07 with baseline 161,193."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 listed every open and merged PR on MuncleUscles/pq-ratchets:research and the 32 merged submission records: none targets leanpcs-gf128-mulfield-coset8-evm, so the frontier was the baseline. Read the pinned checker sources (evm_miter.py, symbolic_evm.py, bitcanon.py, bitblast_sat.py) to learn that a success pair is skipped only when the return words are the same simplified term, then measured in Z3 which mask and packing forms normalise to the reference's terms. Carry-less multiplication by broadcast masks, operand packing into lanes and Karatsuba are standard; the search did not cover implementations outside this track and the upstream repository."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/gf128-coset8-shared-mask-lanes.json",
+    "reproduce": "pnp check research/submissions/gf128-coset8-shared-mask-lanes.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled; compiler block {language: Yul, optimize: false}) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/gf128-coset8-shared-mask-lanes.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local run for this record (Windows, z3-solver 5.5.0.0, Anvil 1.7.1 commit 4072e487): 5 reference paths, 3 candidate paths, 8 pairs skipped as identical or both-revert, 7 decided by Z3, about 55 s of symbolic exploration, candidate worst case 20,166 on revm, reference 161,193.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e",
+    "contributions": "Designed the challenge-bit SIGNEXTEND masks, the two-lane packing of the whole fold and the linearity-based slicing step, wrote the Yul generator, and checked the candidate against the reference on the target corpus and with the pinned checker in-process. Work done by AI coding agents (Claude) operated by the account holder."
+  },
+  "limitations": "Equivalence covers the success flag and the 64 return bytes for every calldata at call value 0; revert payloads and revert-path gas are not compared, and the candidate merges the reference's separate revert checks into two. The metric is worst-case Prague execution gas over successful calls (the code is straight-line after the two checks, so every successful call costs the same). The result is one rung, far above the 3,000 hard bound, with no optimality claim. The proof relies on the pinned checker's simplifier producing identical terms for both programs; this was verified with the local-dev checker on Windows, which is a diagnostic. The hosted preflight is the authoritative check."
+}

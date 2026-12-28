@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Fused 3A+3B scalar sumcheck and stack-scheduled pair_loop WHIR coset-8 fold at 6,634 gas",
+  "claim": "The whir-johnson128-coset8-evm kernel uses at most 6634 execution gas on successful Prague EVM calls within 1,886 B runtime bytecode (<= 2,048 B cap), down from the 7,322 live best (PR #28, -688, -9.40%, required step 630) and 62,699 baseline (-56,065, -89.42%). Extends PR #28 (word canonicity + lazy scalar sumcheck) and PR #23 (fused pair_loop + unrolled Rounds 1-2) by (1) fusing per-limb extraction with single-pass scalar sumcheck updates M[0xe0+32k] += e0_k + e1_k and direct stack d_k = (e1_k + M0) - e0_k computation after a combined per-pair canonicity guard (eliminating 20 scalar sumcheck load/add/store cycles and 20 MEM_E0 reloads), (2) keeping cd_ptr and out_ptr on the EVM stack across all 4 pair_loop iterations, (3) keeping Round 2 b2 on stack while preserving ADDMOD(0, P) / MUL(2^32) Horner reduction, removing dead trailing POPs at RETURN, and placing MEM_E0 at PUSH1 addresses 0x40..0xc0.",
+  "novelty": "Compiles to 1,886 bytes of Prague bytecode (162 bytes under the 2,048 B cap) while keeping every sumcheck limb scalar and preserving exact 4-byte limb slices and ADDMOD/MUL forms for fast Z3 equivalence: (1) Fused 3A+3B per-limb pass in pair_loop: after checking both w0 and w1 canonical in one JUMPI, iterates k=0..4 computing e0_k, M[0xe0+32k] += e0_k + e1_k once per pair, and d_k = (e1_k + M0) - e0_k directly from stack registers without reloading MEM_E0 or touching MEM_SUM twice; (2) Stack-scheduled cd_ptr and out_ptr across pair_loop eliminating all pointer MLOAD/MSTORE traffic; (3) Round 2 b2 stack retention, zero trailing POPs at RETURN, and PUSH1-addressable MEM_E0.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Defines the pinned p = 2130706433 foldCoset8 ABI, canonicity, Fiat-Shamir transcript, and 62,699-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/28",
+      "relationship": "Prior live best (7,322 gas, derivative of PR #23): added (w | (w + CANON_ADD)) & CANON_HI == 0 canonicity and lazy scalar ADD sumcheck."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/23",
+      "relationship": "My prior rung (8,394 gas): introduced the fused Round 0 pair_loop, unrolled Rounds 1-2, and streaming Horner reduction reused here."
+    }
+  ],
+  "research_direction": "Fused single-pass scalar sumcheck and stack-scheduled KoalaBear^5 WHIR folding under 2,048 B code-size cap",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked pq-ratchets live frontier on whir-johnson128-coset8-evm (PR #28 merged at 7,322 gas).",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+        "title": "WHIR KoalaBear^5 coset-8 fold verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 62,699-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/28",
+        "title": "Per-word canonicity test and lazy sumcheck for the WHIR coset-8 fold at 7,322 gas",
+        "authors": [
+          "sh4den"
+        ],
+        "relationship": "Direct live frontier improved by -688 gas in this submission.",
+        "priority_evidence": "Merged into pq-ratchets research prior to this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-coset8-swar-sumdiff.json",
+    "reproduce": "python3 embedded artifact source reproduces the exact 1,886-byte runtime bytecode and runs 263 differential checks; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 + revm).",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the fused 3A+3B single-pass scalar sumcheck, stack-scheduled cd_ptr/out_ptr pair_loop, Round 2 MOD/SHL reduction, and StackBuilder generator."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for foldCoset8 within the 2,048 B codesize cap, excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success equality and identical return bytes on success."
+}

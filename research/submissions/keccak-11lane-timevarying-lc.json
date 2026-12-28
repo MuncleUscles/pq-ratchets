@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] in 26,810 gas with 11-lane carry and time-varying lane complementation",
+  "claim": "Full 24-round Keccak-f[1600] uses 26,810 worst-case Prague execution gas on its 800-byte clean-lane interface. It saves 426 gas against the credited 27,236-gas PR 153 and 14,138 gas against the pinned 40,948-gas baseline. Runtime bytecode occupies 19,334 bytes with 1,152 bytes peak memory.",
+  "novelty": "Carry eleven triple-copy lanes (columns 0 and 2 plus lane (4,2)) across every kind-0 to kind-1 boundary within DUP16 with zero refresh DUPs, eliminating one paired replication and shrinking the triple-copy buffer to 344 bytes. Replace the fixed lane-complementation mask with a time-varying 24-round mask chain exploiting free iota polarity on lane (0,0), cutting total NOTs from 157 to 141. Use a partial CALLDATACOPY with 10 stack-loaded Round-0 lanes, compact memory to 1,152 bytes with double-copy rows and the packed-theta ring at offset 0 (PUSH0), keep carried column-0 lanes top-aligned across kind-2 to kind-0, and hand off row 4 on top of stack from packed theta directly into chi.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/153",
+      "relationship": "Direct generator ancestor at 27,236 gas. Retains its paired double-copy column corrections and packed-row four-column theta structure while extending cross-round stack carry to 11 lanes, replacing fixed lane complementation with a time-varying 24-round chain, compacting memory to 1,152 bytes, and optimizing entry and row handoff."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/139",
+      "relationship": "Introduced the four-column packed-row theta routine inherited through PR 153."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/127",
+      "relationship": "Introduced paired parity loads and triple/double-copy phase boundaries inherited through PR 153."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/325bc3f6cf63820c084147b8ce871c26b0db7834/baselines/keccak-f1600-24r-evm",
+      "relationship": "Defines the pinned 24-round permutation and clean 800-byte STATICCALL ABI checked by evm-staged-keccak-v1."
+    }
+  ],
+  "research_direction": "Eleven-lane triple-copy carry, time-varying 24-round lane complementation, and compact 1,152-byte memory layout for EVM Keccak-f[1600].",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/153",
+        "title": "Keccak-f[1600] in 27,236 gas with paired column corrections",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Direct generator ancestor at 27,236 gas; retains its double-copy paired theta and three-phase structure.",
+        "priority_evidence": "Credited frontier at 27,236 gas (pr-153-1da4ee713d8c-0a6d7bd54f0b)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/139",
+        "title": "Four-column theta in the single-copy phase",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Introduced the four-column packed-row theta routine retained here.",
+        "priority_evidence": "Merged antecedent of PR 153 at 27,659 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/127",
+        "title": "Paired theta row layout",
+        "authors": [
+          "riudor"
+        ],
+        "relationship": "Introduced paired parity loads and three-phase memory layouts.",
+        "priority_evidence": "Merged antecedent of PR 139."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/325bc3f6cf63820c084147b8ce871c26b0db7834/baselines/keccak-f1600-24r-evm",
+        "title": "Pinned 24-round permutation",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the pinned reference permutation and 800-byte ABI.",
+        "priority_evidence": "Baseline reference at the track pin (40,948 gas)."
+      }
+    ],
+    "discovery_basis": "Profiled PR 153 per-round instruction and memory costs, searched 24-round time-varying lane complementation chains with iota polarity, derived DUP16-feasible 11-lane cross-phase schedules, and verified all 24 staged cuts with CaDiCaL and Z3."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-11lane-timevarying-lc.json",
+    "reproduce": "pnp check research/submissions/keccak-11lane-timevarying-lc.json rebuilds the 19,334-byte runtime from the embedded Python3 generator, proves entry, 24 single-round stages, and exit under evm-staged-keccak-v1 (CaDiCaL and Z3), and verifies 26,810 Prague execution gas on revm.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-153-1da4ee713d8c-0a6d7bd54f0b",
+      "use": "Direct generator ancestor supplying the paired double-copy theta, three-phase structure, and inherited source notices.",
+      "importance": "Immediately preceding credited frontier at 27,236 gas."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and verified the 11-lane triple-copy carry schedules, time-varying 24-round lane complementation chain (141 NOTs), partial CALLDATACOPY entry, 1,152-byte memory layout with offset-0 ring, top-of-stack row handoff, and staged cut invariants on top of PR 153."
+  },
+  "limitations": "Proves functional equivalence and 26,810 worst-case Prague execution gas for clean 64-bit lanes in 25 consecutive 32-byte ABI words under STATICCALL (value 0); deployment, calldata, and caller overhead are outside the frame metric."
+}

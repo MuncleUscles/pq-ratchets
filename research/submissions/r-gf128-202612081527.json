@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Three-fragment radix-16 multiplication in the final leanPCS coset fold at 18,510 gas",
+  "claim": "The pinned evm-equivalence-v1 local checker proves that foldCoset8 has the same success flag and exact successful return bytes as the enrolled reference for every calldata at zero call value. It measures 18,510 worst-case Prague exec_gas and replays that value on revm. One eight-element WHIR coset fold saves 1,656 gas against the credited PR #69 frontier of 20,166 and 142,683 against the 161,193-gas pinned reference. The MIT-licensed Yul source rebuilds to 1,944 runtime bytes, 104 below the code-size cap.",
+  "novelty": "PR #69 uses its two-product carry-less multiplier in all three rounds. Only one field product contributes to the final fold. This extension retains the two-lane fold for the first two rounds and specializes the three scalar Karatsuba products in the last round. Each splits its challenge operand into 24-, 24- and 16-bit fragments. Placing them at offsets 0, 88 and 176 leaves room for the unreduced 87-, 87- and 79-bit products in one word. Four coefficient masks select the radix-16 digit contributions in parallel. Neighboring nibbles share byte and halfword broadcasts. Fixed shifts project the fragments back to polynomial degrees 0, 24 and 48, and an even/odd split exposes individual coefficient bits to the checker. None of the 26 open PRs in the supplied snapshot names this ratchet. The related #102 and #107 change bit selection or loop unrolling in the privacy PIOP kernel.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+      "relationship": "Starting implementation for the two-lane fold, challenge-bit SIGNEXTEND products and paired linear reduction used in the first two rounds."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "MIT-licensed upstream MULFIELD draft defining the binary tower and the encoding of its two 64-bit limbs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-gf128-mulfield-coset8-evm/Reference.sol",
+      "relationship": "Enrolled Solidity implementation fixing the fold order, canonical-input rule, Karatsuba factors, field reduction and sumcheck flag."
+    }
+  ],
+  "research_direction": "Bit-sliced radix-16 carry-less multiplication for the scalar stage of a binary-tower WHIR fold",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+        "title": "GF(2^128) coset-8 MULFIELD fold in 20,166 gas: challenge-bit SIGNEXTEND masks over two packed 128-bit lanes, term-matched to the reference",
+        "authors": [
+          "PR #69 contributor, credited wallet 0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e"
+        ],
+        "relationship": "Starting implementation for the two-lane fold, challenge-bit SIGNEXTEND products and paired linear reduction used in the first two rounds.",
+        "priority_evidence": "The supplied frontier lists PR #69 as credited rung pr-69-849c5248db9c-9e86fab85cbf, with 900 points and 20,166 exec_gas before the 2026-12-08 15:27 UTC open-PR snapshot."
+      }
+    ],
+    "discovery_basis": "Searched the supplied pq-ratchets research branch for GF128, MULFIELD and related coset artifacts. Read the credited PR #69 source and submission, the enrolled reference and upstream pin, and the 26 open PRs captured on 2026-12-08 at 15:27 UTC. The snapshot contains two related privacy PIOP coefficient-loop proposals and no competing coset-8 MULFIELD claim. This search was limited to the supplied offline board materials."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-gf128-202612081527.json",
+    "reproduce": "pnp check research/submissions/r-gf128-202612081527.json rebuilds the runtime with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin and the artifact’s disabled optimizer. With the local checker dependencies installed, evm-equivalence-v1 proves equivalence and replays the 18,510-gas worst case on revm. pnp export-source research/artifacts/r-gf128-202612081527.json extracts the source. Hosted preflight checks the filed PR bytes.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Equivalence covers success versus revert and the 64 returned bytes on success at call value zero. Revert payloads and failure-path gas fall outside the theorem. The gas metric covers the successful Prague execution frame for one coset fold. Deployment, transaction and calldata charges, caller overhead and the remainder of WHIR verification are outside that measurement. The result is 15,510 gas above the 3,000 hard bound."
+}

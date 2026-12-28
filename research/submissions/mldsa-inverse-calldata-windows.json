@@ -1,0 +1,83 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Decode interior ML-DSA inverse NTT coefficients with overlapping calldata windows at 34,696 gas",
+  "claim": "For nttInv(uint256[64]) the 18,869-byte implementation uses 34,696 worst-case successful Prague execution gas, down 579 from the merged 35,275-gas PR 159. The required improvement is 530 gas. Runtime grows by 114 bytes relative to PR 159. The official local checker proves the zero-value call success flag and successful return bytes agree with the pinned reference.",
+  "novelty": "The two interior 64-bit coefficients of each 32-byte word are decoded at the top of overlapping calldata windows, at offsets +8 and +16. Each uses one logical shift without a trailing mask. The original aligned word still provides both exterior coefficients and all input range checks. This alone reduces execution gas from 35,275 to 34,885. The final per-lane canonicalization computes x + (-q)*flags in the EVM word ring, with the same packed reduction flags. Holding -q beneath the working stack permits 57 of the 64 reductions to duplicate it; seven use an immediate where the constant is deeper than DUP16. This removes a SWAP from all 64 outputs for a net further saving of 189 gas. Using 64 separate immediates yields 34,693 gas in 20,660 bytes. The submitted variant uses 1,791 fewer runtime bytes for three extra gas. Both improvements and the ablations are part of this single result.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/159",
+      "relationship": "Direct source of the four-lane packing, twiddles, guard, Montgomery reductions and straight-line stack schedule. Used the merged Yul at 0bc8524c65354ac82b7c1a95e52b471ecafcaae7 as the comparison implementation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/59",
+      "relationship": "Earlier fused inverse-transform architecture extended in PR 159."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream field arithmetic, twiddles, four-coefficient packing and output order."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/0bc8524c65354ac82b7c1a95e52b471ecafcaae7/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+      "relationship": "Defines the standalone ABI, input range and expected success and return bytes."
+    }
+  ],
+  "research_direction": "Reduce calldata lane extraction and final canonicalization costs in the ML-DSA-44 inverse number-theoretic transform.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/159",
+        "title": "Rescheduled packed inverse NTT at 35,275 gas",
+        "authors": [
+          "0xbugx2"
+        ],
+        "relationship": "Direct source of the four-lane packing, twiddles, guard, Montgomery reductions and straight-line stack schedule. Used the merged Yul at 0bc8524c65354ac82b7c1a95e52b471ecafcaae7 as the comparison implementation.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/59",
+        "title": "Straight-line fused inverse NTT for ML-DSA",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Earlier fused inverse-transform architecture extended in PR 159.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX packed ML-DSA inverse NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream field arithmetic, twiddles, four-coefficient packing and output order.",
+        "priority_evidence": "Public source available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/0bc8524c65354ac82b7c1a95e52b471ecafcaae7/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+        "title": "Pinned standalone inverse transform",
+        "authors": [
+          "ZKNOX",
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Defines the standalone ABI, input range and expected success and return bytes.",
+        "priority_evidence": "Public source available before this submission."
+      }
+    ],
+    "discovery_basis": "Compared middle-lane calldata extraction against the incumbent masked shifts. Measured window-only, immediate negative-modulus and stack-resident negative-modulus variants. The implementation retains the incumbent transform and field reduction schedule."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-inverse-calldata-windows.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-inverse-calldata-windows.json. Pinned solc 0.8.37 rebuilds the Yul source exactly; evm-equivalence-v1 proves equivalence to the reference and obtains the successful Prague gas bound. Independent differential checks cover the 20 official vectors and 64 extra inputs, including asymmetric lane extrema, invalid lanes at different positions, truncated and trailing calldata, maximum valid coefficients, and seeded random inputs.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "evgk with OpenAI Codex implemented the overlapping calldata reads and stack-resident final reduction constant, measured the gas and size ablations, and verified the result. The original kernel and its contributors are credited above."
+  },
+  "limitations": "Execution gas covers only successful zero-value Prague calls to the standalone kernel. The 114 extra runtime bytes increase deployment cost. The benchmark excludes whole-signature verification, deployment and transaction intrinsic gas."
+}

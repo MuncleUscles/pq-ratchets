@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-44 18-bit unpacker in 5,751 gas: masked multiplications move whole 3-byte chunks, one delta swap reverses them all",
+  "claim": "For ethdilithium-bitunpack-evm (bitUnpack18(bytes32[18]), ZKNox ETHDILITHIUM bitUnpackAtOffset + compact at its unpackZ call shape) the candidate uses at most 5,751 Prague execution gas on every successful call, 25,555 below the 31,306-gas record of PR 67 and 136,835 (96.0%) below the 142,586-gas reference. The runtime is 1012 bytes (cap 1,153) and is rebuilt byte for byte from the single-file Yul source by solc 0.8.37+commit.f401782d with the optimizer off. The successful path is a single path, so 5,751 is the gas of every successful call.",
+  "novelty": "The record (PR 67) byte-reverses every 32-byte calldata word with five swap stages and then cuts each 18-bit field with three shifts and a mask, about 120 gas per coefficient. This rung never reverses a word and never touches a single field. One output word is 18 input bytes, two 9-byte halves of four coefficients; coefficient r of a half is the 3-byte chunk (bytes 2r..2r+2) shifted right by 2r bits. (1) Per half, two masked multiplications, and(mul(and(w, M), C), D), move whole chunks, still big-endian, into lanes based at 30r bits: the multiplier has one bit per chunk shift, and the post-mask keeps the 18 field bits of each chunk. The split of a half into bytes 0..4 and bytes 5..8 was found by exhaustive search over groupings of byte fragments: with it no shifted copy overlaps a kept copy, so no carry reaches a kept bit. The same search found no grouping into two products per half that works with one post-mask shared by both products, and gathering the fields directly in little-endian order needed three products per half. (2) Because the lanes have pitch 30 and chunk r carries a 2r-bit offset, one uniform 16-bit delta swap, xor(y, mul(and(xor(y, shr(16, y)), MS), 0x10001)), exchanges the outer bytes of all eight chunks at once and lands every field on its 32-bit lane. (3) The low-lane half reuses the post-masks of the high-lane half: its pre-mask is shifted left and its multiplier right by 72 bits, then one shr(128) places it. (4) The input is copied once to memory offset 14 and the words are written in place from word 31 down to word 0, so the load for word j is mload(18j) and memory never exceeds the 1,024 returned bytes. The kernel is 4 MUL, 9 AND and 3 shifts per 8 coefficients, about 166 gas per output word including the load and the store.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/67",
+      "relationship": "Live record at 31,306 gas (Renktkt, byte-reversed sliding-window unpacker). This rung is measured against it and uses none of its code or technique: no word reversal and no per-field extraction."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_dilithium_utils.sol",
+      "relationship": "Pinned upstream reference (bitUnpackAtOffset + compact, MIT), 142,586 gas. It defines the behaviour; none of its code is reused."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-unpackz256-word-reversal.json",
+      "relationship": "Epoch 2 rung on a different target (mldsa-unpackz256-packed-evm) that spreads the fields of an already byte-reversed 9-byte group with two masked multiplications taken from upstream. Related idea (mask, multiply, mask); here the multiplications act on the big-endian load and do the reversal of the chunk order themselves."
+    }
+  ],
+  "research_direction": "Bit unpacking of little-endian packed fields on a big-endian word machine without byte reversal",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/67",
+        "title": "Byte-reversed sliding-window 18-bit unpacker for ML-DSA-44 z at 31,306 gas",
+        "authors": [
+          "Renktkt"
+        ],
+        "relationship": "Credited record on this target that this rung improves; read after this design was finished, no code or technique reused.",
+        "priority_evidence": "Merged research PR 67 on this track, credited before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_dilithium_utils.sol",
+        "title": "ZKNOX_dilithium_utils.sol, bitUnpackAtOffset and compact",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream functions that fix the interface, the bytes returned and the reverts.",
+        "priority_evidence": "Pinned upstream commit f9f4fe1d, enrolled by the track before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-unpackz256-word-reversal.json",
+        "title": "A constant-address, word-reversed ML-DSA-44 z decoder at 45,617 worst-case EVM gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Shows the mask-multiply-mask field spread on a byte-reversed group for another target; read for the artifact format and as the closest earlier technique.",
+        "priority_evidence": "Merged Epoch 2 rung on branch research."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 read the research branch of this repository up to the merge of PR 68 (all records in research/submissions, including the two mldsa-unpackz256 rungs and the PR 67 record and source on this target) and the track ledger (pnp list 0 50). The design was derived from the byte layout of FIPS 204 BitPack with exhaustive searches over groupings of byte fragments into masked multiplications (search scripts are kept with the generator). Multiplication as a bit gather is classical (parallel-extract style tricks); I did not find the chunk-rigid gather followed by a uniform delta swap in the repository. Published EVM implementations outside this repository and the pinned ZKNox sources were not searched."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-bitunpack-mul-gather.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-bitunpack-mul-gather.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethdilithium-bitunpack-mul-gather.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethdilithium-bitunpack-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-67-e1ff85295fa9-60e968d82b91",
+      "use": "The credited record on ethdilithium-bitunpack-evm (31,306 gas) that this rung is measured against and must beat by the 1,450-gas minimum step. No code or technique of it is reused.",
+      "importance": "Frontier this rung improves by 25,555 gas."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e",
+    "contributions": "Designed the chunk-rigid multiplication gather and the uniform delta swap, searched the groupings exhaustively, wrote the generator and the Yul source, tested the bytecode against the reference bytecode and a Python model on the corpus and on random inputs, and ran pnp check with the local checker (z3 and anvil). Work done by AI coding agents (Claude) operated by the account holder."
+  },
+  "limitations": "The theorem covers the success flag and the exact success return data for all calldata at zero call value; revert payloads and failure-path gas are not compared. The candidate does not check the call value (the reference harness is non-payable), which the zero-value theorem does not see. 5,751 gas is far above the 2,500 hard bound and no optimality is claimed: roughly 440 gas are fixed costs (calldata copy, memory, four loop iterations) and 166 gas per word are the kernel. The source is a Yul object compiled with the optimizer off, not a Solidity patch; its body can be pasted into an assembly block. Before submission pnp check ran the local evm-equivalence-v1 diagnostic on Windows (z3-solver 5.5.0.0, anvil 1.7.1): equivalence held and revm witnessed 5,751 gas. The successful path pair is decided by the full bit-vector query of the checker (its quick query runs out of budget), and its CaDiCaL fallback also proves it. The hosted preflight is the authoritative check."
+}

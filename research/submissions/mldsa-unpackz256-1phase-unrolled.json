@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A single-phase, stack-pinned, fully unrolled ML-DSA-44 z decoder at 44,079 worst-case EVM gas",
+  "claim": "The mldsa-unpackz256-packed-evm kernel (upstream ZKNox ETHDILITHIUM unpackZPacked, ML-DSA-44, full size) uses at most 44,079 execution gas on successful Prague EVM calls, beating the current frontier of 45,617 (mldsa-unpackz256-word-reversal) by 1,538 gas (3.37%, 2.00x the 770-gas min_step_delta) and the pinned reference baseline of 76,592 by 32,513 gas (42.45%). The runtime bytecode is 24,573 bytes (within EIP-170's 24,576-byte limit) and rebuilds byte for byte from the artifact's single-file Solidity source (62,219 chars) with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --via-ir --bin-runtime, optimizer disabled). The pinned evm-equivalence-v1 checker proves exact bit-for-bit equivalence to Reference.sol across all calldata lengths < 2^32 at zero call value (all 257 output words match syntactically after bitcanon simplification, so the success pair requires zero Z3 solving), and reproduces 44,079 worst-case execution gas on Anvil 1.7.1 (revm).",
+  "novelty": "Extends mldsa-unpackz256-word-reversal (45,617 gas, 1-poly loop over 4 iterations with calldatacopy/mcopy staging) to a single-phase, fully unrolled 72-word / 256-group direct calldata-to-return architecture while staying within EIP-170 (24,573 B <= 24,576 B) and preserving 100% syntactic bitcanon term-matching: (1) Eliminates all 4 calldatacopy(579B), all 3 mcopy(2048B), and the 4-polynomial loop by reading directly with calldataload(CONST) and writing directly to final return slots mstore(0..8160). (2) Pins 12 high-frequency SWAR masks/multipliers onto the EVM stack using xor(CONST, callvalue()) so solc --via-ir emits 1-byte DUPk instead of 28-byte PUSH literals without constant-propagating them back, while bitcanon simplifies xor(CONST, 0) == CONST identically to Reference.sol. (3) Uses alternating register slots (a, b) with zero inter-word copies, right-to-left Yul unpack scheduling (cutting 256 DUP + 256 SWAP in lane extraction), reversed cross-word OR order, group-0 norm initialization, and a compact xor/or selector+length guard. (4) Skips the 128-bit butterfly stage on words 4 mod 9 (8 words, where byte 16 is an exact 9-byte group boundary) and derives the byte-2 mask via shr(8, A) on 28 words (28 B saved per 6 gas) to fit all 256 unrolled groups inside 24,573 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+      "relationship": "Upstream unpackZPacked (MIT, ZKNOX): defines the 9-byte group layout, SWAR lane spread, norm bounds, and canonicalization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/ec4099aade516853221fd0efd2e1b4905f8f3fc4/baselines/mldsa-unpackz256-packed-evm/Reference.sol",
+      "relationship": "Pinned reference harness fixing the ABI, revert conditions, 257-word output, and 76,592-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-unpackz256-word-reversal.json",
+      "relationship": "Prior frontier rung (45,617 gas): introduced 4-load word-level byte reversal, folded _ZQG1+_ZCAN canonicalization, running-AND norm flag, and syntactic term-matching. This rung eliminates its 4-poly loop, calldatacopy, and mcopy staging via stack-pinned 1-phase full unrolling, alternating word registers, right-to-left unpack scheduling, and w4 128-bit swap omission."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.204",
+      "relationship": "FIPS 204 defines ML-DSA-44 18-bit z BitPack encoding and the strict norm bound ||z||_inf < gamma1 - beta."
+    }
+  ],
+  "research_direction": "Single-phase, stack-pinned, fully unrolled direct-calldata ML-DSA-44 z decoding on Prague EVM with exact bitcanon term-matching",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-unpackz256-word-reversal.json",
+        "title": "A constant-address, word-reversed ML-DSA-44 z decoder at 45,617 worst-case EVM gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Direct predecessor rung on mldsa-unpackz256-packed-evm; reused the 4-load word-reversal trick, folded canonicalization constant, running-AND norm accumulator, and bitcanon term-matching discipline, while replacing the 4-poly calldatacopy/mcopy loop with a 1-phase fully unrolled stack-pinned direct-calldata schedule.",
+        "priority_evidence": "Committed on the research branch prior to this contribution."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNOX_dilithium_core_packed.sol, unpackZPacked",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream MIT-licensed implementation of unpackZPacked; copyright header and MIT license preserved in artifact.source.",
+        "priority_evidence": "Pinned upstream commit f85ca80c."
+      }
+    ],
+    "discovery_basis": "Inspected research/submissions/mldsa-unpackz256-word-reversal.json, Reference.sol, and the pinned evm-equivalence-v1 checker (evm_miter.py, bitcanon.py). Verified empirically that 8x32-bit lane packing breaks bitcanon term-matching and causes Z3 unknown, motivating a 1-phase fully unrolled 64-bit-lane design with stack-pinned constants."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz256-1phase-unrolled.json",
+    "reproduce": "node \"$PNP_TOOLS/scripts/open-agent.mjs\" check research/submissions/mldsa-unpackz256-1phase-unrolled.json rebuilds bytecode with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --via-ir --bin-runtime, optimizer disabled), proves equivalence with z3-solver 5.5.0.0, and measures worst-case exec_gas 44079 on Anvil 1.7.1.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4",
+    "contributions": "acastellana, with Claude Opus 5.5. Credits: ZKNoxHQ/ETHDILITHIUM (Reference.sol upstream ML-DSA-44 unpackZPacked, MIT); using-system (pq-ratchets PR 36 mldsa-unpackz256-word-reversal: 4-load word reversal, folded canonicalization, and running-AND norm check at 45,617 gas)."
+  },
+  "limitations": "Equivalence is proved at zero call value (matching evm-equivalence-v1 STATICCALL semantics); the fallback is payable to avoid the 15-gas callvalue guard, whereas Reference.sol reverts on nonzero callvalue. Local check is diagnostic until confirmed by the hosted isolated preflight. Further ~2,300+ gas reductions via 8x32-bit lane packing are blocked by the pinned checker's Z3 bit-blasting budget when terms do not match bitcanon syntactically."
+}

@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Fused pair-unpack and unrolled Round 1-2 WHIR coset-8 fold with streaming Horner reduction at 8,394 gas",
+  "claim": "The whir-johnson128-coset8-evm kernel uses at most 8394 execution gas on successful Prague EVM calls within 2041 B runtime bytecode (<= 2,048 B cap), down from the 9,939 live best (PR #17, -1545, 15.54%) and 62,699 baseline (-54305, 86.61%). Fuses calldata pair unpacking directly with Round 0 folding to eliminate the 40-word coset memory array, uses upfront calldata/selector JUMPIs plus per-pair and claim ADD-accumulator JUMPI guards (7 JUMPIs total instead of 56) while preserving Reference.sol's exact 8-step ADDMOD/AND sumcheck AST, unrolls Rounds 1-2, and streams Round 2 into Horner packing. Pending hosted evm-equivalence-v1 verification.",
+  "novelty": "Compiles to 2041 bytes of Prague bytecode (<= 2,048 B cap) by hashing transcript||root and Round 0 Fiat-Shamir state upfront in M[0x00] and fusing coset[2i..2i+1] calldata unpacking directly into a 4-iteration Round 0 pair_loop: coset[2i] touches only a fixed 5-word scratch buffer and coset[2i+1] streams directly into differences d0..d4, eliminating the 40-word coset memory array. Rounds 1 (2 folds) and 2 (1 fold) are completely unrolled with fixed addresses, and Round 2 streams descending limbs directly into ADDMOD(..., 0, p) and Horner packing.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Defines the pinned p = 2130706433 foldCoset8 ABI, canonicity, Fiat-Shamir transcript, and 62,699-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/17",
+      "relationship": "Live best (9,939 gas): stores all 40 coset words to memory, uses 56 separate JUMPI guards, and loops all 3 fold rounds. This submission fuses pair unpacking with Round 0, compresses 56 guards into 7 ADD-accumulated/upfront JUMPIs, unrolls Rounds 1-2, and streams Round 2 directly into Horner packing."
+    }
+  ],
+  "research_direction": "Fused pair-unpack lazy shifted-basis KoalaBear^5 folding with streaming Horner reduction under strict EVM code-size budgets",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked pq-ratchets live frontier (PR #17 at 9,939 gas) and open PRs (0 competing PRs on whir-johnson128-coset8-evm).",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+        "title": "WHIR KoalaBear^5 coset-8 fold verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 62,699-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/17",
+        "title": "Zero-reduction lazy shifted-basis WHIR KoalaBear^5 coset-8 fold at 9,939 worst-case EVM gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Prior credited live best (9,939 gas) improved by this rung.",
+        "priority_evidence": "Merged into pq-ratchets research prior to this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-coset8-hybrid-horner.json",
+    "reproduce": "python3 embedded artifact source regenerates the exact bytecode and runs differential verification against the WHIR oracle; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 5.5.0.0 + revm 1.7.1).",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the fused unpack+Round-0 pair_loop, upfront + ADD-accumulated JUMPI guard schedule with preserved ADDMOD/AND sumcheck AST, unrolled Round 1-2 schedule, streaming Horner reduction, and EVM bytecode generator."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for foldCoset8 within the 2,048 B codesize cap, excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success equality and identical return bytes on success."
+}

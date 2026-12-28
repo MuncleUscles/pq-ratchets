@@ -1,0 +1,120 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] in 28,242 gas: packed output rows let theta read two column parities per MLOAD",
+  "claim": "The shipped Python3 generator prints a 20,098-byte Prague runtime for keccak-f1600-24r-evm whose exact worst-case frame gas is 28,242 on every successful 800-byte clean-lane call: 860 below the live PR 92 record (29,102; minimum step 410) and 12,706 below the 40,948 baseline. The artifact ships 24 one-round stage cuts; evm-staged-keccak-v1 proves entry, every stage and exit by CaDiCaL and Z3. The saving comes from one change of memory layout. In the rounds that read three or two valid copies per lane (kinds 1 and 2 of the PR 65 cycle), the lanes of a row are stored side by side at a stride of 24 or 16 bytes in ascending address order, so each MSTORE overwrites the invalid low chunks of its left neighbour. A 32-byte word at a row offset then holds two columns, and XORing the five row words yields two theta column parities at once: four parities cost 10 MLOADs and 8 XORs plus one extraction per pair (AND M64 and MUL REP4 in kind 1, SHL 128 in kind 2) instead of 20 MLOADs and 16 XORs. That is 50 gas per kind-1 round and 66 per kind-2 round, 928 over the 16 such rounds, against 68 gas of extra memory expansion (2,272 bytes instead of 1,600).",
+  "novelty": "Every credited rung on this target (PR 56, 57, 58, 65, 68, 92) loads each of the 25 lanes separately for the theta column parities: 5 loads and 4 XORs per column. PR 68 introduced memory addressing as a free operation (a zero gap before a lane word makes an unaligned MLOAD return the clean lane); this rung uses addressing in the other direction, to put two different lanes in one loaded word. Three points are new. (1) Overlapping stores as a free mask: a lane word with v valid top chunks is stored at a stride of 8v bytes and its invalid tail is overwritten by the next store of the same chi row, which needs the row to emit its outputs in ascending address order; a searched replacement for the row-4 chi schedule (still 10 DUPs, no SWAP) makes all five rows emit columns 1, 3, 4, 2, 0. (2) Paired parities: because all five rows share that column order, the words at one row offset XOR to [C1 C1 C1 C3] and [C4 C4 C4 C2] in kind 1 and to [C1 C1 C3 C3] and [C4 C4 C2 C2] in kind 2, and the second parity of each pair is recovered with 14 or 6 gas. (3) Rounds no longer write the layout they read (zero-gap slots for kind 0, packed rows for kinds 1 and 2), so the in-place slot permutation of PR 57 and the bipartite slot order of PR 68 are not needed. The PR 92 round bodies, complement pattern, carry schedule and kind-0 theta are kept unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/92",
+      "relationship": "Live record at 29,102 gas and direct base: the generator is a fork of its generator and keeps its round bodies, kind-0 theta rotation and DP carry schedule. It loads every lane separately for theta."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/68",
+      "relationship": "Zero-gap slots: the first use of memory addressing as a free operation on this target (clean lane from an unaligned MLOAD). Kept here for the kind-0 layout; this rung adds the opposite use, two lanes per loaded word."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/65",
+      "relationship": "Three-round cycle of top-aligned copies (fused MUL replicate-and-rotate, then two shift rounds). The packed strides of 24 and 16 bytes are the valid widths of its kind-1 and kind-2 inputs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/58",
+      "relationship": "Cross-round stack residency of the column-0 chi outputs, kept; column 0 is the one column the paired loads do not cover."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+      "relationship": "Replicated-lane round with one-shift rho, complement pattern and searched chi schedules (my earlier rung). Its in-place slot permutation is dropped here."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@012e08074e8c1a2b79b046ac8eac740122ec3a73 pythonref/gen_keccak_helper.py",
+      "relationship": "Upstream MIT generator of the enrolled helper and origin of the replicated-lane form. It keeps one lane per 32-byte word."
+    },
+    {
+      "reference": "XKCP KeccakP-1600 64-bit implementations (lane complementing, early parity)",
+      "relationship": "Published software technique of computing column parities while the previous round writes its outputs. Not used: on the EVM it costs as much as reloading. Packing several lanes in one machine word for theta has no counterpart there because a 64-bit word holds one lane."
+    }
+  ],
+  "research_direction": "Memory layout as a free operation in the replicated-lane EVM Keccak-f[1600] helper: packed rows and multi-column theta loads",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "akwayi20"
+        ],
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/92",
+        "title": "Keccak-f[1600] in 29,102 gas: replication-rotated theta parities and an exact DP carry schedule",
+        "relationship": "Direct base generator; this rung changes the memory layout, the theta parity loads of kind-1 and kind-2 rounds, two row-4 chi schedules and the cut invariants.",
+        "priority_evidence": "Merged into research on 2026-12-08 06:09 UTC, before this submission."
+      },
+      {
+        "authors": [
+          "using-system"
+        ],
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/68",
+        "title": "Keccak-f[1600] in 29,558 gas: zero-gap memory slots make every re-replicating load a free clean load",
+        "relationship": "Zero-gap slot idea inherited through PR 92 and kept for the kind-0 layout.",
+        "priority_evidence": "Merged research PR on this track."
+      },
+      {
+        "authors": [
+          "instasamer"
+        ],
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/65",
+        "title": "Keccak-f[1600] in 30,400 gas: one MUL both rotates and replicates each lane",
+        "relationship": "Three-round replication cycle inherited through PR 92.",
+        "priority_evidence": "Merged research PR on this track."
+      },
+      {
+        "authors": [
+          "David Riudor (riudor)"
+        ],
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+        "title": "One-shift rho, in-place 25-word state and searched stack schedules",
+        "relationship": "Replicated-lane round design and chi schedule search, my own earlier rung.",
+        "priority_evidence": "Merged research PR on this track."
+      }
+    ],
+    "discovery_basis": "On 2026-12-08 I read the six credited rungs on this target (PR 56, 57, 58, 65, 68, 92) with their generators, and the list of open pull requests of this repository: none targets keccak-f1600-24r-evm and no credited rung reads more than one lane per MLOAD or stores lane words at a stride below 32 bytes. A per-opcode profile of the PR 92 runtime showed 994 MLOADs and 497 MSTOREs, about 31% of the gas, half of the loads being the theta reload of every lane. I first priced alternatives that do not pay (running parities at output time, keeping theta loads on the stack, a theta that consumes its temporaries, a fully packed clean state) and then found that the valid widths of the kind-1 and kind-2 inputs allow overlapping stores and two columns per word. Limits: I did not search the literature beyond the XKCP implementation notes and the upstream ZKNox and Fireblocks helpers, and I did not re-optimise the carry schedule or the complement pattern for the new layout."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-f1600-paired-theta-rows.json",
+    "reproduce": "pnp check research/submissions/keccak-f1600-paired-theta-rows.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-f1600-paired-theta-rows.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-92-902ebc859dc3-7d8b8d167dca",
+      "importance": "Direct base and the live record (29,102 gas) this rung is measured against.",
+      "use": "The generator is forked from the PR 92 generator and keeps its round bodies, kind-0 theta rotation by replication, complement pattern, chi schedules for rows 0 to 3 and the DP keep/refresh/row-order schedule. This rung replaces the slot layout and the theta parity loads of kind-1 and kind-2 rounds."
+    },
+    {
+      "id": "pr-68-9915e2668c0e-f4fbe99b1242",
+      "importance": "Origin of the zero-gap slots that still serve the kind-0 rounds.",
+      "use": "Keeps, through PR 92, the zero-gap slot read for kind-0 rounds (a lane word stored 24 bytes after its slot address). Its bipartite physical slot order is no longer needed."
+    },
+    {
+      "id": "pr-65-8f55c5a45f3a-46488cb72b65",
+      "importance": "Origin of the three-round cycle whose chunk validity the packed strides rely on.",
+      "use": "Keeps, through PR 92, the fused MUL replicate-and-rotate rho and the cycle of 3, 2 and 1 valid top-aligned copies; the row strides of 24 and 16 bytes are exactly those widths."
+    },
+    {
+      "id": "pr-58-79ffe1e2dd61-0550badd5a27",
+      "importance": "Supplies the stack-carried column 0, which the paired loads leave untouched.",
+      "use": "Keeps, through PR 92, the cross-round stack residency of the k = 0 chi outputs."
+    },
+    {
+      "id": "pr-57-ad5deab98efa-09c620c44872",
+      "importance": "Origin of the replicated-lane round body and complement pattern left unchanged here.",
+      "use": "Keeps, through PR 92, the one-shift rho on replicated lanes, the lane complement pattern and the chi row schedules; the in-place natural/sigma slot permutation is removed."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xAdfbbF775062d2826eb4ea736201A74fC015dA8f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "David Riudor (riudor) directed the work. An AI coding agent (Claude Code) profiled the PR 92 runtime, designed the packed-row layout and the paired theta loads, searched the row-4 chi schedules with the required store order, adapted the PR 92 generator, generated the 25 cut invariants and ran the local evm-staged-keccak-v1 check (all 24 stages proved, 28,242 gas on revm for the 16 fixed states). The SPDX line in the source covers the new material of this rung; the inherited generator code keeps the notices in its header."
+  },
+  "limitations": "Staged interface only: 800 bytes of clean lanes in and out (word i = lane i), as pinned by the target; the SHAKE and 801-byte resident entry points of the upstream helper are not kept and behaviour on other calldata is unspecified. Memory grows to 2,272 bytes (222 gas of expansion, included in the 28,242). The kind-0 rounds (8 of 24) still load every lane separately because they need clean lanes, and column 0 is not paired. The carry schedule, complement pattern and kind-0 theta are those of PR 92 and were not re-optimised for the new layout, so this is one rung with no optimality claim, still far above the 12,000 hard bound."
+}

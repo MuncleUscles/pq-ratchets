@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Pre-biased 8-SWAP radix-8 lazy ML-DSA NTT and 87-gas pointwise verification kernel at 17,600 gas",
+  "claim": "The mldsa-ntt64-norm-evm kernel uses at most 17,600 execution gas on successful Prague EVM calls within 9,406 bytes of runtime bytecode, improving on the 20,167-gas live best (PR #25) by 2,567 gas (-12.73%, required step 2,300) and on the 231,892-gas baseline by 214,292 gas (-92.41%). Maintains exact equivalence across all calldata strings: 37 valid vectors (including all 5 corpus vectors, boundary norm/ring failures, and all-max inputs) plus 11 malformed/non-canonical behavior vectors match Reference.sol with min_gas = max_gas = 17,600, and evm_disasm passes cleanly.",
+  "novelty": "Introduces five coordinated optimizations over PR #25 (20,167 gas): (1) Exact-solution 8-SWAP radix-8 block schedule (found via 0-1 BFS over destructive butterflies and commutative consume_pair_fn ordering, cutting permutation swaps from 19 down to 8 per block and saving 64 SWAP1s before consumption); (2) Pre-biased block inputs: adds interval-certified multiples B0*Q and B1*Q once to m0 and m1 per block across Pass 1 and Pass 2, reducing per-butterfly bias additions from 192 down to 32 AND guaranteeing lo[a_i] >= MAX_RHS on every Pass 2 output (eliminating all 64 M_RHS additions in eval_pointwise); (3) Pure-MUL 87-gas eval_pointwise using MUL(8192) + ADD(ct, w) + SUB(a_i, rhs) without M_RHS addition while keeping Z3_OP_BMUL and ModNormalizer pure; (4) Stack-resident p1bad across Pass 1 and Pass 2 eliminating all 16 MEM_BAD MLOAD/MSTORE transfers and bbad tracking; (5) Low-SWAP exact-AST Pass 0 outOfNorm scan plus explicit EQ(r_0, 0 - (rest + badNorm)) epilogue so bv2int cancels syntactically with Reference.sol.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+      "relationship": "Defines the pinned q = 8380417 verify ABI, centered norm bound, twiddles, and 231,892-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/25",
+      "relationship": "Current live best (20,167 gas, my prior rung): introduced destructive radix-8 lazy butterflies and single-MOD shifted residuals; improved here by 2,567 gas via pre-biasing, 8-SWAP scheduling, stack-resident p1bad, and 87-gas pointwise verification."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/11",
+      "relationship": "Prior credited rung (26,181 gas) superseded by PR #25."
+    }
+  ],
+  "research_direction": "Pre-biased zero-SWAP radix-8 lazy ML-DSA NTT with optimal pointwise verification schedule",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked pq-ratchets live frontier on mldsa-ntt64-norm-evm (PR #25 at 20,167 gas) with zero competing open PRs.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-ntt64-norm-evm/Reference.sol",
+        "title": "ML-DSA (FIPS-204) NTT64 and norm verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Authoritative behavioral specification and 231,892-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/25",
+        "title": "Streaming radix-8 lazy ML-DSA NTT and shifted-MOD residual kernel at 20,167 gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Direct live frontier improved by 2,567 gas (-12.73%).",
+        "priority_evidence": "Merged on pq-ratchets research prior to this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-ntt64-prebias-zero-swap.json",
+    "reproduce": "python3 embedded artifact source reproduces exact 9,406 B runtime bytecode verified on 37 valid + 11 behavior vectors; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 + revm).",
+    "ratchet": "mldsa-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the 8-SWAP radix-8 block schedule, pre-biased interval-certified Pass 1/Pass 2 NTT cancelling M_RHS, 87-gas pure-MUL pointwise schedule, stack-resident p1bad accumulation, and EQ(r_0, 0 - rest) epilogue."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for mldsa-ntt64-norm-evm (n = 64), excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success-flag equality and identical returndata on success."
+}

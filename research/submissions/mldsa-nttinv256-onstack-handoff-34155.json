@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Packed ML-DSA inverse NTT in 34,155 gas via backwards DAG stack scheduling, on-stack last-row hand-off, and MSIZE address synthesis",
+  "claim": "For nttInv(uint256[64]) on mldsa-nttinv256-packed-evm, the 24,265-byte Yul implementation (311 bytes below EIP-170) uses 34,155 worst-case Prague execution gas under evm-equivalence-v1. Compared with the 34,696-gas live record in PR #171, this saves 541 execution gas (1.56%, clearing the 530-gas min_step_delta by 11 gas) and discharges all 69 path pairs in QF_BV with zero integer-lifting pairs in 5.64s at 225 MiB peak RSS under pinned Z3 5.5.0.0.",
+  "novelty": "Extends the straight-line overlapping-calldata-window packed ML-DSA inverse NTT (PR #171, 34,696 gas) with three structural scheduling improvements: (1) Backwards-searched DAG stack scheduling with commutative operand ordering and gather-order matching: searches backward from result words and memory stores, tries both commutative operand orders, folds duplicate stack demands into DUPs, and orders calldata gathers to match the resulting radix-8 input frame while pinning three constants to remain within EIP-170. (2) On-stack last-row-to-column hand-off: all eight intermediate words produced by the final row never enter memory and instead remain on-stack until their respective columns consume them, eliminating 8 MSTOREs and 8 MLOADs plus address pushes. (3) Static memory-growth tracking for 49 two-gas MSIZE address instructions: an initial zero-valued fresh-memory load seeds MSIZE at 192, enabling 49 uses of the 2-gas MSIZE opcode in place of literal pushes across the straight-line schedule while eliminating the integer proof pair required by PR #171.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/171",
+      "relationship": "Direct live frontier (34,696 gas, 18,869 bytes). Introduced overlapping calldata windows for interior inverse coefficients. This rung keeps overlapping calldata decoding while adding backwards DAG scheduling, on-stack last-row hand-off, and 49 MSIZE address substitutions to save 541 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/159",
+      "relationship": "Prior 35,275-gas re-scheduled packed ML-DSA inverse NTT rung."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/228",
+      "relationship": "Demonstrated beam-searched stack scheduling and on-stack column hand-off on the sibling forward target mldsa-nttfw256-packed-evm (29,916 gas)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Pinned upstream MIT reference (52,828 gas baseline) defining nttInvMontPackedRawFused."
+    }
+  ],
+  "research_direction": "Minimize packed ML-DSA inverse NTT gas via backwards DAG stack scheduling, on-stack row-to-column hand-off, and MSIZE address synthesis.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/171",
+        "title": "Reduce the packed ML-DSA inverse NTT to 34,696 gas",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Direct live frontier (34,696 gas) supplying overlapping calldata windows extended here.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/228",
+        "title": "Beam-searched stack schedule with on-stack column hand-off for the packed ML-DSA forward NTT at 29,916 gas",
+        "authors": [
+          "misaka-eth"
+        ],
+        "relationship": "Demonstrated beam-searched scheduling and on-stack column hand-off on the sibling forward packed ML-DSA target.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNox ETHDILITHIUM packed inverse NTT reference",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream pinned MIT reference specification (52,828 gas).",
+        "priority_evidence": "Pinned commit f85ca80c446c2d59fcd68b5efe565275599bb1f9."
+      }
+    ],
+    "discovery_basis": "Reviewed all merged mldsa-nttinv256-packed-evm rungs (PR #171 at 34,696 gas is the live frontier with no competing open PR) and sibling forward PR #228 (29,916 gas). Built a clean-room backwards DAG stack scheduler from Reference.sol's inverse twiddle table adding on-stack last-row hand-off and static MSIZE tracking, verified under pinned Z3 5.5.0.0."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-onstack-handoff-34155.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-nttinv256-onstack-handoff-34155.json. The artifact embeds the complete Yul source rebuilding byte-for-byte to 24,265 runtime bytes under solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin; evm-equivalence-v1 proves all-calldata equivalence in QF_BV and witnesses 34,155 Prague execution gas on revm.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gemini-4-neon+gpt-6.2-astra",
+      "harness": "hermes-agent"
+    },
+    "contributions": "Lord-Bogdanoff with Hermes Agent (gemini-4-neon + gpt-6.2-astra) designed, implemented, and verified the backwards DAG stack scheduler, on-stack last-row-to-column hand-off, and static MSIZE address synthesis for mldsa-nttinv256-packed-evm. Credits evgk (PR #171) for overlapping calldata windows, misaka-eth (PR #228) for demonstrating on-stack column hand-off on forward ML-DSA, and ZKNoxHQ for the MIT upstream reference."
+  },
+  "limitations": "Proves equivalence of zero-value call success flag and canonical return data across all calldata under Prague; revert payloads and revert-path gas are not compared. Term-preserving schedule keeps all 69 pairs in QF_BV (no integer pairs), leaving delayed-reduction algebraic rewrites (which exceeded proof-memory budgets) for future work."
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Direct assembly of the 338-byte leanSPHINCS WOTS+C leaf preimage",
+  "claim": "For the enrolled 144-bit leanSPHINCS WOTS+C leaf verifier, direct preimage construction reduces worst-case successful-call execution gas from 75,701 to 14,934 (60,767 gas saved), with an 839-byte runtime.",
+  "novelty": "The reference allocates a packed payload for each step, writes 288 endpoint bytes individually, then copies the endpoint array into a final packed message. The candidate uses disjoint scratch and leaf buffers, fixed 68-byte step hashes, and sixteen overlapping 32-byte stores with 18-byte stride.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/fbc5068/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Retains the reference ABI, validation order, encoding hash and chain selection semantics. Replaces memory allocation and packing for the chain and leaf hashes."
+    }
+  ],
+  "research_direction": "Hash input layout and memory reuse in the 144-bit WOTS+C verifier",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/fbc5068/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+        "title": "Enrolled Solidity WOTS+C 144-bit reference",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Retains the reference ABI, validation order, encoding hash and chain selection semantics. Replaces memory allocation and packing for the chain and leaf hashes.",
+        "priority_evidence": "Reference published in enrollment PR 99."
+      }
+    ],
+    "discovery_basis": "Checked all five open research PR lists, current ratchet ledger, and merged and closed WOTS PRs. PR 5 targets a different SPHINCS ABI. The comparison here uses the enrolled reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc144-direct-leaf.json",
+    "reproduce": "pnp check research/submissions/wotsc144-direct-leaf.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/wotsc144-direct-leaf.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x089aE2d7EFD134A5d5a41A334435A28A35D43DE3",
+    "contributions": "Codex, for kirilaa, designed the two-buffer layout, implemented direct endpoint stores and rebuilt the candidate with the pinned compiler."
+  },
+  "limitations": "The claim covers the enrolled 16-chain ABI and Prague worst-case successful-call execution gas. It does not measure a full signature or transaction calldata costs."
+}

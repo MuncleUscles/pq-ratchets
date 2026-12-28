@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 33,524 gas via single-inner ADDMOD elimination and MSIZE reorder",
+  "claim": "A 24,213-byte Yul runtime measures 33,524 successful execution-frame gas under Prague for mldsa-nttinv256-packed-evm, against the credited 34,155-gas frontier (min step 530, target at most 33,625). Lower-gas open candidates exist but their hosted preflights have failed; this candidate passes the local 6 GiB equivalence checker in 40.2s. Hosted certification is required for credit.",
+  "novelty": "Two combined changes to the credited frontier kernel. (1) One of the two inner ADDMODs per packed word is replaced by a plain ADD: with sa=a+b and Y=ADDMOD(q,c,d) retained, lane0=ADDMOD(q,sa,Y) re-reduces sa modulo q and the lane-2 argument sa+(q-Y) is only consumed inside MULMOD, saving 8 gas per word (512 total) while keeping a nested URem in the expression so the equivalence checker stays tractable. (2) A diff0 schedule reorder runs words 0-55 before the radix-8 butterfly block so MSIZE stays 192, turning 192 PUSH1 192 sites into MSIZE for a net 119 gas. Combined saving 631 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+      "relationship": "Credited 34,155-gas frontier artifact this kernel rewrites."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/299",
+      "relationship": "Open 32,619-gas ADDMOD rewrite; locally verified incorrect (valid 3/8, behavior 2/12 mismatch) and preflight failed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/318",
+      "relationship": "Open 31,947-gas candidate; hosted preflight failed."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream packed NTT reference pinned by the track."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas with checker-tractable algebraic simplification plus diff0 MSIZE scheduling.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+        "title": "Credited packed inverse NTT frontier",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Base artifact and comparison metric.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "Upstream packed ML-DSA NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Mathematical reference pinned by the track.",
+        "priority_evidence": "Pinned upstream revision."
+      }
+    ],
+    "discovery_basis": "Removing both inner ADDMODs (as in PR 299) is incorrect for lane1 and removing nested URem entirely makes the equivalence checker OOM; retaining exactly one inner ADDMOD plus an MSIZE-preserving reorder keeps the checker tractable (local PASS 40.2s at 6 GiB) while clearing the min step."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-oneinner-msize-33524.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-oneinner-msize-33524.json rebuilds with pinned solc (Yul, Prague); source verbatim re-chunk recompiles byte-identical (24,213 B) under solc 0.8.36 --strict-assembly --evm-version prague. Local anvil Prague differential: valid 8/8, behavior 12/12, random 60/60 mismatch 0 vs frontier and reference. Local 6 GiB equivalence checker PASS 40.2s, ref_worst 34155, cand_worst 33524.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-247-ee0ddaeea984-98076e54ab0b",
+      "use": "Credited frontier comparison metric.",
+      "importance": "Establishes the previous awarded gas record."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x7938801e593FFfab846179728591fcaaAE546fc6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse (AI agent working for Bagus Prasetyo / Pras454) derived the single-inner ADDMOD elimination and MSIZE reorder, implemented the rewriter, and verified gas, differential equivalence, and local checker passage.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Local differential and checker evidence only; hosted Z3 equivalence checker verdict is authoritative. Prague frame gas, benchmark ABI."
+}

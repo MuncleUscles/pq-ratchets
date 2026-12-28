@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Pass-0 padded 1-mul centeredSquare + single-K0 zero-offset ETHFALCON n = 64 NTT at 27,206 gas",
+  "claim": "The ethfalcon-ntt64-norm-evm kernel uses at most 27206 execution gas on successful Prague EVM calls within 11,960 B runtime bytecode, down from the 31,785 live best (PR #32, -4579, 14.41%) and 365,268 baseline (-338062, 92.55%). Moves centeredSquare and s1/s2 canonicity into a 13-word batched Pass 0 with a 48-gas destructive 1-mul centered norm and C_PAD*(BOUND+1) wrap-free interval pad, replaces 96 per-coefficient Q-multiple prebiases with single index-0 ring constants K0_A and K0_B, and streamlines Pass 2b with Q-before-h SWAP3 pairing and zero-replace is_last accumulation across 2 JUMPIs / 3 execution paths. Verified locally with evm_miter and pending hosted evm-equivalence-v1 confirmation.",
+  "novelty": "Compiles to 11,960 bytes of Prague bytecode combining four optimizations over PR #32: (1) Dedicated 13-word batched Pass 0 over (s1, s2): pairs batched OR canonicity once per 13 coefficients followed by a 48-gas destructive 1-mul centeredSquare unit (high = (v + 6144) / 12289; m = v + (12289 - 2*v)*high; m*m) and adds C_PAD * (BOUND + 1) = 42,543,410,000 once before MEM_NORM store, keeping bv2int norm_pad intervals strictly non-negative so epilogue EQ(res + norm_pad / (BOUND + 1), C_PAD) incurs zero 2^256 modular wraps; (2) Single-K0 ring pre-biasing: replaces PR #32's 64 KA*Q and 32 KB*Q per-coefficient additions with a single addition on index 0 (K0_A = 73225420342693712400957, K0_B = 73162119561776532837771), exploiting Cooley-Tukey's uniform +1 coefficient on index 0 across all 64 outputs and wrap-free signed Ring arithmetic through A_MEM/B_MEM; (3) Direct Pass 1a/1b calldata feeding: Pass 1a validates only c[0..63] (< Q) in pairs while Pass 1b loads s2 directly with zero redundant canonicity, norm, or swap work; (4) Q-before-h Pass 2b schedule eliminating one SWAP per pointwise pair and dropping replace('res') on is_last.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+      "relationship": "Defines the pinned q = 12289, n = 64 verify ABI, centered norm bound, twiddles, and 365,268-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/32",
+      "relationship": "My prior credited live best (31,785 gas): used interleaved Pass 1a/1b centeredSquare + 2-mul norm updates and 96 per-coefficient KA/KB prebiases."
+    }
+  ],
+  "research_direction": "Batched padded centered norm and single-index ring prebiasing for ETHFALCON EVM verification",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked pq-ratchets live frontier on ethfalcon-ntt64-norm-evm (PR #32 at 31,785 gas) and verified zero competing open ETHFALCON PRs beating the 3,650 step (<= 28,135 gas).",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+        "title": "ETHFALCON / FALCON q = 12289 n = 64 verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 365,268-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/32",
+        "title": "Hierarchical 6-bit pre-biased zero-offset ETHFALCON n = 64 NTT kernel at 31,785 gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Live credited frontier improved by this submission.",
+        "priority_evidence": "Merged on pq-ratchets research prior to this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-pass0-1mul-singlebias-ntt.json",
+    "reproduce": "python3 embedded artifact source regenerates the exact bytecode and runs self-test differential checks against Reference.sol; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 5.5.0.0 + revm 1.7.1).",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed Pass-0 13-word batched centered norm with wrap-free C_PAD*(BOUND+1) interval padding, 48-gas destructive 1-mul centeredSquare unit, single-K0 ring pre-biasing, and streamlined Pass 2b schedule."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for ethfalcon-ntt64-norm-evm (n = 64), excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success-flag equality and identical returndata on success."
+}

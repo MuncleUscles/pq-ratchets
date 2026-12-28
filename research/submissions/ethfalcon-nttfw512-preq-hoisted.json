@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON forward NTT (n = 512) in 173,189 gas: pre-pushed-q 48/51-gas butterflies, hoisted Pass B twiddles, and PUSH32-packed roots",
+  "claim": "For ethfalcon-nttfw512-evm (nttFw(uint256[32]), ZKNox ETHFALCON _ZKNOX_NTTFW_vectorized with _ZKNOX_NTT_Expand and _ZKNOX_NTT_Compact, n = 512, q = 12289), the candidate uses 173,189 Prague execution gas on every successful call, 382,032 gas (68.81%) below the 555,221-gas pinned reference and 11,842 gas (6.40%) below the 185,031-gas live frontier (PR #88; required step 5,550, threshold <= 179,481). The runtime is 1,919 bytes (226 bytes below the 2,145-byte cap) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off). There is a single successful path; all 32 returned words simplify to the exact reference Z3 terms (local evm_miter diagnostic: 4 reference / 2 candidate paths, 4 skipped, 4 bv, 24 ms Z3).",
+  "novelty": "Every butterfly preserves upstream's exact modular expressions V = mulmod(b, S, q), addmod(a, q - V, q), addmod(a, V, q) with upstream psirev roots, while cutting 11,842 gas and 161 runtime bytes below PR #88 through four coordinated scheduling changes: (1) Pre-pushed-q butterfly chains across all 2,304 butterflies: each first- and middle-layer butterfly pre-pushes copies of q underneath the operand consumed by the next layer, eliminating the SWAP before MULMOD and the SWAP2 before the second ADDMOD (51 gas for middle layers), and leaving [q, a, q, b] on top for final-layer stores so Layer 3 and Layer 6 execute zero-SWAP 48-gas store butterflies (a+V stored immediately before q-V and a-V). (2) Pass B twiddle hoisting: outerB derives all seven group twiddles once per group (8 times total), keeping T4, T5a, T5b on the stack and storing T6a..T6d at [0x00, 0x80), eliminating all 192 redundant in-loop twiddle MULMODs that PR #88 recomputed inside innerB (saving ~4,700 net gas in Pass B). (3) Pass C deferred T8b and 51-gas Layer 9 packing: deferring T8b = T8a * w4 until after Group U and holding hi_half at 0x00 frees stack reach so all four Layer 9 pack pairs use a single-SWAP3 51-gas schedule, with direct pair01>>32 ^ pair23 XORing and in-place twiddle slot reuse. (4) PUSH32-packed twiddle table: encoding the 72 uint16 roots as 4 PUSH32 + 1 PUSH16 records (149 B vs 216 B of PUSH2 records) copied into contiguous [0x80, 0x110) cuts 67 table bytes and reduces peak memory by 8 words (MSIZE 0x8520 vs 0x8600).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttfw512-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the nttFw(uint256[32]) ABI, revert behavior, 32-word output, and 555,221-gas baseline."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream _ZKNOX_NTTFW_vectorized, psirev table, and 16 x 16-bit compact layout (MIT, ZKNox)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/88",
+      "relationship": "Live credited frontier on ethfalcon-nttfw512-evm (instasamer, 185,031 gas, 2,080 B): established the 3+3+3 radix-8 split, calldata lane extraction, MSIZE-appended passes, and single-root twiddle derivation. This rung writes a fresh symbolic-stack generator that introduces pre-pushed-q 48/51-gas butterfly chains, hoists all 192 redundant Pass B twiddle MULMODs out of innerB, defers Pass C T8b for 51-gas Layer 9 packing, and packs the 72 roots behind PUSH32/PUSH16 records, reducing gas by 11,842 and codesize by 161 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/96",
+      "relationship": "Credited rung on sibling target ethdilithium-nttfw256-evm (using-system, 81,072 gas): demonstrated pushing q before b to remove one SWAP per Cooley-Tukey butterfly; extended here across full multi-layer radix-8 chains to reach 48-gas zero-SWAP final stores and 51-gas Layer 9 pack pairs on ETHFALCON n = 512."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/84",
+      "relationship": "Earlier credited rung on ethfalcon-nttfw512-evm (using-system, 194,607 gas): introduced the single-root B = psirev[4(m+i)] radix-8 twiddle identities reused here."
+    }
+  ],
+  "research_direction": "Codesize-capped term-identical EVM NTT scheduling: multi-layer pre-pushed-q butterfly chains, outer-loop twiddle hoisting, and compact root tables",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNox ETHFALCON _ZKNOX_NTTFW_vectorized",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Upstream specification and psirev table pinned by target.json.",
+        "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/88",
+        "title": "ETHFALCON forward NTT (n = 512) in 185,031 gas",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Live best credited rung on ethfalcon-nttfw512-evm (185,031 gas), superseded by this 173,189-gas rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-07."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/96",
+        "title": "ETHDILITHIUM forward NTT (n = 256) at 81,072 gas",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Sibling-target pre-pushed-q butterfly technique adapted and extended across all 3 radix-8 layers here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      }
+    ],
+    "discovery_basis": "Checked all live frontiers and open PRs on MuncleUscles/pq-ratchets on 2026-12-08: ethfalcon-nttfw512-evm had live best 185,031 gas (PR #88, no competing open PR below frontier). Profiling PR #88 showed 192 redundant twiddle MULMODs inside innerB, 54/57-gas butterflies across all 2,304 sites, 256 Pass C twiddle POPs, and 216 B of PUSH2 root records. Built a fresh symbolic-stack EVM generator eliminating all four bottlenecks while staying 100% term-identical to Reference.sol."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttfw512-preq-hoisted.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttfw512-preq-hoisted.json rebuilds the 1,919-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and validates schema, SPDX MIT header, and 2,145-byte cap; local evm_miter diagnostic (z3-solver 5.5.0, no anvil) verified all 14 corpus vectors and proved symbolic equivalence across 4 reference / 2 candidate paths (4 skipped, 4 bv, 24 ms Z3) at 173,189 worst-case Prague exec_gas; pnp preflight PR_NUMBER --wait runs the authoritative pinned checker with revm.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "contributions": "Designed and implemented the symbolic-stack EVM generator for ethfalcon-nttfw512-evm (48/51-gas pre-pushed-q butterflies, Pass B twiddle hoisting, Pass C deferred T8b and direct-XOR packing, and PUSH32/PUSH16 root table), verified exact solc 0.8.37 rebuild and local evm_miter symbolic equivalence with AI coding assistance."
+  },
+  "limitations": "Equivalence covers success/revert outcome and the 1,024-byte return payload for all calldata at call value 0; revert payloads and revert-path gas are not compared. Every successful call executes the single straight-line loop schedule at 173,189 Prague execution gas, well above the 12,000-gas hard bound with no optimality claim. Local verification ran without revm/anvil; the hosted preflight is authoritative."
+}

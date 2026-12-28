@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttfw512-evm: 57,368 gas (-7,196 gas) via 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR, gas-aware L567 twiddles, and 5-SWAP L8+L9 kernel",
+  "claim": "For the actively enrolled pq-ratchets target `ethfalcon-nttfw512-evm` (enrolled in open-policy.json ratchets[] with reference_hash 7173be32fe5bd1aa118a9ba2d73b7ac775dc102f40dda2572b7b6b08e053180d, baseline 555,221 gas, min_step_delta 5,550 gas, hard_bound 12,000 gas, max_codesize 2,145 B; upstream ZKNox ETHFALCON _ZKNOX_NTTFW_vectorized + _ZKNOX_NTT_Expand + _ZKNOX_NTT_Compact, credited across PR #84, PR #214, PR #221, PR #229, and live frontier PR #259), this submission lowers worst-case Prague EVM execution gas of `nttFw(uint256[32])` (selector 0xdf496439, q = 12289) from 64,564 (PR #259) to 57,368 gas in 2,145 bytes of MIT-licensed Yul bytecode (compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 7,196 gas (-11.15%, clearing the 5,550-gas minimum step by 1,646 gas) below the live 64,564-gas frontier, 12,905 gas (-18.36%) below PR #229 (70,273 gas), and 497,853 gas (-89.67%, 9.68x speedup) below the 555,221-gas baseline.",
+  "novelty": "Advances the enrolled `ethfalcon-nttfw512-evm` ratchet frontier by 7,196 gas beyond PR #259 (64,564 gas) via seven compounding algorithmic and EVM breakthroughs: (1) 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR across L1..L7 with jointly scaled (S12, S34S, L567_OPT) satisfying S_tot[q] * 2^192 == 1 (mod 12289) and span < 2^63.90, eliminating the entire Pass-2 128-word memory round-trip and slashing peak memory from 0x2560 to 0x1620 (592 mem gas); (2) 48-gas reversed-lane OR-SHR packer (x1 = x | (x >> 80); x2 = x1 | (x1 >> 160); W = x2 & M16_4, 12 gas/element, 0 MULs, 0 SWAPs, saving 1,536 gas vs 60-gas packing); (3) reordered 5-MUL all-positive Karatsuba L1+L2 schedule placing the 32x-executed PUSH1 167 at PC = 0xa7 (zero split-jump penalty, plus second PC hit at 0x1c0) paired with zero-NOT sign-absorbed 6-MUL radix-4 L3+L4; (4) gas-aware joint (byte_cost + not_weight * not_count) Pass-2 L567 twiddle selection cutting negative twiddle NOT ops to 20 across all 16 Pass-2 blocks while preserving exact signed lane bounds; (5) single block-root SDIV(171 << 42, c7_0) * Q_4 bias per Pass-2 block plus stack-pinned c7_0 and commutative negated-c56_5 L5+L6; and (6) global 5-SWAP L8+L9 prefix-mask kernel on all 128 quads exploiting a8_even == +1479 * a8_odd (mod Q) with dual-Q placement and ADDMOD to eliminate every SWAP1 before MOD.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/259",
+      "relationship": "Live credited incumbent for enrolled ratchet ethfalcon-nttfw512-evm at 64,564 gas (3-pass 4-lane T = 2^64 nilpotent SWAR with 60-gas packer and reversed-lane Prefix-Mask L8+L9). This 2-pass (4+5) 4-lane design with 48-gas OR-SHR packer, PC=0xa7 Karatsuba L1+L2, gas-aware L567 twiddles, block-root SDIV bias, and 5-SWAP L8+L9 kernel cuts 7,196 gas (-11.15%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/229",
+      "relationship": "Prior 70,273-gas credited milestone on enrolled ratchet ethfalcon-nttfw512-evm (2-lane SWAR with MULMOD-free Layer 9); beaten here by 12,905 gas (-18.36%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/221",
+      "relationship": "Prior 76,209-gas credited milestone on enrolled ratchet ethfalcon-nttfw512-evm (8-layer SWAR with MASK128 extraction); beaten here by 18,841 gas (-24.72%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttfw512-evm",
+      "relationship": "Pinned 555,221-gas ETHFALCON-512 packed forward NTT reference implementation in open-policy.json (max_codesize 2,145 bytes)."
+    }
+  ],
+  "research_direction": "Lower worst-case Prague EVM gas on enrolled pq-ratchets target ethfalcon-nttfw512-evm (upstream ZKNox ETHFALCON forward NTT) via 2-pass 4-lane T = 2^64 SWAR.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttfw512-evm",
+        "title": "Enrolled pq-ratchets target ethfalcon-nttfw512-evm specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the enrolled ethfalcon-nttfw512-evm ABI, 555,221-gas baseline, 5,550-gas min_step_delta, and 2,145-byte max_codesize cap in open-policy.json.",
+        "priority_evidence": "Enrolled active ratchet target in MuncleUscles/pq-ratchets open-policy.json."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/259",
+        "title": "ethfalcon-nttfw512-evm: 64,564 gas via 4-lane T = 2^64 nilpotent SWAR and reversed-lane Prefix-Mask L8/L9",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 64,564-gas credited frontier on ethfalcon-nttfw512-evm beaten here by 7,196 gas (-11.15%) via 2-pass (4+5) 4-lane SWAR, 48-gas OR-SHR packer, PC=0xa7 L1+L2, gas-aware L567 twiddles, and 5-SWAP L8+L9 kernel.",
+        "priority_evidence": "Merged and credited on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets open-policy.json and research branch (live credited frontier PR #259 at 64,564 gas on enrolled target ethfalcon-nttfw512-evm); zero open PRs beat 59,014 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttfw512-4lane-2pass-57368.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-nttfw512-4lane-2pass-57368.json with the pinned evm-equivalence-v1 checker (protocol b00539ab) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 2,145-byte runtime, symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 57,368 worst-case gas.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the 2-pass (4+5) 4-lane T = 2^64 nilpotent SWAR ETHFALCON-512 forward NTT with 48-gas reversed-lane OR-SHR packing, PC=0xa7 reordered 5-MUL Karatsuba L1+L2, gas-aware Pass-2 L567 twiddle selection, block-root SDIV bias, global 5-SWAP dual-Q ADDMOD L8+L9 prefix-mask kernel, and MIT-licensed Yul generator achieving 57,368 worst-case Prague gas in 2,145 bytes with AI assistance."
+  },
+  "limitations": "Covers the enrolled standalone ethfalcon-nttfw512-evm forward NTT frame (selector 0xdf496439) under the pinned Prague evm-equivalence-v1 frame gas metric and 2,145-byte max_codesize cap. Deployment cost, transaction calldata gas, inverse NTT, and full Falcon signature verification are out of scope."
+}

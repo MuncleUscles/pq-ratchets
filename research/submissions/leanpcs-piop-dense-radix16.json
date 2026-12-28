@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS privacy PIOP at 32,689 gas: three-lane radix-16 broadcast-mask GF(2^128) products with per-round challenge copies",
+  "claim": "The pinned evm-equivalence-v1 checker proves that verifyPrivacyPiop returns the same success flag and the same 64 return bytes as the enrolled reference for every calldata shorter than 2^32 bytes at call value 0, and measures 32,689 worst-case Prague exec_gas, replayed on revm. That is 26,967 gas (45.20%) below the 59,656 of the live frontier (PR 111, credited pr-111-c3071716d3a7-dcf63d22075b; required step 2,750) and 243,338 gas (88.16%) below the 276,027-gas reference. All twelve GF(2^128) products of the six rounds use a dense carry-less multiplier in which one 256-bit AND forms 192 bit products, against 64 per SIGNEXTEND step in PR 111. The single-file Yul source (SPDX-License-Identifier: MIT, optimizer off) rebuilds byte for byte with solc 0.8.37+commit.f401782d to 1,953 runtime bytes (max_codesize 2,048). The success path is a single path, so every successful call costs 32,689 gas. The success pair needs no solver call: both returned words are the same terms as the reference's (9 pairs skipped, 6 decided by the bit-vector query).",
+  "novelty": "PR 111 runs each of the 36 Karatsuba 64x64 carry-less products of the six rounds as 64 byte-indexed SIGNEXTEND mask steps (2,304 steps of about 25 gas, 64 bit products each). This rung runs every product on the radix-16 broadcast-mask multiplier of banse's PR 116, which that PR uses for the single scalar product of the coset fold: a word holds three lanes (offsets 0, 88, 172 here; 0, 88, 176 in PR 116); one operand is cut into 24-, 20- and 20-bit fragments (24, 24, 16 in PR 116), one per lane, and nibble j of each fragment is repeated over the lane (nibble copies); the other operand fills every lane through four masks whose nibble k is its bit 4k+t; a Horner chain z = (z << 1) ^ (copy_j & mask_t) over s = 4j+t (24 steps of 18 gas) leaves the fragment products (87, 83 and 83 bits) in their lanes. New here, for the sumcheck: (1) the round challenge is the operand of both Horner products of its round, so it is made the fragmented side and its 18 nibble-copy words (limbs a0, a1 and a0^a1) are built once per round and read by both products, which only build masks of their operand limbs b0 and b1; the a0^a1 copies and the b0^b1 masks are XORs of the a0/a1 and b0/b1 words, so every bit product is still one of the reference's Karatsuba products a0_i b0_j, a1_i b1_j, (a0^a1)_i (b0^b1)_j; (2) the Karatsuba sums are taken lane-wise, the lanes of both result limbs are recombined into one word (shifts 64 and 128) and one SIMD reduction, with the (1+Y)(1+Y^3) factorization from PR 116, reduces both limbs; (3) the operand limbs are masked to 64 bits before the lanes are filled, because the top bits of an operand are zero only by the revert check and would otherwise enter the simplified terms; with PR 116's even/odd split the result terms match the reference exactly. Measured split: Horner steps 16,656 gas, challenge copies 5,148 (once per round, not per product), operand masks and calls 4,668, recombination and reduction 3,780, validation, hashing, transcript and loop 2,437.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/111",
+      "relationship": "Live frontier (59,656 gas, luclu, MIT): bit-serial SIGNEXTEND products. Its calldata validation, hash buffer at 0x00 filled by calldatacopy, packed transcript writes at 0xa0 and iszero(iszero()) result flag are followed here; credited in the artifact source."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+      "relationship": "Origin of the radix-16 broadcast-mask multiplier with nibble copies in three fragment lanes, of the even/odd split that gives the checker single-bit terms and of the (1+Y)(1+Y^3) reduction (banse, MIT, coset-fold target, credited pr-116-cb17ae1df5e3-8bf392704323); adapted here to all twelve PIOP products; credited in the artifact source. PR 116's mulpk reduces two packed field elements per word; here the two limbs of one product share the word."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/109",
+      "relationship": "Earlier rung on this target (banse, 191,019 gas, credited): one SIGNEXTEND coefficient loop shared by the three Karatsuba factors of a product. This rung shares the challenge's nibble copies between the two products of a round instead; different mechanism, no code reused."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+      "relationship": "Two-lane challenge-bit SIGNEXTEND fold on the coset target (instasamer), the starting point of PR 116."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream draft (MIT) defining the privacy PIOP, the binary tower and the transcript."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+      "relationship": "Enrolled reference: ABI, canonical-input rule, Karatsuba factors, reduction, transcript and 276,027-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/4c80dadc7073df612006e5cb673d9873a8c0d321/ratchet/evm_miter.py",
+      "relationship": "Pinned checker: a successful pair is skipped when every returned chunk is the same simplified term; the layout is chosen so that it is."
+    }
+  ],
+  "research_direction": "Dense carry-less GF(2^128) multiplication (192 bit products per AND) for EVM binary-tower sumcheck and PCS verifiers",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+        "title": "Three-fragment radix-16 multiplication in the final leanPCS coset fold at 18,510 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Multiplier technique adapted (radix-16 broadcast masks, nibble copies, fragment lanes, even/odd split, (1+Y)(1+Y^3)).",
+        "priority_evidence": "Merged into research and credited (pr-116-cb17ae1df5e3-8bf392704323) on 2026-12-08 before this pull request."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/111",
+        "title": "leanpcs-privacy-piop-sumcheck-evm: byte-indexed SIGNEXTEND clmul64 and zero-copy Yul rounds at 59,656 gas",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live frontier; calldata validation and transcript layout followed.",
+        "priority_evidence": "Merged into research and credited (pr-111-c3071716d3a7-dcf63d22075b) on 2026-12-08 before this pull request."
+      }
+    ],
+    "discovery_basis": "On 2026-12-08 (18:30-19:40 UTC) listed the merged and open pull requests of MuncleUscles/pq-ratchets on research, measured every live frontier on Anvil with the pinned corpora, and profiled PR 111 (2,304 SIGNEXTEND steps out of 59,656 gas) and PR 116. Ran the pinned checker on both: their successful pairs are skipped because z3.simplify reduces the XOR/AND/shift networks to the same terms as the reference. A first version of this design (37,317 gas) was bit-for-bit equal to the reference but not term-equal; comparing the simplified terms showed coarse multi-bit pieces (fixed by PR 116's even/odd split) and top bits of unmasked operand limbs (fixed by masking b1 to 64 bits). Searched the research branch and open pull requests for other dense or radix-16 multipliers on this target: none; the open pull requests on it (PR 107, PR 102) are at 197,403 and 227,643 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-dense-radix16.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-dense-radix16.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and, with python3, z3-solver 5.5.0.0 and Anvil 1.7.1, runs the local evm-equivalence-v1 diagnostic (metric_value 32689, about 25 seconds, about 330 MB); pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes; pnp export-source research/artifacts/leanpcs-piop-dense-radix16.json extracts the upstream-ready source.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, implemented and tested by an AI coding agent (Claude) operated by using-system: the layout of the dense multiplier for the PIOP (challenge copies built once per round, operand masks, lane-wise Karatsuba, joint recombination and SIMD reduction of both limbs), the Yul generator that emits the source, the term-identity diagnosis, differential tests against the reference bytecode (pinned corpus plus 500 vectors: honest transcripts with ok = 1, edge values 0, 2^128-1, 1, 2^127, 2^64-1, random canonical inputs, short, long, wrong-selector and non-canonical calldata; 0 mismatches) and the pinned checker runs. The source adapts PR 116's radix-16 multiplier (banse, MIT) and follows PR 111's calldata and transcript layout (luclu, MIT); the artifact source credits both. Reuse share, measured by line similarity over the 146 non-comment source lines: about 24 (16%) follow PR 111 nearly verbatim (calldata validation, hashing, transcript writes, final checks); about 67 (46%) follow PR 116's mask, nibble-copy and Horner patterns, 33 of them nearly verbatim, re-parameterized here for 24-, 20- and 20-bit fragments; the rest (per-round copy sharing, lane-wise Karatsuba combination, joint recombination and reduction of both limbs, operand masking) is new."
+  },
+  "limitations": "Equivalence covers the success flag and the 64 return bytes at call value 0; revert payloads (empty) and revert-path gas are not compared. Term identity, which makes the proof fast, relies on the checker's z3.simplify normal form (z3-solver 5.5.0.0); the even/odd split and the 64-bit masking of the operand limbs exist for it, not for the arithmetic. The rung changes the multiplier only: the twelve GF(2^128) products, the seven Keccak-256 calls and the transcript are those of the reference. It uses 18 words of scratch memory per round (memory grows to 0x360 bytes). The gas covers the successful Prague execution frame only (no intrinsic or calldata cost). The result is 29,189 gas above the 3,500 hard bound. Nothing here is a security statement about the leanPCS privacy PIOP."
+}

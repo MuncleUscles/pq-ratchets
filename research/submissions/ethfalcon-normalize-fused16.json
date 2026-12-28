@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 normalization in 77,264 gas via fused Pass B + SWAR and 16-lane unrolling",
+  "claim": "The ethfalcon-normalize512-evm runtime executes in 77,264 worst-case execution gas on every successful Prague call within 928 runtime bytes (cap 989). This reduces execution gas by 3,029 against the credited 80,293-gas PR #156 frontier (beyond the 3,000-gas min_step_delta) and by 224,548 gas (74.40%) against the 301,812-gas upstream reference (ZKNoxHQ/ETHFALCON@5d60fa17f98fc1ca5f1791d9145c5d81a18b6152). The single-file MIT-licensed Yul source rebuilds byte-for-byte with pinned solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled) and is formally proved equivalent under evm-equivalence-v1 (19.99s total, z3_ms=10944, pairs={'bv': 7, 'int': 1, 'skipped': 10, 'refined': 0}).",
+  "novelty": "Fuse the 16-lane SWAR compact-range validation for both s1 and hashed directly into Pass B (loop_s1), loading each s1 and hashed 256-bit word once rather than twice and removing the standalone SWAR validation loop entirely. Execute Pass B before Pass A so the post-loop pointer naturally ends at 0x404 (the start of s2), eliminating pointer reinitialization. Unroll all 16 lanes per word in Pass B using ADDMOD(h_i, q - s1_i, q) and keep Pass A (loop_s2) in two 8-lane register batches with the original scalar iszero(lt(x, q)) range test and negative-bias signed centering ((x > 6144) * (-q) + x)^2 so evm-equivalence-v1 proves equivalence in ~20s.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+      "relationship": "Direct 80,293-gas frontier (falcon-normalize-pair-schedule). Retained its signed-square negative-bias centering and scalar s2 range check while fusing SWAR validation into a 16-lane Pass B loop."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+      "relationship": "Introduced the conditional negative-bias signed-square identity reused across all 1,024 coefficients."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "Provided the direct calldata traversal and SWAR compact-range pattern."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound."
+    }
+  ],
+  "research_direction": "Eliminate redundant calldata loads and separate compact-range loop overhead while preserving evm-equivalence-v1 algebraic normal-form compatibility.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+        "title": "Falcon-512 normalization in 80,293 gas with paired range flags",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Direct 80,293-gas frontier (falcon-normalize-pair-schedule). Retained its signed-square negative-bias centering and scalar s2 range check while fusing SWAR validation into a 16-lane Pass B loop.",
+        "priority_evidence": "Credited 80,293-gas frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+        "title": "Signed-square centering",
+        "authors": [
+          "pixelcircuits"
+        ],
+        "relationship": "Introduced the conditional negative-bias signed-square identity reused across all 1,024 coefficients.",
+        "priority_evidence": "Credited 84,026-gas ancestor."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON Falcon-512 normalization",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound.",
+        "priority_evidence": "Pinned upstream reference."
+      }
+    ],
+    "discovery_basis": "Benchmarked the credited PR #156 frontier (80,293 gas, 871 bytes) locally against evm-equivalence-v1, profiled its separate SWAR pass and Pass A stack scheduling, and verified that fusing SWAR into Pass B while running Pass B before Pass A breaks past 77,293 while keeping the ~20s Z3 proof."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize-fused16.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize-fused16.json rebuilds the MIT-licensed Yul runtime with pinned solc 0.8.37+commit.f401782d, proves equivalence with evm-equivalence-v1, and measures 77,264 worst-case execution gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-156-caadcff6ed69-dbbeaf2e9e75",
+      "use": "Direct 80,293-gas frontier on ethfalcon-normalize512-evm whose negative-bias centering and scalar s2 range check are preserved.",
+      "importance": "Establishes the prior 80,293-gas frontier beaten by 3,029 gas."
+    },
+    {
+      "id": "pr-126-e34e5e5598d2-ee8946a008fc",
+      "use": "Establishes the conditional negative-bias signed-square norm reduction for Z3 compatibility.",
+      "importance": "Supplies the centered-square algebraic form."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and verified the fused Pass B + SWAR -> Pass A stack schedule, generated the annotated MIT Yul artifact, and verified byte-for-byte solc compilation, corpus checks, and evm-equivalence-v1 equivalence."
+  },
+  "limitations": "Measures standalone normalize execution frame gas at zero callvalue; full ETHFALCON signature verification involves separate NTT, hashing, and decoding steps."
+}

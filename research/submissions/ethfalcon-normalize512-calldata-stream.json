@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Calldata-streamed ETHFALCON normalize at 142,230 gas, term-identical to upstream",
+  "claim": "On the pinned ethfalcon-normalize512-evm target the 883-byte Prague runtime (989-byte cap) uses 142,230 worst-case execution gas on a successful call. That is 159,582 gas (52.9%) below the 301,812-gas upstream baseline. The pinned evm-equivalence-v1 checker proves equal success flags and success return data for all calldata at zero value, and the maximum replays on revm (Anvil 1.7.1). Every lane is upstream's and(shr(16j, w), 0xffff), each s1 term is upstream's addmod(hashed, sub(q, s1), q), and the branch-free centering, squares, out-of-range flag and final comparison are upstream's own expressions in upstream's order. The returned bool is therefore the reference's own Z3 term, and the success pair needs no solver call.",
+  "novelty": "This is the first rung on this target. Upstream copies all three vectors into memory, range-checks two of them, expands s1 and hashed into 512-word arrays (each twice: a checked Solidity loop, then an assembly loop), and then runs the norm loops over memory. This rung drops every memory array. Pass 1 streams the s1 and hashed words from calldata and accumulates the 512 centered (hashed - s1) squares on the stack. Pass 2 streams the s2 words and accumulates the out-of-range flag and the 512 centered s2 squares. Both lane loops are unrolled by four. The range checks reuse upstream's bias/carry word test with one loop over both vectors. The code is hand-scheduled and emitted as Yul verbatim, and the source carries the full annotated listing.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "Defines falcon_normalize, falcon_checkCompactRange, the ABI and the 301,812-gas baseline (ZKNoxHQ/ETHFALCON@5d60fa17, MIT)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/73",
+      "relationship": "Our ETHFALCON forward-NTT rung, with the same term-identical, hand-scheduled approach."
+    }
+  ],
+  "research_direction": "Codesize-capped, proof-friendly EVM scheduling of PQ verifier kernels with term-identical arithmetic",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX_falcon_core.sol falcon_normalize",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function; its per-lane expressions are reproduced exactly.",
+        "priority_evidence": "Pinned upstream commit, MIT."
+      }
+    ],
+    "discovery_basis": "Checked pnp list (no rung on this target, enrolled in PR #66) and every open pq-ratchets PR before writing; none targets ethfalcon-normalize512-evm. Streaming from calldata instead of expanding into memory is a standard technique; no priority is claimed for it."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-calldata-stream.json",
+    "reproduce": "solc 0.8.37 --strict-assembly --evm-version prague --bin on artifact.source (unoptimized Yul with one verbatim block, listing in comments) reproduces the bytecode. The pinned RatchetV1 checker (protocol 47db91f) reports exec_gas 142230 locally in seconds; pnp preflight PR_NUMBER --wait runs it isolated.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2f5762345B235d6F9F0111aA15756Ec595A3b265",
+    "contributions": "The contributor (GitHub sh4den) directed the work. Claude (Anthropic) designed the streamed two-pass schedule, wrote the stack-scheduling assembler that emits the Yul, matched the returned term to the reference, and ran the differential tests and the pinned checker locally. The norm arithmetic is upstream's (ZKNOX, MIT)."
+  },
+  "limitations": "Fixed benchmark: worst-case execution frame gas of successful zero-value Prague calls (the kernel is branch-free, so all successful calls cost the same). It excludes intrinsic and failure-path gas. Revert payloads are empty, which the theorem does not compare. The source is generated Yul verbatim, readable through its listing comments. The centering keeps upstream's mul/sub form rather than a cheaper select, which keeps the returned term identical. The 4,000-gas hard bound is not approached."
+}

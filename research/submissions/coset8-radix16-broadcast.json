@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Three 80-bit Karatsuba lanes for the leanPCS coset fold",
+  "claim": "The exact worst-case successful Prague execution of foldCoset8 uses 16,722 gas. The pinned local checker proved equivalence to the enrolled reference and replayed the witness on revm. This saves 1,788 gas against the 18,510 frontier and clears the required 1,600-gas step by 188. The single-file Yul runtime is 1,890 bytes.",
+  "novelty": "Pack all three Karatsuba factors into lanes at offsets 0, 80 and 160. Expand each of eight challenge bytes once per round, and broadcast each of eight operand coefficient-bit planes with a hierarchy of alternating bit, pair and nibble masks. One AND selects coefficients for all three carry-less products. Four 16-bit challenge tiles keep each partial product within 79 bits. Extract each tile’s two tower limbs before accumulating the next tile, then reduce both 128-bit polynomial limbs together. The table uses eight fixed memory words. This gives the verifier fixed shifts and Boolean operations throughout the carry-less arithmetic.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+      "relationship": "Prior shared-challenge packed GF(2^128) evaluation and joint reduction in a privacy PIOP. This revision packs the three different Karatsuba products in parallel and uses eight fixed-address byte entries and four 16-bit product tiles per multiplication."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+      "relationship": "The previous 18,510-gas coset-fold record introduced fragmented radix-16 scalar multiplication in the last round. We reuse its ABI checks and checksum, including the earlier PR 69 layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+      "relationship": "Earlier coset fold and canonical-input checks; antecedent of PR 116."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/130",
+      "relationship": "Concurrent coset-fold work using two independent product lanes and an operand-indexed 16-entry nibble table. Its preflight reported an unresolved symbolic memory address."
+    }
+  ],
+  "research_direction": "Byte-wise parallel evaluation of three binary-field Karatsuba factors in a WHIR coset fold",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/129",
+        "title": "Shared-challenge three-lane Karatsuba for the leanPCS privacy PIOP",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Prior shared-challenge packed GF(2^128) evaluation and joint reduction in a privacy PIOP. This revision packs the three different Karatsuba products in parallel and uses eight fixed-address byte entries and four 16-bit product tiles per multiplication.",
+        "priority_evidence": "Merged pq-ratchets PR #129 on the public research branch before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/116",
+        "title": "Three-fragment radix-16 multiplication in the final leanPCS coset fold",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "The previous 18,510-gas coset-fold record introduced fragmented radix-16 scalar multiplication in the last round. We reuse its ABI checks and checksum, including the earlier PR 69 layout.",
+        "priority_evidence": "Merged pq-ratchets PR #116 on the public research branch before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+        "title": "Shared challenge masks for two packed GF(2^128) coset products",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Earlier coset fold and canonical-input checks; antecedent of PR 116.",
+        "priority_evidence": "Merged pq-ratchets PR #69 on the public research branch before this contribution."
+      }
+    ],
+    "discovery_basis": "Inspected the upstream reference and prior research PRs 69, 116, 129 and 130, checked the live frontier, and compared the candidate to the reference and independent vectors. PR 130 already existed before the original PR 132. This revision uses fixed-address tables and a different lane assignment."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/coset8-radix16-broadcast.json",
+    "reproduce": "Run pnp check research/submissions/coset8-radix16-broadcast.json with solc 0.8.37+commit.f401782d, the pinned verifier, Anvil and Z3. The Yul runtime uses Prague and disabled optimization. The local checker reports candidate_worst_gas=16722, revm_gas=16722 and bytecode length 1890. Hosted preflight verifies the exact submitted files.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Codex, operated by evgk, designed the 80-bit Karatsuba lane layout, eight-entry byte table, tiled product extraction and bit-plane scheduling, implemented them in Yul, and verified the result. The per-round sharing and final joint reduction draw on using-system (PR 129). The ABI validation and checksum draw on banse and instasamer (PRs 116 and 69)."
+  },
+  "limitations": "The theorem covers zero-call-value execution and the successful return bytes or revert decision under the pinned checker’s calldata model. The metric covers successful callee-frame gas on Prague. It excludes transaction fees and revert payloads. The remaining distance to the enrolled 3,000-gas hard bound is 13,722 gas."
+}

@@ -1,0 +1,130 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 at 398,271 gas with Chinese-remainder twiddle records and shared middle-pass roots",
+  "claim": "The pinned evm-equivalence-v1 checker proves the 4,039-byte Yul runtime equivalent to the ZKNox ETHFALCON-512 core reference and measures 398,271 worst-case Prague execution gas. The independent revm witness uses 398,271 gas. This saves 907,719 gas against the 1,305,990-gas reference and 13,309 gas against luclu’s credited PR #177 at 411,580. The complete signature-verification core clears the required 13,000-gas step by 309 gas.",
+  "novelty": "PR #177 copies packed roots to memory and extracts each by shifts. A stack of 64 literal records now supplies the address and twelve canonical twiddles for each eight-coefficient block. Each record has a literal first root, nine roots recovered by constant moduli, one root in the low fourteen bits and one in the high bits. The moduli are fitted to the observed table maxima. A single executable 56-root table serves both middle passes through reversed root order and exact modular complements. Neighboring blocks exchange traversal order to follow the public key in calldata order. Unaligned scratch reads expose each 16-bit public-key coefficient. The last inverse difference retains its two reference multiplications. Open core PR #190 claims 397,027 gas with lazy ADD in fused forward pass 3. PR #198 claims 397,756 gas with lazy ADD in forward pass 1 and pass 2 layer 3. The submitted kernel keeps forward ADDMOD operations. PR #166 uses depth-first subtrees with bidirectional records.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/177",
+      "relationship": "Direct credited starting point at 411,580 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream ZKNox ETHFALCON falcon_core verifier (MIT) pinned by target.json."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the core(uint256[32],uint256[32],uint256[32]) ABI, revert/false semantics, and 1,305,990-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+      "relationship": "Nonzero root streams terminated by a zero sentinel."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/136",
+      "relationship": "Preloading the input address and twiddles for final transform blocks on the EVM stack."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/190",
+      "relationship": "Open core PR using lazy modular addition in fused forward pass 3."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/198",
+      "relationship": "Open core PR using lazy forward additions in pass 1 and pass 2 layer 3."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/202",
+      "relationship": "Open standalone normalization PR describes a related scratch-word unpack using unaligned MLOAD and SHR. This core applies the idiom to the public key during the fused pointwise pass."
+    }
+  ],
+  "research_direction": "Canonical twiddle encodings, shared root tables and coefficient locality in the fused Falcon verifier",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/177",
+        "title": "ETHFALCON-512 fused core at 411,580 gas: 12-twiddle PUSH21 single-CODECOPY table, 2-swap pre-pushed-4q fused Pass 3, and MSIZE-appended Pass 1",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Direct source of the fused radix-8 core and its instruction schedule.",
+        "priority_evidence": "Credited at 05:14 UTC on 2026-12-09 as pr-177-3ed3584d9c06-85283002fb3f, with an exact worst case of 411,580 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/128",
+        "title": "ETHFALCON 512-point inverse NTT with a folded final difference multiplier at 168,740 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Nonzero root streams terminated by a zero sentinel.",
+        "priority_evidence": "Credited standalone stage PR #128 at 168,740 exec_gas on the supplied research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/136",
+        "title": "ETHFALCON forward NTT in 165,064 gas with overlapping 16-bit lane stores and stack-fed final blocks",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Preloading the input address and twiddles for final transform blocks on the EVM stack.",
+        "priority_evidence": "Credited standalone stage PR #136 at 165,064 exec_gas on the supplied research branch."
+      }
+    ],
+    "discovery_basis": "Inspected the supplied research branch and open-pull snapshot dated 2026-12-09 12:19 UTC. Compared the credited core through #177, standalone forward and inverse stages #136 and #128, normalization #188, open core PRs #166, #190 and #198, and the pinned ZKNox implementation. The prior-art search was offline."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-ethcore-202612091219.json",
+    "reproduce": "Run pnp check research/submissions/r-ethcore-202612091219.json to rebuild with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin and run the pinned checker. Its 4 candidate paths and 6 reference paths give 398,271 exec_gas. The concrete worst-case witness replayed at 398,271 on revm.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-177-3ed3584d9c06-85283002fb3f",
+      "use": "Extended luclu’s complete fused verifier, including its radix-8 split, fused pointwise stage, twiddle identities and compact-range behavior.",
+      "importance": "Direct implementation parent for the complete verifier."
+    },
+    {
+      "id": "pr-176-55ee89dedd9d-2d63f2922bbf",
+      "use": "Inherited via PR #177. Forward stack scheduling in the first transform pass.",
+      "importance": "Contributes to the verifier architecture extended in this submission."
+    },
+    {
+      "id": "pr-158-f83469a43c28-63a20aac54cc",
+      "use": "Inherited via PR #177. Inline s2 range checks and centered-square accumulation in the first pass.",
+      "importance": "Contributes to the verifier architecture extended in this submission."
+    },
+    {
+      "id": "pr-155-298596a5692c-9ec64e0282d9",
+      "use": "Inherited via PR #177. Fused radix-8 forward transform, pointwise product and inverse transform.",
+      "importance": "Contributes to the verifier architecture extended in this submission."
+    },
+    {
+      "id": "pr-115-d01702f6db25-161aa55c2c92",
+      "use": "Inherited via PR #177. Pre-positioned modulus operands for forward butterflies and append-only first-pass stores.",
+      "importance": "Contributes to the verifier architecture extended in this submission."
+    },
+    {
+      "id": "pr-120-3da869ca58e9-a394afbb5a88",
+      "use": "Inherited via PR #177. Pre-positioned modulus operands and stack scheduling for inverse butterflies.",
+      "importance": "Contributes to the verifier architecture extended in this submission."
+    },
+    {
+      "id": "pr-128-befba22f198f-75df3fdbebab",
+      "use": "Adapted credited PR #128. Nonzero root streams terminated by a zero sentinel. https://github.com/MuncleUscles/pq-ratchets/pull/128",
+      "importance": "Directly informs the fused transform schedule."
+    },
+    {
+      "id": "pr-136-583fab211b88-23edb72a08f9",
+      "use": "Adapted credited PR #136. Preloading the input address and twiddles for final transform blocks on the EVM stack. https://github.com/MuncleUscles/pq-ratchets/pull/136",
+      "importance": "Directly informs the fused transform schedule."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The theorem compares success status and successful return bytes against the pinned verifier. Revert payloads and failure-path gas fall outside the equivalence claim. The metric covers execution in the zero-value Prague call frame. Deployment, transaction intrinsic gas, calldata charges and caller overhead are outside the score. The result is specific to the pinned 512-coefficient parameters and remains above the 25,000-gas hard bound."
+}

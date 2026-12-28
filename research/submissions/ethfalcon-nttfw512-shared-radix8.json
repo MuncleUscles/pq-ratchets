@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "One shared radix-8 subroutine for the ETHFALCON 512-point forward NTT at 244,330 gas",
+  "claim": "On the pinned ethfalcon-nttfw512-evm target the 2,138-byte Prague runtime (2,145-byte cap) uses 244,330 worst-case execution gas on a successful call. That is 310,891 gas (56.0%) below the 555,221-gas upstream baseline. The pinned evm-equivalence-v1 checker proves equal success flags and success return data for all calldata at zero value, and the maximum replays on revm (Anvil 1.7.1). Every butterfly is upstream's exact mulmod(V, S, q), addmod(U, q - V, q), addmod(U, V, q) with q = 12289. Lanes are read as upstream's and(shr(16j, w), 0xffff) and packed as upstream's xor(shl(16j, and(x, 0xffff))) chain. All 32 returned words are therefore the reference's own Z3 terms, and the success pair needs no solver call.",
+  "novelty": "This is the first rung on this target. Upstream copies the calldata, expands it to 512 words (twice: a checked Solidity loop, then an assembly loop), runs nine radix-2 layers that touch memory for every butterfly, then compacts. This rung runs the nine layers as three radix-8 passes through one shared stack subroutine, which the cap forces: three inlined radix-8 bodies do not fit next to a 1 KB twiddle table in 2,145 bytes. The subroutine is called with an explicit return label and leaves its eight outputs on the stack. Pass 1 (layers 1-3) reads its lanes straight from calldata with the block's word offset and lane shift precomputed below the frame. Pass 2 (layers 4-6) works at stride 8. Pass 3 (layers 7-9) runs two blocks per output word and packs both into the returndata word in place. Each coefficient makes 2 memory round trips instead of 9. The 73 seven-twiddle records are PUSH14 instructions after the code, so the code stays opcode-clean, and one CODECOPY places them; one MLOAD per block fetches all 7 twiddles. The source is Yul verbatim with the full annotated listing.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttfw512-evm/Reference.sol",
+      "relationship": "Defines the 512-point forward NTT over 16-bit compact lanes, the psirev table and the 555,221-gas baseline (ZKNoxHQ/ETHFALCON@5d60fa17, MIT)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/71",
+      "relationship": "Our ETHDILITHIUM forward-NTT rung, with the same term-identical approach and twiddle records. This rung adds the shared subroutine needed to fit the tighter cap and larger table."
+    }
+  ],
+  "research_direction": "Codesize-capped, proof-friendly NTT scheduling: stack-resident radix blocks with term-identical modular butterflies",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol forward NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function and twiddle table; the butterflies are reproduced exactly.",
+        "priority_evidence": "Pinned upstream commit, MIT."
+      }
+    ],
+    "discovery_basis": "Checked pnp list (no rung on this target, enrolled in PR #66) and every open pq-ratchets PR before writing; none targets ethfalcon-nttfw512-evm. Radix-2^k blocking is a standard technique; no priority is claimed for it."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttfw512-shared-radix8.json",
+    "reproduce": "solc 0.8.37 --strict-assembly --evm-version prague --bin on artifact.source (unoptimized Yul with one verbatim block, listing in comments) reproduces the bytecode. The pinned RatchetV1 checker (protocol 47db91f) reports exec_gas 244330 locally in seconds; pnp preflight PR_NUMBER --wait runs it isolated.",
+    "ratchet": "ethfalcon-nttfw512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2f5762345B235d6F9F0111aA15756Ec595A3b265",
+    "contributions": "The contributor (GitHub sh4den) directed the work. Claude (Anthropic) designed the pass schedule, the shared subroutine and the twiddle records, wrote the stack-scheduling assembler that emits the Yul, matched the output terms to the reference, and ran the differential tests and the pinned checker locally. Arithmetic and twiddles are upstream's (ZKNOX, MIT)."
+  },
+  "limitations": "Fixed benchmark: worst-case execution frame gas of successful zero-value Prague calls. It excludes intrinsic and failure-path gas and the rest of a Falcon verifier. Revert payloads are empty, which the theorem does not compare. The source is generated Yul verbatim, readable through its listing comments. The modular arithmetic is upstream's unchanged. The runtime is 7 bytes under the cap, so further unrolling needs code savings elsewhere. The 12,000-gas hard bound is not approached."
+}

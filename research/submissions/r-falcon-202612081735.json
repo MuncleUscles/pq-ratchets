@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Two ETHFALCON transforms in one word with a square-zero multiplier at 23,234 gas",
+  "claim": "The pinned local evm-equivalence-v1 checker proves equivalence to the degree-64 ETHFALCON reference for every calldata string at zero call value. It measured 23,234 worst-case successful Prague exec_gas and replayed the same 23,234 on revm. The Yul source rebuilds to 10,494 runtime bytes. Each invocation of the NTT and centered-norm kernel saves 342,034 gas against the 365,268-gas pinned reference and 3,972 against the 27,206-gas credited PR #47. This clears the 3,650-gas step by 322.",
+  "novelty": "PR #47 runs two lazy radix-8 transforms separately. They use the same twiddles, so this extension carries both through 192 word butterflies in place of 384 scalar butterflies. Let q = 12289 and let e be 2^128 times the inverse of 2^128 modulo q. Then e is one modulo q and e squared vanishes modulo 2^256. For a = s1 - c and b = s2, the input word is e*(a-b)+b. Linearity preserves that encoding through all six layers. A q-multiple at coefficient zero bounds the final representatives, using twice the previous a offset for the wider a-b input. For each transformed word p, p modulo q supplies NTT(a). Multiplying p by e in the EVM word and reducing modulo q supplies NTT(b). Reducing this second projection before multiplying by h makes the successful path provable. The implementation retains the credited padded norm. Open PR #6 fuses adjacent layers in two transforms and reports 137,722 corpus gas. The supplied snapshot contains no open claim using this square-zero encoding for the degree-64 kernel.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/47",
+      "relationship": "Credited 27,206-gas starting point. Supplies lazy radix-8 evaluation, index-zero q-multiple biasing and the padded centered-square accumulator."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+      "relationship": "The enrolled MIT reference fixes the verify ABI, canonicality rules, Falcon twiddles, norm bound, field equation and 365,268-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/6",
+      "relationship": "Earlier open two-layer fusion on this degree-64 kernel. Its description reports 137,722 corpus gas for two separate transforms."
+    }
+  ],
+  "research_direction": "Square-zero word arithmetic for simultaneous finite-field transforms on the EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/47",
+        "title": "Pass-0 padded 1-mul centeredSquare + single-K0 zero-offset ETHFALCON n = 64 NTT at 27,206 gas",
+        "authors": [
+          "hrishikeshio"
+        ],
+        "relationship": "Credited 27,206-gas starting point. Supplies lazy radix-8 evaluation, index-zero q-multiple biasing and the padded centered-square accumulator.",
+        "priority_evidence": "The research snapshot credits pr-47-b3482a912bfb-33c5e64089c9 at 27,206 gas and 500 points. Its record identifies PR #32 as the author's previous rung and carries the same attribution wallet."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+        "title": "ETHFALCON degree-64 NTT and norm verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "The enrolled MIT reference fixes the verify ABI, canonicality rules, Falcon twiddles, norm bound, field equation and 365,268-gas baseline.",
+        "priority_evidence": "Pinned baseline supplied with this run. The target metadata records reference bytecode SHA-256 d348c67c18526f8e2f878ea715d2cb2529f1a4c17a257b81aa16cfc0ad08251a."
+      }
+    ],
+    "discovery_basis": "Searched the supplied research-branch artifacts and records for degree-64 Falcon transform and norm techniques. Compared PR #47, its predecessors, the pinned reference and all 27 open PR descriptions in the 2026-12-08 17:35 UTC snapshot. PR #6 pairs layers at degree 64. PR #82 changes the degree-512 forward transform. PRs #76 and #98 change degree-512 normalization. The search was limited to the offline board materials."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/r-falcon-202612081735.json",
+    "reproduce": "pnp check research/submissions/r-falcon-202612081735.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The theorem covers success versus revert and the exact return bytes on success at zero call value. Revert payloads and failure-path gas are outside its scope. The score covers one successful Prague execution frame at degree 64. It excludes transaction and calldata charges, deployment, caller overhead and full Falcon-512 verification. The measured result is 11,234 gas above the enrolled hard bound."
+}

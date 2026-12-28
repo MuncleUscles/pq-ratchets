@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS 6-round GF(2^128) privacy PIOP sumcheck in 59,656 gas via byte-indexed SIGNEXTEND clmul64, fused calldata checks, and direct transcript packing",
+  "claim": "Reaches 59,656 Prague worst-case execution gas on leanpcs-privacy-piop-sumcheck-evm (down 131,363 gas, 68.8%, from the live best of 191,019 gas in PR #109, and down 216,371 gas, 78.4%, from the 276,027-gas baseline; 1,354 B runtime code under the 2,048 B cap), proved equivalent to the pinned reference (reference_hash 6fc040e9e322c592f4e71d55a16f92686e53928457d206bc8d471e603a4d87cd) by evm-equivalence-v1 via byte-indexed SIGNEXTEND carry-less multiplication, unrolled zero-copy sumcheck rounds, and direct packed transcript writes.",
+  "novelty": "Replaces the reference 64-iteration bit-serial clmul64 loops, 18-word memory copy, loop-indexed transcript writes, and Solidity ABI overhead with a single-file Yul implementation (1,354 B, solc 0.8.37 --strict-assembly, optimizer disabled): (1) pcl(a, b) computes all 64 partial products of 64-bit halves in 8 outer shifts of a against 8 pre-shifted copies b << (8k + 7) using signextend(k, a << s), preserving bit-for-bit Karatsuba and GF(2^64) reduction term structure with the reference; (2) all 20 top-128 zero checks and selector verification are fused into one OR-tree after calldatasize() < 740 without copying sumcheckPolys to memory; (3) all 6 sumcheck rounds are unrolled, hashing each round directly from 0x00..0x7f via calldatacopy(32, off, 96), reusing (a0, a1, a0 ^ a1) across both mulfield calls per round, and writing shl(128, state) directly into the 16-byte-strided packed pcsClaim buffer at 0xa0..0xff so the final 160-byte keccak256 needs zero MLOAD/OR repacking; and (4) eq(running, fe) matches the reference operand ordering so the symbolic simplifier skips the success path pair directly (0.2s Z3).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Pinned upstream specification defining the 6-round GF(2^128) privacy PIOP sumcheck, Fiat-Shamir transcript, and PCS_claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+      "relationship": "Pinned 276,027-gas Solidity reference that this rung is proved equivalent to."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+      "relationship": "Credited rung on sibling target leanpcs-gf128-mulfield-coset8-evm introducing the byte-indexed signextend(k, a << s) clmul64 pattern that preserves Z3 term identity with the reference."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/109",
+      "relationship": "Prior credited rung (live best at 191,019 gas) sharing a single 64-bit coefficient loop across the three Karatsuba products in Solidity."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/102",
+      "relationship": "Open PR on leanpcs-privacy-piop-sumcheck-evm reporting 227,643 gas using a two-op mask inside the single-bit clmul64 loop."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/107",
+      "relationship": "Open PR on leanpcs-privacy-piop-sumcheck-evm reporting 197,403 gas via 8x loop unrolling in Solidity."
+    }
+  ],
+  "research_direction": "Byte-indexed SIGNEXTEND carry-less multiplication and zero-copy Fiat-Shamir transcript packing for plain-EVM GF(2^128) sumcheck verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS EIP draft (verifyPrivacyPiop)",
+        "authors": [
+          "leanEthereum/leanPCS contributors"
+        ],
+        "relationship": "Upstream specification pinned by target.json.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+        "title": "pq-ratchets Reference.sol for leanpcs-privacy-piop-sumcheck-evm",
+        "authors": [
+          "MuncleUscles/pq-ratchets maintainers"
+        ],
+        "relationship": "Exact reference implementation and 276,027-gas baseline.",
+        "priority_evidence": "Enrolled target baseline on MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/69",
+        "title": "GF(2^128) coset-8 MULFIELD fold in 20,166 gas",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Prior credited rung on sibling target leanpcs-gf128-mulfield-coset8-evm using byte-indexed signextend(k, a << s) masks for term-identical clmul64.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-07."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/109",
+        "title": "Shared coefficient loop for three leanPCS Karatsuba products at 191,019 gas",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Live best credited rung on leanpcs-privacy-piop-sumcheck-evm (191,019 gas), superseded by this 59,656-gas Yul rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      }
+    ],
+    "discovery_basis": "Checked live frontiers and all open and merged PRs on MuncleUscles/pq-ratchets on 2026-12-08: merged PR #109 holds the live best at 191,019 gas (shared bit-serial loop in Solidity), and open PRs #102 (227,643 gas) and #107 (197,403 gas) also keep bit-serial Solidity loops. Adapted the term-identical byte-indexed SIGNEXTEND clmul64 pattern from PR #69 to 1-lane Karatsuba multiplication, fused calldata validation, unrolled rounds, and direct 16-byte-strided transcript packing for verifyPrivacyPiop."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-signextend-unrolled.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-signextend-unrolled.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled; compiler block {language: Yul, optimize: false, optimize_runs: 200, via_ir: false}) and validates schema and codesize; local evm_miter diagnostic (z3-solver 5.5.0, no anvil) verified all 21 corpus vectors and proved symbolic equivalence across 5 reference / 3 candidate paths (9 skipped, 6 bv, 0.2s Z3) at 59,656 worst-case Prague exec_gas; pnp preflight PR_NUMBER --wait runs the authoritative pinned checker with revm.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "contributions": "Designed and implemented the Yul candidate (fused validation, unrolled zero-copy rounds, direct packed transcript writes, and 1-lane Karatsuba SIGNEXTEND pcl), compiled with solc 0.8.37+commit.f401782d, and verified equivalence and gas locally against evm_miter.py with AI coding assistance."
+  },
+  "limitations": "Equivalence covers the success/revert outcome and the 64-byte return value for all calldata at call value 0; revert payloads and revert-path gas are not compared, and separate reference revert checks are merged into two branches. The metric is worst-case Prague execution gas over successful calls (straight-line after the two revert guards). At 59,656 exec_gas this rung remains well above the 3,500 hard bound and makes no optimality claim. Local verification ran without revm/anvil; the hosted preflight is authoritative."
+}

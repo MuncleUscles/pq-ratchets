@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON inverse NTT (n = 512) at 203,986 worst-case gas: in-place Gentleman-Sande butterflies, derived twiddles and store-packed output",
+  "claim": "The ethfalcon-nttinv512-evm kernel (upstream ZKNox ETHFALCON _ZKNOX_NTTINV_vectorized with the n^-1 scaling, falcon_checkCompactRange, _ZKNOX_NTT_Expand and _ZKNOX_NTT_Compact, n = 512, q = 12289, full size) uses at most 203,986 execution gas on successful Prague EVM calls, 386,396 gas (65.45%) below the 590,382 of the pinned reference and 32,335 gas (13.68%) below the 236,321 of the live frontier, merged pull request 83 (a rung on it needs at most 230,421). The runtime is 2,346 bytes, within the 2,378-byte max_codesize. It is rebuilt byte for byte from the artifact's single-file Yul source (29,434 characters, SPDX-License-Identifier: MIT; a Yul object whose verbatim block holds the hand-scheduled code, preceded by its full instruction listing) by solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled); I confirmed the rebuild with both the macOS and the linux-amd64 binaries. The pinned evm-equivalence-v1 checker, run locally, proves that for all calldata shorter than 2^32 bytes at zero call value both runtimes return the same success flag and, on success, the same 1,024 bytes, and reproduces the maximum on a concrete revm witness. Like the reference, the candidate reverts exactly when a 16-bit lane is >= q; it has three paths (two reverts, one success) and no input-dependent branch on the success path, so 203,986 is the gas of every successful call. All 32 returned words are the reference's own terms after the checker's simplification, so the successful pair needs no solver; the whole local check takes about 25 seconds. Like the reference, the contract is not payable.",
+  "novelty": "The live frontier on this target is PR 83 (sh4den, 236,321 gas, merged 2026-12-07 21:47 UTC), after PR 74 (sh4den, 259,793 gas). I read only their titles and did not use their code. The arithmetic is upstream's, term for term: a[j] = addmod(U, V, q), a[j+t] = mulmod(addmod(U, sub(q, V), q), S, q) with upstream's psirev values, then a[i] = mulmod(a[i], nm1modq, q). What is new: (1) An in-place Gentleman-Sande butterfly of 57 gas plus 3 per non-chained input: it uses that the checker's simplifier sorts the operands of ADDMOD and MULMOD (checked), computes one output with DUPs and the other by consuming U and V, and writes the first output into U's slot with the SWAP that brings U up, so no POP or dead value remains; an exact dynamic program over the order of the 12 butterflies of a radix-8 block and over which output stays on top gives 7 extra SWAPs per block. (2) The 7 twiddles of a pass-1 or pass-2 block come from one 2-byte entry B = psirev[4(m+i)] of a 144-byte table: psirev[m+i] = B^4, psirev[2(m+i)] = B^2, psirev[2(m+i)+1] = B^2 w4, psirev[4(m+i)+1..3] = B w4, B w8, B w8 w4 (w4 = psirev[1], w8 = psirev[2]; verified on the whole inverse table), computed with MULMOD on constants. (3) Pass 1 reads its lanes straight from calldata and runs upstream's SWAR range test on the same words, reverting after the pass. (4) Store-packed output: the checker's simplifier turns upstream's compact word xor(shl(16j, and(v_j, 0xffff))) into the concatenation of the low 16 bits of the 16 lanes (checked), so each scaled coefficient is written with one MSTORE whose low 2 bytes land on its lane, instead of mask, shift and XOR. The 30 high bytes of each store are overwritten by later lanes: blocks run with the word index descending and the lane index ascending, and a gap word before each group of 4 words absorbs the rest; one MCOPY per group then moves the finished words into the returned buffer.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream _ZKNOX_NTTINV_vectorized, its inverse psirev table, nm1modq scaling and falcon_checkCompactRange (MIT, ZKNOX) at the pinned commit: every arithmetic expression, twiddle value and the SWAR range test of the candidate are upstream's; the source keeps the MIT licence and ZKNOX notice so upstream can merge it."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_utils.sol",
+      "relationship": "Upstream _ZKNOX_NTT_Expand and _ZKNOX_NTT_Compact (MIT, ZKNOX), whose lane semantics the candidate keeps and whose memory round trips it removes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/bbe68ea110bd0baa5a49ed4de08d97387bc571b5/baselines/ethfalcon-nttinv512-evm/Reference.sol",
+      "relationship": "The pinned reference harness fixes the ABI nttInv(uint256[32]), the revert condition and the 32-word output; its worst case is the 590,382-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/47db91f27e8b8b750ddd44c251fd1539e3932a6a/ratchet/evm_miter.py",
+      "relationship": "The pinned checker skips a successful pair when every returned chunk is the same term and reads a 32-byte chunk assembled from several stores as the simplified concatenation of its bytes; the candidate relies on both."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/83",
+      "relationship": "Merged rung on this target by sh4den at 236,321 gas (ledger id pr-83-e45a415db9a2-1d0cf9ab18d2), the live frontier: searched in-place Gentleman-Sande butterflies, MSIZE passes and stack-resident output words (from its title). Title read only, code and record not read, so it is not declared as a dependency. This rung is 32,335 gas lower, beyond the 5,900-gas minimum step (threshold 230,421); open PR 85 (PowerVANO, 241,049 gas, title read only) also targets this ratchet."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/74",
+      "relationship": "Earlier merged rung on this target by sh4den at 259,793 gas (ledger id pr-74-2139924f3dfd-920d85ebb6f2): a shared Gentleman-Sande radix-8 subroutine. Title read, code not used, so it is not declared as a dependency."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+      "relationship": "Credited rung by PowerVANO on another ratchet that documented the term-matching approach (keep the checked terms identical to the reference). Idea used, no code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/79",
+      "relationship": "Independently developed: pull request 79 (instasamer, opened 2026-12-07 20:03 UTC, merged 21:19 UTC) describes a similar in-place butterfly (one output left in an input's slot, the other on top) for the forward ETHDILITHIUM target. Its title was visible in my pull-request listings while this rung was built (20:18 to 20:28 UTC); I read its description only after this rung was finished, and used none of its code."
+    }
+  ],
+  "research_direction": "Term-matched, hand-scheduled inverse NTT for FN-DSA (Falcon-512) verification on the Prague EVM for upstream ETHFALCON",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol, _ZKNOX_NTTINV_vectorized",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function (MIT) whose butterfly expressions, twiddles and scaling the candidate keeps; only the schedule and the data movement change.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17, enrolled by the track (PR 66) before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/74",
+        "title": "ethfalcon-nttinv512-evm: shared Gentleman-Sande radix-8 inverse NTT at 259,793 gas",
+        "authors": [
+          "sh4den"
+        ],
+        "relationship": "Earlier merged rung on the same target, with a three-pass radix-8 structure; not read beyond its title.",
+        "priority_evidence": "Opened 2026-12-07 19:46 UTC and merged 20:51:19 UTC, before this pull request."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/83",
+        "title": "ethfalcon-nttinv512-evm: searched in-place GS butterflies, MSIZE passes, stack-resident output words at 236,321 gas",
+        "authors": [
+          "sh4den"
+        ],
+        "relationship": "Live frontier on the same target (merged); not read beyond its title.",
+        "priority_evidence": "Opened 2026-12-07 21:31 UTC and merged 21:47:54 UTC, after this rung was built (20:28 UTC) and before this pull request."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/22",
+        "title": "A packed-row 3-round Keccak-f[1600] slice at 6,691 worst-case EVM gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "Term-matching approach on an Epoch 1 ratchet; idea reused, no code.",
+        "priority_evidence": "Merged before this contribution."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 at 22:01 UTC listed the pull requests of MuncleUscles/pq-ratchets on ethfalcon-nttinv512-evm: PR 83 (merged 21:47:54 UTC, 236,321 gas) is the live frontier, PR 74 (259,793) an earlier merged rung, PR 85 (241,049) open. Read the pinned Reference.sol and target.json and the upstream file at the pinned commit. Radix-8 NTT passes, stack scheduling, twiddle recurrences and overlapping stores are standard techniques and are not claimed as new; the contribution is their arrangement under the term-identity constraint (operand-order freedom, store-packed lanes the checker reads as upstream's word), the exact schedule, its exact worst case and the record of what the pinned checker accepts. I did not search private repositories."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-nttinv512-inplace-radix8.json",
+    "reproduce": "pnp check research/submissions/falcon-nttinv512-inplace-radix8.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled) and, with python3, z3-solver 5.5.0.0 and Anvil 1.7.1, runs the local evm-equivalence-v1 diagnostic, which reports metric_value 203986 in about 25 seconds; pnp export-source research/artifacts/falcon-nttinv512-inplace-radix8.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x283094CaDEc3919f34718C5ec47691e5B5512646",
+    "contributions": "Designed, generated and tested by an AI coding agent (Claude) operated by using-system: the butterfly sequence, the twiddle identities and table, the store-packed output and its write order, the dynamic-programming scheduler and assembler that emit the code, a concrete comparison against the reference on revm and in the checker's interpreter (corpus plus random valid and out-of-range inputs), and the experiments on which forms keep the checker's terms identical. The arithmetic expressions, twiddle values and range test are ZKNOX's upstream code (MIT); the artifact's source keeps the MIT licence and ZKNOX notice; this record is contributed under Apache-2.0."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata at zero call value; revert payloads (empty in both) and gas on reverting calls are not compared. The figure is a local diagnostic until the hosted preflight confirms it. Term identity, including the operand-order freedom and the store-packed words, was found by experiment with z3-solver 5.5.0.0; another z3 version could simplify differently. The source is a Yul object around hand-scheduled bytecode with its instruction listing as comments, which is harder for upstream to review than structured Yul; the Python generator that emits it is not part of the artifact. The candidate is a standalone contract with the reference's ABI, not a drop-in replacement for upstream's internal _ZKNOX_NTTINV_vectorized(uint256[] memory). The result is 191,986 gas above the hard bound of 12,000. Nothing here is a security statement about Falcon."
+}

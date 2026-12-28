@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Lazily reduced, stack-scheduled WHIR fold at 5,235 worst-case EVM gas",
+  "claim": "On the pinned whir-pcs-fold-evm target the 2,547-byte Prague runtime uses 5,235 worst-case execution gas on a successful call, down 18,160 gas (77.6%) from the live best of 23,395 and 122,607 gas (95.9%) from the 127,842 baseline. The pinned evm-equivalence-v1 checker proves equal success flags and success return data for all calldata at zero value. It found one successful path, and the maximum replays on revm (Anvil 1.7.1).",
+  "novelty": "The live rung performs one MULMOD/ADDMOD per term and reduces each coefficient mod p. This rung removes every modular reduction except the five final MODs. Field elements are kept as unreduced 256-bit integers. Differences add a multiple of p sized by interval analysis, which keeps every intermediate nonnegative and below 2^216. The challenge limbs are used unreduced (48-bit chunks, congruent mod p). Multiplication by alpha uses the linear map d -> sum_j d_j (X^j alpha). The five shifted vectors X^j alpha mod X^5+X^2-1 have only nine distinct entries, computed once per round with four subtractions and kept on the stack. Each pair is then 25 plain MUL/ADD with DUP operands and no subtraction. Hand-written EVM with a symbolic stack model removes the compiler's stack shuffling. All length, selector and canonicity checks are folded into a single JUMPI, and each round's challenge is extracted directly from the stack.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/targets/whir-pcs-fold-evm/Reference.sol",
+      "relationship": "Defines the field, transcript, canonical decoder, fold order, return data and the 127,842-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/whir-inplace-fold.json",
+      "relationship": "Live best (23,395 gas, PR #1): in-place layer with fully reduced MULMOD/ADDMOD schoolbook products. This rung replaces reduction-per-term with lazy integer accumulation and a per-round shifted-challenge basis."
+    }
+  ],
+  "research_direction": "Lazy modular reduction and stack scheduling for small-prime extension-field folding on the EVM",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Checked the live Studionet frontier (pnp list), all open and merged pq-ratchets PRs and the pinned reference before writing. No other whir-pcs-fold-evm rung was open. Lazy reduction and Kronecker-style shifted bases are standard techniques in finite-field software; no priority claim is made for them, only for this checker-proven EVM schedule.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/targets/whir-pcs-fold-evm/Reference.sol",
+        "title": "WHIR-style KoalaBear folding reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the complete function optimized and its behavioral specification.",
+        "priority_evidence": "Public reference in protocol commit 414524c6, predating this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/whir-inplace-fold.json",
+        "title": "In-place WHIR fold (live best, 23,395 gas)",
+        "authors": [
+          "pq-ratchets PR #1 contributor"
+        ],
+        "relationship": "Prior credited rung that this submission improves on.",
+        "priority_evidence": "Merged to research and credited on Studionet before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-lazy-stack-fold.json",
+    "reproduce": "python3 asm.py NAME regenerates the bytecode from the generator embedded in the artifact source. pnp check research/submissions/whir-lazy-stack-fold.json runs the static checks. The pinned checker (ratchet/run.py evm-equivalence-v1 in the RatchetV1 image, protocol 414524c6) reports exec_gas 5235 locally; pnp preflight PR_NUMBER --wait runs it isolated.",
+    "ratchet": "whir-pcs-fold-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2f5762345B235d6F9F0111aA15756Ec595A3b265",
+    "contributions": "The contributor (GitHub sh4den) directed the work. Claude (Anthropic) designed the lazy-reduction schedule, wrote the stack-tracking EVM generator and a Python mini-EVM differential tester, and ran the pinned checker image locally."
+  },
+  "limitations": "This is one fixed eight-point benchmark. It measures worst-case execution frame gas of successful zero-value calls under Prague, and excludes intrinsic, deployment and failure-path gas and a full WHIR verifier. Revert payloads differ from the reference (empty revert), which the equivalence theorem does not compare. The lazy bounds are specific to p = 2^31 - 2^24 + 1, 48-bit challenge chunks and three rounds. A two-lane packed variant was cheaper, but Z3 returned unknown on it, so it is not submitted. The 3,000-gas hard bound is not an optimality claim."
+}

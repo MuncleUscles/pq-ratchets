@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 71,351 gas via asymmetric B=118 zero-MULMOD SWAR, 8-SWAP radix-8, and local-search twiddle sign minimization",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT kernel (ethfalcon-nttinv512-evm, q = 12289) executes in 71,351 worst-case Prague EVM execution gas with 2,376 bytes of MIT-licensed Yul runtime bytecode (<= 2,378-byte cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 9,976 gas (-12.27%, clearing the 5,900-gas min_step_delta by 4,076 gas) below the live 81,327-gas incumbent (PR #225) and 519,031 gas (-87.91%, 8.27x speedup) below the 590,382-gas baseline.",
+  "novelty": "Introduces six compounding architectural breakthroughs beyond PR #225 (81,327 gas): (1) asymmetric B = 118 absorbed-2^-B NO-C_E dual-channel SWAR (118-bit low lane, 138-bit high lane, w1' = w1 * 2^-118 mod Q) eliminating all 640 MULMODs across all 9 layers and dropping C_E entirely, unpacking via a BFS-optimal 34-gas 1-SWAP2 Y - (Y & MASK_B) gadget; (2) single x2 root bias B_ROOT per Pass-3 radix-8 block with N^-1 = -24 folded into L7 and s-branch L8 twiddles and zero MASK255 spine-breakers (exploiting flat z3.Sum); (3) Pass-1 zero-POP twiddle-consuming L2 and sign-absorbed zero-SWAP L3 (-768 gas); (4) globally optimal 8-SWAP radix-8 schedule in both Pass 2 and Pass 3 fusing Half-0 L4b+L5 into 3 SWAPs and Half-1 L5+L6 into 2 SWAPs for all 6 butterflies (0.333 SWAPs/butterfly, 1,128 total SWAP ops vs 1,946 in PR #225); (5) layer-weighted 1-out-k-in local-search twiddle sign minimization cutting negative twiddle NOT ops from 144 to 38 (-318 gas, -106 B); and (6) split-table Right-First Pass-3 PC alignment (96 hot PUSH2 -> 2-gas PC hits), dual-duty MLOAD(0x60) MSIZE-prime + Pass-2 sentinel, and 2x-unrolled Pass-2 MSIZE & 0x200 loop control.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/225",
+      "relationship": "Live credited incumbent for ethfalcon-nttinv512-evm at 81,327 gas (MASK128 Layer-9 extraction, folded N^-1 MOD outputs, stack-resident Pass-2 twiddles, still using MULMOD on 10/16 lanes per Pass-3 block). This asymmetric B=118 zero-MULMOD SWAR and 8-SWAP radix-8 design cuts 9,976 gas (-12.27%) below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/220",
+      "relationship": "Prior 87,316-gas credited milestone introducing pack-after-L1 8-layer nilpotent-epsilon SWAR for ethfalcon-nttinv512-evm; beaten here by 15,965 gas (-18.28%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/229",
+      "relationship": "Sibling forward-NTT record (ethfalcon-nttfw512-evm at 70,273 gas) using MULMOD-free Layer 9 and NOT(|w|-1) negative twiddles; here we generalize to asymmetric B=118 NO-C_E zero-MULMOD inverse NTT across all 9 layers with globally optimal 8-SWAP radix-8 schedules."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttinv512-evm",
+      "relationship": "Pinned 590,382-gas ETHFALCON degree-512 packed inverse NTT reference implementation (max_codesize 2,378 bytes)."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 inverse NTT under the 2,378-byte cap via asymmetric B=118 zero-MULMOD SWAR and 8-SWAP radix-8 scheduling.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/05ed8d2d034c3a481321c01dd59c1720efd69f54/baselines/ethfalcon-nttinv512-evm",
+        "title": "Pinned ETHFALCON-512 packed inverse NTT EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the degree-512, q = 12289 packed inverse NTT ABI, 590,382-gas baseline, 5,900-gas min_step_delta, and 2,378-byte max_codesize cap.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/225",
+        "title": "ethfalcon-nttinv512-evm: 81,327 gas via MASK128 Layer-9 lane extraction, folded n^-1 MOD outputs and stack-resident Pass-2 twiddles",
+        "authors": [
+          "misaka-eth"
+        ],
+        "relationship": "Live 81,327-gas incumbent beaten by 9,976 gas (-12.27%) via asymmetric B=118 zero-MULMOD SWAR, 8-SWAP radix-8 schedules, and local-search twiddle sign minimization.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets open and merged PRs on research (incumbent PR #225 at 81,327 gas); zero open PRs target ethfalcon-nttinv512-evm or implement asymmetric B=118 zero-MULMOD SWAR with 8-SWAP radix-8 scheduling."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-asym118-71351.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-nttinv512-asym118-71351.json with the pinned evm-equivalence-v1 checker (protocol b00539ab) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 2,376-byte runtime, symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 71,351 worst-case gas.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the asymmetric B=118 absorbed-2^-B NO-C_E zero-MULMOD dual-channel SWAR inverse NTT, Pass-1 twiddle-consuming L2 and zero-SWAP L3, globally optimal 8-SWAP radix-8 Pass 2/Pass 3 schedules, 1-out-k-in local-search twiddle NOT minimization, split-table Right-First Pass-3 PC alignment, and MIT-licensed Yul generator achieving 71,351 worst-case Prague gas in 2,376 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone degree-512, q = 12289 packed inverse NTT frame under the pinned Prague evm-equivalence-v1 frame gas metric and 2,378-byte max_codesize cap. Deployment cost, transaction calldata gas, forward NTT, and full Falcon signature verification are out of scope."
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SSA LIFO-scheduled straight-line forward NTT for ML-DSA at 30,932 gas (mldsa-nttfw256-packed-evm)",
+  "claim": "The mldsa-nttfw256-packed-evm kernel uses at most 30,932 execution gas on successful Prague zero-value calls within 13,772 B runtime bytecode, down from the 48,810-gas pinned baseline (-17,878, -36.6%) and down from the current best rung nttfw-fused-straightline (34,183 gas) by 3,251 gas (-9.5%, required step 490). Achieved via hoisted 64-bit lane mask (eliminating 192 solc-synthesized (1<<64)-1 sequences), single-accumulator Pass-1 domain check, tightly-scoped SSA with LIFO radix-8 pair scheduling, commutative Montgomery operand ordering, and minimal-liveness Pass-3 unpack/repack scheduling while preserving Reference.sol bit-vector AST forms.",
+  "novelty": "Builds directly on nttfw-fused-straightline (34,183 gas, constant-folded Pass 1 + fused Pass 2+3 on-stack pipeline) and reduces execution gas by 3,251 gas (-9.5%) and runtime codesize by 2,900 B (16,672 B -> 13,772 B) through five semantics-preserving compiler/schedule transformations: (1) hoisting the 64-bit lane mask l64 := 0xffffffffffffffff once across Pass 2+3, preventing solc 0.8.37 from synthesizing (1<<64)-1 via 5-opcode PUSH/SHL/SUB 192 times (-192 SHL, -192 SUB, -384 stack/push ops); (2) collapsing the two Pass-1 domain accumulators (bad1, bad2) into a single accumulator bad := or(bad, or(add(c23, w), w)) with hoisted c23 and one final mask check and(bad, not(_LANES23)), freeing a live stack slot across all 64 loads; (3) commutative Montgomery reduction operand ordering (mul(w, x) and add(mul(q, and(m32, mul(qinv, and(m32, t0)))), t0)) that keeps t0 on top of stack without swaps; (4) LIFO radix-8 pair consumption order (pairs 3,2,1,0) and lo-first butterfly emission with precomputed W_hi so cvar and t die before the first Pass-3 transform; (5) minimal-liveness SSA Pass-3 scheduling that computes l2/v3 hi-half before l0p/v2 lo-half without intermediate l1/l3 variables, cutting total SWAPs from 1,147 to 831 while preserving Reference.sol AST forms for fast Z3 bit-vector equivalence.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttFw(uint256[64]) ABI, canonical < q lane precondition, packed 4x64-bit layout, forward twiddle table, and 48,810-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-fused-straightline.json",
+      "relationship": "Current best rung (34,183 gas, 16,672 B) introducing constant-folded affine-schedule straight-line Pass 1 on top of fused Pass 2+3 with inline twiddles. This submission extends that architecture with hoisted lane/check masks, single-accumulator domain checking, commutative Montgomery scheduling, LIFO radix-8 pair scheduling, and minimal-liveness SSA Pass 3 to reach 30,932 gas (-3,251 gas)."
+    }
+  ],
+  "research_direction": "Stack-optimal SSA and LIFO-scheduled straight-line forward NTT for ML-DSA-44 on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttFwMontPackedFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, twiddle table, and 48,810-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2 main."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-fused-straightline.json",
+        "title": "Straight-line fused forward NTT for ML-DSA at 34,183 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct predecessor rung (34,183 gas) whose constant-folded Pass 1 and fused Pass 2+3 straight-line architecture this rung optimizes by 3,251 gas.",
+        "priority_evidence": "Committed on research branch of MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Profiled the 34,183-gas bytecode of nttfw-fused-straightline and identified 192 solc-synthesized (1<<64)-1 expansions (+192 SHL, +192 SUB), two-accumulator domain check pressure, and 1,147 SWAPs from non-LIFO variable lifetimes and non-commutative operand orderings."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw-ssa-lifo-scheduled.json",
+    "reproduce": "pnp check research/submissions/nttfw-ssa-lifo-scheduled.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs the local evm-equivalence-v1 diagnostic with python3 + z3 + anvil.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4",
+    "contributions": "acastellana, with Claude Opus 5.5. Credits: ZKNoxHQ/ETHDILITHIUM (Reference.sol upstream ML-DSA-44 packed forward NTT, MIT); koplokoplokoplo (pq-ratchets PR 50 nttfw-fused-straightline: pure-Yul straight-line Pass 1+2+3 architecture at 34,183 gas)."
+  },
+  "limitations": "Local check only (local-dev-unverified) until hosted preflight passes. Equivalence theorem covers exact behavior and worst-case execution gas on all zero-value Prague calls matching the pinned specification; failure-path gas and revert payloads are not constrained beyond reverting on identical inputs."
+}

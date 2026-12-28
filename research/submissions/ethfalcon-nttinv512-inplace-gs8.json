@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON 512-point inverse NTT at 236,321 gas: searched in-place Gentleman-Sande butterflies, MSIZE-appended passes, stack-resident output words",
+  "claim": "On the pinned ethfalcon-nttinv512-evm target the 2,149-byte Prague runtime (2,378-byte cap) uses 236,321 worst-case execution gas on a successful call. That is 23,472 gas (9.0%) below the live best of 259,793 (PR #74) and 354,061 gas (60.0%) below the 590,382-gas upstream baseline. The pinned evm-equivalence-v1 checker proves equal success flags and success return data for all calldata at zero value, and the maximum replays on revm (Anvil 1.7.1). The lane range check is upstream's falcon_checkCompactRange. Every butterfly is upstream's exact addmod(U, V, q) and mulmod(addmod(U, q - V, q), S, q), every lane upstream's mulmod(x, 12265, q) packed by upstream's xor(shl(16j, and(x, 0xffff))) chain, so all 32 returned words are the reference's own Z3 terms.",
+  "novelty": "Three changes to the shared radix-8 design of PR #74, all keeping upstream's terms. (1) Butterflies in place: the old subroutine copied both operands for every butterfly and parked the results back with SWAP+POP (64 gas). Here a butterfly whose operands are the top two stack items computes the difference term from copies and then consumes both operands for the sum (54 gas); one with a single operand on top costs 62. A beam search (width 8,000) over butterfly order, twiddle lifetime and SWAP arrangement, with a terminal cost for the order the caller needs, picks the schedule: 842 gas of butterflies, twiddles and swaps per radix-8 block. (2) Passes 1 and 2 append their outputs at MSIZE (MSIZE MSTORE, 5 gas) instead of computing addresses; block order and lane positions are folded into the next pass's constant offsets and the twiddle records are reordered to match. Pass 1 loads each 16-bit lane top-aligned from calldata (shr(240, calldataload(o))), which simplifies to the same byte terms as upstream's mask-and-shift. (3) Pass 3 keeps the eight output words of a 16-block group as XOR accumulators on the stack below the subroutine frame; the subroutine returns its outputs in an order where each accumulator sits at a constant depth of 12, so each lane costs scale, mask, shift, XOR and SWAP+POP instead of an MLOAD/XOR/MSTORE round trip.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttinv512-evm/Reference.sol",
+      "relationship": "Defines the 512-point inverse NTT, the compact range check, the psirev table, n^-1 and the 590,382-gas baseline (ZKNoxHQ/ETHFALCON@5d60fa17, MIT)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/74",
+      "relationship": "Our previous rung (259,793 gas, live best): shared Gentleman-Sande radix-8 subroutine. This rung keeps its pass structure and twiddle records and replaces the butterfly scheduling, the memory traffic and the output packing."
+    }
+  ],
+  "research_direction": "Codesize-capped, proof-friendly NTT scheduling: stack-resident radix blocks with term-identical modular butterflies",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol inverse NTT",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function, twiddle table and n^-1; the butterflies and scaling are reproduced exactly.",
+        "priority_evidence": "Pinned upstream commit, MIT."
+      }
+    ],
+    "discovery_basis": "Checked pnp list (live best 259,793, our PR #74) and every open pq-ratchets PR before writing; none targets ethfalcon-nttinv512-evm. Beam search over instruction schedules and MSIZE-based appends are known techniques; no priority is claimed for them."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-inplace-gs8.json",
+    "reproduce": "solc 0.8.37 --strict-assembly --evm-version prague --bin on artifact.source (unoptimized Yul with one verbatim block, listing in comments) reproduces the bytecode. The pinned RatchetV1 checker (protocol 47db91f) reports exec_gas 236321 locally in seconds (6 success pairs skipped as term-identical); pnp preflight PR_NUMBER --wait runs it isolated.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2f5762345B235d6F9F0111aA15756Ec595A3b265",
+    "contributions": "The contributor (GitHub sh4den) directed the work. Claude (Anthropic) designed the in-place butterfly forms, the schedule search, the MSIZE pass layout and the stack-resident packing, wrote the assembler that emits the Yul, matched the output terms to the reference, and ran the differential tests and the pinned checker locally. Arithmetic, twiddles and n^-1 are upstream's (ZKNOX, MIT)."
+  },
+  "limitations": "Fixed benchmark: worst-case execution frame gas of successful zero-value Prague calls. It excludes intrinsic and failure-path gas and the rest of a Falcon verifier. Revert payloads are empty, which the theorem does not compare. The source is generated Yul verbatim, readable through its listing comments. Memory grows to about 35 KB (MSIZE appends), which is included in the measured gas. The modular arithmetic is upstream's unchanged. The 12,000-gas hard bound is not approached."
+}

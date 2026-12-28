@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 81,327 gas via MASK128 Layer-9 lane extraction, folded n^-1 MOD outputs and stack-resident Pass-2 twiddles",
+  "claim": "Full n = 512, q = 12289 ETHFALCON inverse NTT (nttInv(uint256[32]), selector 0xd477f5cb) executes in 81,327 worst-case Prague EVM execution gas with 2,231 bytes of MIT-licensed Yul runtime bytecode (<= 2,378-byte cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 5,989 gas (-6.86%, 1.015x the 5,900-gas min_step_delta) below the live 87,316-gas incumbent (PR #220) and 509,055 gas (-86.2%) below the 590,382-gas ZKNox baseline.",
+  "novelty": "Keeps PR #220's pack-after-L1 8-layer nilpotent-epsilon SWAR (atom-matched L1 ADDMOD, zero-MOD L2..L8) and rebuilds the tail: (1) Layer 9 per lane pair computes one spine xc = (X + 2B) & MASK255 (MASK255 kept on the stack; replaces B + ((X+B) & MASK255) and the PUSH0 MLOAD mask), then d = xc - Y and s = xc + Y; even lanes reduce the full word, odd lanes are extracted with & MASK128 (the forward PR #221 trick, valid since EPS has zero low 128 bits and 0 <= M_x +- M_y + 2B_lo < 2^128), removing all 256 Pass-3 MUL(EPS) and the separate (X+Y+B)/(X+B-Y) recomputation; (2) n^-1 = 12265 is folded into the four Pass-3 Layer-7 twiddles and the two sum-sum Layer-8 twiddles (signed representatives, sign absorbed by SUB order / load order), so 6 of 16 lanes per block finish with a bare MOD q and 6 more use w9 = 1479 instead of n^-1*w9; (3) Pass 2 keeps its four Layer-4 twiddles on the stack (no per-outer MSTORE / per-block MLOAD) with a beam-searched DUP/SWAP schedule (463.5 gas per radix-8 block). Interval-shadow execution over the bytecode (butterfly trees => exact intervals) confirms X+2B in [0,2^255), odd-lane sums in [0,2^128) and every MOD/MULMOD operand in [0,2^256).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/220",
+      "relationship": "Live 87,316-gas incumbent (playfaculty): pack-after-L1 8-layer nilpotent-epsilon SWAR. This rung keeps its Pass 1 and Layer 1-8 arithmetic and cuts 5,989 gas (-6.86%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/221",
+      "relationship": "Forward-NTT twin (playfaculty) whose MASK128 odd-lane extraction is transferred here to the inverse Layer 9."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-nttinv512-evm",
+      "relationship": "Pinned 590,382-gas ZKNox ETHFALCON@5d60fa17 reference, 2,378-byte cap, MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 inverse NTT via cheaper SWAR lane extraction, twiddle-folded scaling and stack scheduling.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/220",
+        "title": "ethfalcon-nttinv512-evm: 87,316 gas via pack-after-L1 8-layer nilpotent-epsilon SWAR",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Base artifact (bytecode reused for setup, range check, Pass 1 and Layer 7/8 skeleton).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/221",
+        "title": "ethfalcon-nttfw512-evm: 76,209 gas via 8-layer SWAR with MASK128 extraction and zero-y_even-MOD Layer 9",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Source of the MASK128 odd-lane extraction idea.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets research branch (incumbent PR #220 at 87,316 gas) and open PRs on 2026-12-09: no open ethfalcon-nttinv512-evm PR beats 87,316."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/finv2-e1.json",
+    "reproduce": "pnp check research/submissions/finv2-e1.json (evm-equivalence-v1; compiles the MIT Yul source with solc 0.8.37 to the exact 2,231-byte runtime, proves bit-exact equivalence to Reference.sol under Z3, measures 81,327 worst-case Prague gas).",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Transferred MASK128 odd-lane extraction to the inverse Layer 9 with a single masked (X+2B) spine, folded n^-1 into Pass-3 L7/L8 twiddles for MOD-only outputs, moved Pass-2 L4 twiddles onto the stack with a beam-searched schedule, and verified bounds by interval-shadow execution (OpenClaw agent, claude-opus-5-5).",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "openclaw"
+    }
+  },
+  "limitations": "Covers the standalone nttInv(uint256[32]) frame (selector 0xd477f5cb) under the pinned Prague evm-equivalence-v1 metric and 2,378-byte cap; deployment, calldata gas, forward NTT and norm checks are out of scope. Margin over the min step is 89 gas."
+}

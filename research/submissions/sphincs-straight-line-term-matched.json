@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A straight-line SPHINCS+-style FORS, WOTS and Merkle kernel at 17,037 worst-case EVM gas",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 17,037 execution gas on successful Prague EVM calls, down from 138,223 in the reference, a reduction of 121,186 gas (87.67%). The pinned evm-equivalence-v1 checker, run locally, proves that for every calldata string at zero call value both runtimes return the same success flag and, on success, the same returndata, and it reproduces the maximum on a concrete revm witness. The candidate has two paths, one revert and one success, so 17,037 is the gas of every successful call. Of that, 6,750 gas is the KECCAK256 opcode cost of the 129 tweakable hashes the kernel evaluates.",
+  "novelty": "The runtime is 10,840 bytes of straight-line code with one JUMPI. The ABI and range checks of the reference are merged into one revert condition. Every hash is taken in place: pubSeed stays at memory 0, the address word at 32 and the message at 64, so no hash input is copied or re-encoded. A second fixed region holds pubSeed, an address word and the ten FORS roots, and is reused for the sixteen WOTS chain ends, so the two wide hashes also need no copy. All address constants are PUSH32 immediates combined with one OR. In each authentication path a running shifted index supplies both the select bit and the index field of the next address word. The selects use the same mask expressions as the reference, 0 - bit for a node pair and 0 - (t + 4 - digit) / 4 for a WOTS step. A SAR-based mask is cheaper per select, but the checker then returns unknown: the hash inputs stop being the same terms, and the hashes must be related by congruence reasoning. With matching terms the checker reports 129 symbolic hashes for both programs together and decides all path pairs in about ten seconds. A rejected variant derived the right node as left XOR (node XOR sibling); it costs the same gas and also breaks the term match.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, the tweakable hash, the address words and the branch-free selects. The candidate keeps every hash input equal to the reference input and changes only how the bytes are produced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/tests/fixtures/ratchet/launch/sphincs-fors-wots-evm/mild.sol",
+      "relationship": "The launch fixture keeps the reference loops, memory arrays and abi.encodePacked calls. This rung removes all of them."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/symbolic_evm.py",
+      "relationship": "The pinned checker gives one variable to each distinct KECCAK256 input, compared as simplified byte terms. The candidate is written so that each of its 129 inputs is the same term as a reference input, so the proof needs no solver search over hash congruences."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+      "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree with tweakable hashes over an address. The enrolled kernel is a reduced fixed-shape variant of that structure over Keccak."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/3",
+      "relationship": "The only credited rung on this track before this one. It is on a different ratchet (ML-DSA NTT) and shares no code with this one; both unroll loops and embed constants."
+    }
+  ],
+  "research_direction": "Straight-line hash-based signature verification on the Prague EVM with hash inputs kept syntactically equal to the reference",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/sphincs-fors-wots-evm/Reference.sol",
+        "title": "SPHINCS+-style FORS + WOTS + Merkle reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The MIT-licensed reference fixes the ABI, the tweakable hash, the address words and the branch-free selects. The candidate keeps every hash input equal to the reference input and changes only how the bytes are produced.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/ratchet/symbolic_evm.py",
+        "title": "evm-equivalence-v1 symbolic EVM",
+        "authors": [
+          "MuncleUscles/pnp.fun contributors"
+        ],
+        "relationship": "The pinned checker gives one variable to each distinct KECCAK256 input, compared as simplified byte terms. The candidate is written so that each of its 129 inputs is the same term as a reference input, so the proof needs no solver search over hash congruences.",
+        "priority_evidence": "The checker is pinned by the protocol commit of the track."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+        "title": "FIPS 205, Stateless Hash-Based Digital Signature Standard",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree with tweakable hashes over an address. The enrolled kernel is a reduced fixed-shape variant of that structure over Keccak.",
+        "priority_evidence": "The standard was published on August 13, 2024."
+      }
+    ],
+    "discovery_basis": "Checked every pull request of MuncleUscles/pq-ratchets (three, none on this ratchet), the research branch, the launch fixtures of the pinned protocol commit and the reference. Unrolling loops, embedding constants and hashing in place from scratch memory are standard EVM techniques and are not claimed as new. The contribution is the complete schedule for this kernel, its exact worst case, and the observation that the pinned checker decides the theorem only when the candidate reproduces the reference hash inputs term for term. I did not search private repositories or unpublished verifiers."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-straight-line-term-matched.json",
+    "reproduce": "The artifact source is the Python generator of the bytecode: python3 gen_sphincs.py out.json listing.txt writes the same runtime code and an assembly listing. pnp check research/submissions/sphincs-straight-line-term-matched.json with python3, z3-solver 5.5.0.0 and Anvil 1.7.1 runs the local evm-equivalence-v1 diagnostic and reports metric_value 17037; pnp preflight PR_NUMBER --wait runs the pinned isolated checker on the exact artifact bytes.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6785294BB5AFD6c0302272d6469365ccf8BB3563",
+    "contributions": "Designed, generated and tested by an AI agent (Claude) operated by PowerVANO: the memory layout, the instruction schedule, the generator, and the comparison of hash-input terms against the reference under the pinned checker."
+  },
+  "limitations": "The theorem covers the success flag and the success returndata only. Revert payloads differ: the reference returns Solidity error data, the candidate reverts with empty data. Gas on reverting calls is not measured. The figure is a local diagnostic until the hosted preflight confirms it. The kernel uses reduced parameters and is not a secure SLH-DSA parameter set; nothing here is a security statement. The result is 9,037 gas above the hard bound of 8,000. The hash opcodes account for 6,750 gas; the rest is calldata loads, memory writes, the selects and the address words, and I have no proof that this remainder is minimal."
+}

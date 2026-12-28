@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Straight-line fused inverse NTT for ML-DSA at 35,866 gas (mldsa-nttinv256-packed-evm)",
+  "claim": "The mldsa-nttinv256-packed-evm kernel uses at most 35,866 execution gas on successful Prague zero-value calls within 18,786 B runtime bytecode (63,603-char pure Yul source), down from the 52,828-gas pinned baseline (-16,962 gas, -32.1%) and down from the 47,196-gas current best mldsa-nttinv256-packed-evm-cf540a (-11,330 gas, -24.0%, required step 530). Fuses Pass 1 (direct-calldata 4-point lane inverse NTT) directly into Pass 2 on the stack with zero intermediate memory round-trip, eliminates the 32-word _invTableMont memory table via inline compile-time twiddle immediates, hoists the 64-bit lane mask 0xffffffffffffffff to prevent solc from emitting 5-opcode (1<<64)-1 synthesis 192 times, schedules Pass 1 lane OR packing to eliminate 126 SWAPs, unrolls Pass 3 with constant-folded memory addresses and hoisted canonicalization/bias masks, and folds all 64 domain checks into one accumulated OR before Pass 3. Verified 100% PASS under local evm-equivalence-v1 (exact Z3 bit-vector equivalence bv:69/int:0, anvil 1.7.1 worst-case gas 35,866, solc 0.8.37+commit.f401782d source-to-bytecode rebuild match).",
+  "novelty": "Against the 52,828-gas Reference.sol baseline and the 47,196-gas mldsa-nttinv256-packed-evm-cf540a rung: (1) On-stack Pass 1+2 fusion: because Pass 1 block i8 and Pass 2 block b operate on the exact same 8-word slice, Pass 1 reads calldata directly and feeds each transformed word straight into Pass 2 on the EVM stack, eliminating all 64 Pass-1 mstores and all 64 Pass-2 mloads (128 memory ops removed) plus the entire 32-word _invTableMont memory table; (2) Pure-Yul straight-line unrolling of Pass 1+2 and Pass 3 with constant-folded calldata/memory addresses and inline twiddle immediates (zero loop overhead, zero table indexing); (3) Single accumulated OR domain check (z |= w_k across all 64 words, one final mask test before Pass 3, freeing the stack slot before Pass 3); (4) Hoisted 64-bit lane mask (let f := 0xffffffffffffffff) saving 2,298 gas by avoiding solc's 5-opcode (1<<64)-1 constant synthesis across 192 extractions, plus commutative Pass-1 OR-tree scheduling (or(or(shl(64,l1),l0),or(shl(128,l2),shl(192,l3)))) saving 378 gas (126 SWAPs) while preserving exact Reference.sol bit-vector AST forms so Z3 proves equivalence in ~15 seconds.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttInv(uint256[64]) ABI (selector 0xb67233f5), < 2^52 lane precondition, packed 4x64-bit layout, _invTableMont inverse twiddles, canonical [0, q) output semantics, and 52,828-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttinv256-packed-evm-cf540a.json",
+      "relationship": "Previous best rung on mldsa-nttinv256-packed-evm (47,196 gas), which introduced calldata-direct Pass 1 consumption and batched OR lane-domain checking. This submission replaces its looped Solidity/memory-table pipeline with a pure-Yul straight-line Pass 1+2 on-stack fused pipeline and unrolled Pass 3, cutting 11,330 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-fused-straightline.json",
+      "relationship": "Merged 34,183-gas straight-line fused pure-Yul rung for mldsa-nttfw256-packed-evm. This submission adopts its pure-Yul straight-line constant-folded affine-address and zero-table inline-twiddle architecture for the inverse transform, adapting it to fuse Pass 1+2 on stack (inverse NTT order) and adding hoisted L64 mask + commutative OR-tree SWAP elimination."
+    }
+  ],
+  "research_direction": "Straight-line pure-Yul Pass 1+2 on-stack fusion, zero-table inline twiddles, hoisted L64 mask, and AST-preserving stack scheduling for ML-DSA-44 inverse NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttInvMontPackedRawFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, inverse twiddle table, and 52,828-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttinv256-packed-evm-cf540a.json",
+        "title": "mldsa-nttinv256-packed-evm: calldata-direct first inverse pass, batched domain check (47,196 gas)",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Prior best rung on mldsa-nttinv256-packed-evm; calldata-direct Pass 1 and batched OR domain check are carried forward into the fused Yul kernel.",
+        "priority_evidence": "Merged rung on branch research."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttfw-fused-straightline.json",
+        "title": "Straight-line fused forward NTT for ML-DSA at 34,183 gas (mldsa-nttfw256-packed-evm)",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Demonstrated pure-Yul (optimize: false) straight-line constant-folded fused pipeline with inline twiddles and reference-AST preservation for fast Z3 proof.",
+        "priority_evidence": "Merged rung on branch research."
+      }
+    ],
+    "discovery_basis": "Inspected Reference.sol, mldsa-nttinv256-packed-evm-cf540a.json (47,196 gas), and nttfw-fused-straightline.json (34,183 gas). Recognized that inverse NTT Pass 1 and Pass 2 share identical 8-word blocks and can be fused directly on the EVM stack, and profiled solc's bytecode to identify and eliminate 192 redundant 5-opcode (1<<64)-1 syntheses (-2,298 gas) and 126 Pass-1 packing SWAPs (-378 gas)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttinv-fused-straightline.json",
+    "reproduce": "pnp check research/submissions/nttinv-fused-straightline.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and, with python3 + z3 + anvil 1.7.1, runs the local evm-equivalence-v1 checker; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb922EF713Eb02f449765Ef7fAc969AF8bB9E32F4",
+    "contributions": "acastellana, with Claude Opus 5.5. Credits: ZKNoxHQ/ETHDILITHIUM (Reference.sol upstream ML-DSA-44 packed inverse NTT, MIT); rowenafetch (pq-ratchets PR 51: calldata-direct Pass 1 and batched domain check); koplokoplokoplo (pq-ratchets PR 50 & PR 52: pure-Yul straight-line zero-table inline-twiddle architecture and Reference-AST discipline)."
+  },
+  "limitations": "Verified locally with pinned solc 0.8.37+commit.f401782d, z3-solver 5.5.0.0, and anvil 1.7.1 (local-dev-unverified until hosted preflight passes). Preserves exact Reference.sol bit-vector AST forms so Z3 proves equivalence via bit-blasting in ~15 seconds; further algebraic changes (e.g., lazy Pass 1 reductions) would require deeper modular-arithmetic proofs and remain above the 6,000-gas hard bound."
+}

@@ -1,0 +1,81 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 199,529 gas via 16-register Pass-1 transpose, MSIZE MSTORE streaming, Quad-1-first Pass-2 twiddle window, and 3-swap Pass-3 egress",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 199,529 worst-case Prague EVM execution gas with 4,021 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the live 213,488-gas frontier (PR #300) by 13,959 gas (-6.54%, clearing the 200,488 qualifying ceiling under min_step_delta = 13,000 by 959 gas), on PR #297 (226,653 gas) by 27,124 gas (-11.97%), and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,106,461 gas (-84.72%, 6.55x speedup).",
+  "novelty": "Breaks the 200,000-gas barrier for full ETHFALCON-512 core verification within 4,021 / 4,045 B through seven coordinated improvements over PR #300 (213,488 gas): (1) 16-register Pass-1 stack transpose + MSIZE MSTORE streaming: eliminates the Pass-1 transpose scratchpad (128 MSTOREs + 128 MLOADs) and output pointer arithmetic by keeping 16 L1+L2 words live across four zero-POP 9-op Z3-clean p1_col calls (TOP64 cached at 0xC0, positive-sign r12/r34 twiddle flips) and emitting FW_BUF via MSIZE MSTORE. (2) MSIZE MSTORE Pass-2 output streaming + 16-byte PUSH16 ch_base schedule: eliminates M_INV_DST and 256 output address adds by streaming INV_BUF in word1_l45 (consuming w4 and w5 on k = 3) and decoding Pass-3 calldata offsets by shifting one 16-byte stack table by 8 bits per outer iteration. (3) Quad-1-first Pass-2 ntth window + concrete M_TW twiddle window at 0xC0: writing ntth directly to 0x20 and running Quad 1 before Quad 0 eliminates M_NTTH_W and 32x SHL 128 (stepping via MLOAD(0x30) -> MSTORE(0x20) and w8 *= PSI_INV[2]); storing the 32-byte TBL_WRD word at M_TW = 0xC0 removes T_L shifts, M_W4 unpacking, and one stack register in quad_loop. (4) x1-first emit_blk4_inline with unsigned (p0 + Q - p1) and nested M192/M128/M64 split: drops 128 swaps while preserving zero-wrap ModNormalizer cancellation. (5) 3-swap Pass-3 emit_z_ch_sq2_push + H0-first L9 + positive-w8 H0 radix-8: drops 512 swaps across 256 Pass-3 pairs and adds norm directly on top of stack. (6) 3-swap-reduced emit_fw_r4_56_inline + ISZERO M_GRP_PTR stride + direct grp_word consumption. (7) 32-iter 2x8-lane Stage-1 s2 norm with AND_i(LT(s2_i, Q)), 4x-unrolled ch_bad-on-top range loop, and compacted memory (FW_BUF = 0x0940). Local Z3 proof succeeds in 411.94s (6 ref paths, 4 cand paths, 14 bv + 1 int pair, exact 199,529 gas).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+      "relationship": "Live credited frontier for ethfalcon-core-evm at 213,488 gas (zero-call subtree-fused dual-SWAR with single-bias Pass-3 B_H0 and AND-LT Stage 1). This rung achieves 199,529 gas (-13,959 gas / -6.54%) via 16-register Pass-1 transpose, MSIZE MSTORE streaming in Pass 1 and Pass 2, Quad-1-first ntth window + concrete M_TW twiddle window, x1-first emit_blk4_inline, 3-swap Pass-3 emit_z_ch_sq2_push, and 32-iter 2x8-lane Stage-1 s2 norm."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/297",
+      "relationship": "Prior credited frontier (226,653 gas) using register-resident reverse-scheduled inverse tiles and literal MSIZE twiddles; this rung reduces gas by 27,124 (-11.97%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/293",
+      "relationship": "Earlier credited frontier (241,751 gas) introducing the 3-pass subtree-fused dual-SWAR pipeline (4+5 forward / 5+4 asymmetric B = 117 inverse)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/312",
+      "relationship": "Credited standalone ethfalcon-nttfw512-evm frontier demonstrating 16-register stack transpose and MSIZE MSTORE Pass-1 output streaming."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/266",
+      "relationship": "Credited standalone ethfalcon-nttfw512-evm frontier demonstrating 9-op bit-spread calldata unpacking for 4-lane T = 2^64 forward SWAR."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target."
+    }
+  ],
+  "research_direction": "Sub-200k ETHFALCON-512 core via 16-register Pass-1 transpose, MSIZE streaming, concrete Pass-2 twiddle window, and 3-swap Pass-3 egress.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/300",
+        "title": "ethfalcon-core-evm: 213,488 gas via zero-call subtree-fused dual-SWAR, single-bias Pass-3 B_H0, and AND-LT Stage 1",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 213,488-gas frontier on ethfalcon-core-evm improved here by 13,959 gas (-6.54%).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/312",
+        "title": "ethfalcon-nttfw512-evm: 51,514 gas via 16-register stack transpose and MSIZE MSTORE streaming",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Standalone forward NTT frontier demonstrating the 16-register Pass-1 transpose pattern adapted here with 9-op Z3-clean unpacking.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-11."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/297",
+        "title": "ETHFALCON-512 verification core in 226,653 gas via register-resident reverse-scheduled inverse tile and literal MSIZE twiddles",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Earlier credited frontier on ethfalcon-core-evm.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      }
+    ],
+    "discovery_basis": "Inspected upstream/research (live frontier PR #300 at 213,488 gas) and all open PRs against research; no open PR targets ethfalcon-core-evm. Designed and locally verified the 199,529-gas kernel with exact solc 0.8.37 rebuild (4,021 / 4,045 B), 20/20 corpus vectors, and unmodified evm-equivalence-v1 Z3 equivalence proof in 411.94s."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-regtranspose-199529.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-regtranspose-199529.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all 20 pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the 199,529-gas ETHFALCON-512 verification core with 16-register Pass-1 transpose, MSIZE MSTORE streaming in Pass 1 and Pass 2, Quad-1-first ntth window + concrete M_TW twiddle window, x1-first emit_blk4_inline, 3-swap Pass-3 emit_z_ch_sq2_push, and 32-iter 2x8-lane Stage-1 s2 norm; verified exact solc 0.8.37 rebuild (4,021 / 4,045 B), all 20 corpus vectors, and full local Z3 equivalence (411.94s, 199,529 gas)."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound."
+}

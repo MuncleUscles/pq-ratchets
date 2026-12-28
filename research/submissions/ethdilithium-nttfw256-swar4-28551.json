@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Compact ETHDILITHIUM forward NTT in 28,551 gas via 4-lane SWAR Pass 1 and q-multiple Pass 2",
+  "claim": "For the enrolled ethdilithium-nttfw256-evm target, the exact worst-case successful-path Prague exec_gas is 28,551, saving 237,172 gas against the 265,723 reference and 2,849 gas (9.07%) against credited PR #310 (31,400 gas), clearing the 2,650 minimum step by 199 gas. The runtime occupies 2,342 of 2,353 bytes and compiles byte-for-byte with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin). The pinned local evm-equivalence-v1 checker (Z3 5.5.0.0) discharged all-calldata zero-value equivalence in 21.4s with 1 successful path.",
+  "novelty": "Replace the 2-lane radix-2^128 Pass 1 and 128-bit masked Layer 8 of PR #310 with a 4-lane 64-bit SWAR Pass 1 feeding a q-multiple radix-B Pass 2. In Pass 1 (layers 1-4), four 24-bit masked coefficients are packed per 256-bit word using LLL-selected common-scale radix-4 Tiles 1 and 2, halving Pass 1 arithmetic and transpose stores (32 words instead of 64). Because Tiles 1 and 2 perform only ring operations modulo 2^256 before memory stores, intermediate inter-lane borrows cancel identically in Z/2^256Z, eliminating both the Tile 1 bias and the Tile 2 Y-branch bias and leaving one shared q-multiple bias Bx in Tile 2. Odd-lane Pass 1 reads start at calldata offsets 0 and 32 (off-4) to eliminate all 32 right-shifts, while TILE1_CORE shares multipliers 151502 and 20497 and runs inline with direct JUMPI loops. Input range checks combine bit-disjoint 4-word top-byte packing (p = (w0&TOP8) | ((w1&TOP8)>>8) | ((w2&TOP8)>>16) | ((w3&TOP8)>>24) == 0, decomposing cleanly in bv2int) with an OR-accumulated 23-bit bias check. Pass 2 unpacks pairs of 64-bit lanes into hi*B + lo where B = 2^132 + 291583 == 0 (mod q), consuming B on the final lane, absorbs quarter-level inverse scale factors (c1*c2_q)^{-1} mod q via M[0x00] on P0/P1 and into the five Tile 3 twiddles, runs the 5-MUL radix-4 Tile 3 and binary Layer 7, and ends with commutative 66-gas mask-free Layer 8 projections (accepting either [z8, W] or [W, z8] with zero SWAP1) scheduled via simulated annealing with a virtual preload oracle and overlapping MSTORE compaction.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/310",
+      "relationship": "Direct MIT predecessor at 31,400 gas (2,342 bytes). We retain its 5-MUL radix-4 Tile 3 structure, binary Layer 7, and overlapping output stores, while replacing its 2-lane Pass 1 and masked Layer 8 with 4-lane 64-bit SWAR Pass 1, ring wrap cancellation, and q-multiple mask-free Pass 2 (-2,849 gas)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/673",
+      "relationship": "Merged inverse NTT rung at 33,087 gas that introduced q-multiple radix-B packing on ethdilithium-nttinv256-evm to eliminate terminal channel masks. Here we adapt q-multiple packing (B = 2^132 + 291583) to the forward NTT, paired with 4-lane SWAR Pass 1, quarter-level scale absorption, and commutative 66-gas Layer 8."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/309",
+      "relationship": "Earlier forward NTT rung at 34,621 gas using a pre-scaled CRT-92 transition. Replaced here by 4-lane SWAR Pass 1 and direct q-multiple Pass 2 without CRT basis conversion."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/285",
+      "relationship": "Earlier finalized forward NTT at 37,889 gas establishing the compact forward ingress and radix-16 framing."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Upstream MIT reference forward NTT, twiddle table, and compact 32-bit packing convention enrolled in baselines/ethdilithium-nttfw256-evm/Reference.sol."
+    }
+  ],
+  "research_direction": "Combine 4-lane 64-bit SWAR ring-arithmetic Pass 1 with q-multiple radix-B mask-free Pass 2 and commutative Layer 8 for compact EVM forward NTTs.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/310",
+        "title": "Compact ETHDILITHIUM forward NTT in 31,400 gas without intermediate lane reductions",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct MIT predecessor at 31,400 gas. Retained the 5-MUL radix-4 Tile 3, binary Layer 7, and overlapping output stores; replaced Pass 1 with 4-lane 64-bit SWAR and Pass 2 Layer 8 with q-multiple mask-free projections.",
+        "priority_evidence": "Finalized frontier on upstream/research (ethdilithium-nttfw256-direct-radix4-31400.json, merged 2026-12-11)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/673",
+        "title": "ETHDILITHIUM inverse NTT in 33,087 gas with q-multiple packing and one offset per column",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Introduced q-multiple radix-B packing on the inverse NTT to avoid terminal channel masking; adapted here for the forward NTT with B = 2^132 + 291583 and commutative 66-gas Layer 8.",
+        "priority_evidence": "Merged on upstream/research (r-dilinv-202612132027.json, commit abb22b45)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX_NTT_dilithium.sol, nttFw",
+        "authors": [
+          "ZKNox"
+        ],
+        "relationship": "Upstream MIT forward Cooley-Tukey transform, twiddle table, and compact 32-bit packing convention.",
+        "priority_evidence": "Pinned in target.json at ZKNoxHQ/ETHDILITHIUM commit f9f4fe1d84e68304b425e054c273c276fe44ba11."
+      }
+    ],
+    "discovery_basis": "Inspected upstream/research (including PR #310, PR #309, PR #285, and PR #673), the enrolled MIT reference, and open PRs on MuncleUscles/pq-ratchets (no competing open PRs on ethdilithium-nttfw256-evm). Designed and verified the 4-lane SWAR Pass 1, ring wrap cancellation, q-multiple Pass 2, and commutative Layer 8 schedule locally with Z3 5.5.0.0 and solc 0.8.37."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-swar4-28551.json",
+    "reproduce": "Run pnp check research/submissions/ethdilithium-nttfw256-swar4-28551.json or verify_artifact with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and Z3 5.5.0.0 against the enrolled ethdilithium-nttfw256-evm reference; both symbolic model and concrete execution give 28,551 exec_gas across 2,342 runtime bytes.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "contributions": "Designed the 4-lane 64-bit SWAR LLL common-scale Pass 1 with ring wrap cancellation and bit-disjoint pack4 range checks, combined with q-multiple radix-B Pass 2, commutative 66-gas Layer 8, and SA stack scheduling; verified exact solc 0.8.37 compilation and Z3 all-calldata equivalence.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Covers only the enrolled compact ethdilithium-nttfw256-evm ABI and its Prague zero-value successful-frame exec_gas metric. Failure-path gas, revert payload bytes, deployment cost, and other signature-verifier stages are outside the comparison. The result remains above the 6,000 hard bound, and hosted preflight is run separately."
+}

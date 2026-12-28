@@ -1,0 +1,120 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 fused core at 411,580 gas: 12-twiddle PUSH21 single-CODECOPY table, 2-swap pre-pushed-4q fused Pass 3, and MSIZE-appended Pass 1",
+  "claim": "For ethfalcon-core-evm (core(uint256[32],uint256[32],uint256[32]): ZKNox ETHFALCON fused n = 512, q = 12289 verifier computing s1 = INTT(NTT(s2) * ntth) and checking all s2[i] < q and ||ch - s1||^2 + ||s2||^2 <= 34,034,726), the candidate uses 411,580 worst-case successful Prague execution gas, 894,410 gas (68.49%) below the 1,305,990-gas pinned reference and 19,417 gas (4.51%) below the 430,997-gas live frontier (PR #176; required step 13,000, threshold <= 417,997). Runtime bytecode is 3,971 bytes (74 bytes below the 4,045-byte cap) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off). Every butterfly, scaling, residual, and range check preserves upstream's exact modular terms and zero-value return/revert behavior across all calldata (local evm_miter diagnostic: pairs={'bv': 14, 'int': 1, 'skipped': 9, 'refined': 0}, z3_ms=17609).",
+  "novelty": "Extending PR #176 (430,997 gas) and PR #158 (459,918 gas), this rung cuts 19,417 gas within 3,971 runtime bytes while keeping every modular arithmetic expression term-identical to upstream via seven coordinated optimizations: (1) Single-CODECOPY 12-twiddle 14-bit packed PUSH21 table (64 x 22 B + 33 B = 1,441 B): because every twiddle mod 12289 fits in 14 bits, packing 12 twiddles per Pass-3 block uses exactly 168 bits = 21 bytes wrapped in PUSH21 so one CODECOPY loads the entire table (~170 gas vs multi-chunk unpack loops) with uniform 22-byte stride. (2) Quadratic Pass-3 twiddle derivations with zero extra stack slots: T7 = T8a^2 mod q at block entry and U0_i = q - (T1_i^2 mod q) (using W4_I^2 = -1 mod q) when ntth_w dies eliminate all 6 layer-9 MULMOD derivations and all scratch MSTORE/MLOAD traffic in Pass 3, while T8a, T0_i, T8b, and T1_i are each extracted once and reused from registers. (3) Packed dual-pointer register ptrs = (tw_ptr << 16) | ntth_ptr in Pass 3: stepped in a single ADD by 0x160010, with ntth_addr = (ptrs & 0x07ff) ^ 0x10 and tw_addr = ptrs >> 16. (4) 2-swap pre-pushed-4q fused L9 + Pointwise + INV1 kernel: pre-pushing four copies of q beneath each layer-9 multiplicand executes FW3 L9, pointwise ntth multiplication, and INV1 L1 in-place on the stack with only 2 SWAPs per pair and zero intermediate spills, followed by adjacent-pair INV1 L3 stores. (5) MSIZE-appended Forward Pass 1 with stack-resident negq = -12289 and a 12-swap DUP+POP pre-pushed-q chained radix-8 CT schedule (all four leaves 48-gas): sequential MSIZE; MSTORE writes save ~3,584 gas and invert the buffer stride so Inverse Pass 3 reads contiguous PUSH1 offsets 0x00..0xe0. (6) 4x-unrolled grouped 15-bit SWAR range check on ch and ntth (2,817 gas vs 5,087 gas in PR #176). (7) Pre-pushed-q Inverse Pass 2/3 schedules with stepped ch_ptr += 2, paired (diff, sum) s1 squared-norm updates, and a zero-swap final pair for (g=7,3) in Inverse Pass 3.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream ZKNox ETHFALCON falcon_core verifier (MIT) pinned by target.json."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-core-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the core(uint256[32],uint256[32],uint256[32]) ABI, revert/false semantics, and 1,305,990-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/176",
+      "relationship": "Live credited frontier on ethfalcon-core-evm (using-system, 430,997 gas, ledger id pr-176-55ee89dedd9d-2d63f2922bbf): carried pre-pushed-q chains and DUP+POP buried-operand scheduling into the fused core. Extended here by 19,417 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/158",
+      "relationship": "Earlier credited frontier on ethfalcon-core-evm (evgk, 459,918 gas, ledger id pr-158-f83469a43c28-63a20aac54cc): introduced inline s2 norm/range accumulation in Forward Pass 1 and signed-square centering on both norm components."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/155",
+      "relationship": "Earlier credited frontier on ethfalcon-core-evm (using-system, 497,808 gas, ledger id pr-155-298596a5692c-9ec64e0282d9): introduced the fused radix-8 forward/pointwise/inverse core architecture."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+      "relationship": "Credited rung on standalone ethfalcon-nttfw512-evm (luclu, 173,189 gas, ledger id pr-115-d01702f6db25-161aa55c2c92): origin of the 48/51-gas pre-pushed-q radix-8 Cooley-Tukey butterflies and MSIZE-appended Pass 1 schedule adapted here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+      "relationship": "Credited rung on standalone ethfalcon-nttinv512-evm (luclu, 175,470 gas, ledger id pr-120-3da869ca58e9-a394afbb5a88): origin of the 50/51-gas zero-swap pre-pushed-q Gentleman-Sande radix-8 inverse butterflies adapted here."
+    }
+  ],
+  "research_direction": "14-bit PUSH21 single-CODECOPY twiddle packing, quadratic derivations, 2-swap pre-pushed-4q fused Pass 3, and MSIZE-appended Pass 1 for ETHFALCON-512",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON falcon_core",
+        "authors": [
+          "ZKNox contributors"
+        ],
+        "relationship": "Upstream ETHFALCON-512 verification specification (MIT) pinned by target.json.",
+        "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/176",
+        "title": "ETHFALCON fused core (n = 512) at 430,997 gas: butterflies scheduled with pre-pushed moduli and chained operands",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Live best credited rung on ethfalcon-core-evm (430,997 gas, built on PR #158 and PR #155); its DUP+POP buried-operand chain idea was also adopted in our Forward Pass 1 schedule, extended here to 411,580 gas.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09 (pr-176-55ee89dedd9d-2d63f2922bbf)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/115",
+        "title": "ETHFALCON forward NTT (n = 512) in 173,189 gas: pre-pushed-q 48/51-gas butterflies",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Origin of the 48/51-gas pre-pushed-q CT radix-8 butterflies and MSIZE-appended Pass 1 layout ported here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08 (pr-115-d01702f6db25-161aa55c2c92)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/120",
+        "title": "ETHFALCON inverse NTT (n = 512) at 175,470 gas: stack-preloaded Pass 1 twiddles",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Origin of the 50/51-gas zero-swap pre-pushed-q GS radix-8 inverse butterflies ported here.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08 (pr-120-3da869ca58e9-a394afbb5a88)."
+      }
+    ],
+    "discovery_basis": "Re-checked all active MuncleUscles/pq-ratchets targets on 2026-12-09 after PR #176 landed at 430,997 gas (threshold <= 417,997, cap 4,045 B) with no other passing open PRs on ethfalcon-core-evm. Profiling our earlier 421,878-gas draft against PR #176 showed three major remaining wins: (a) replacing the 33-chunk CODECOPY unpack loop and 6 on-the-fly layer-9 MULMOD twiddle derivations with a single-CODECOPY 12-twiddle 14-bit PUSH21 table plus quadratic derivations T7 = T8a^2 and U0_i = q - (T1_i^2 mod q) and packed ptrs = (tw_ptr << 16) | ntth_ptr; (b) a 2-swap pre-pushed-4q fused L9 + Pointwise + INV1 kernel with single-extract T8a/T0_i/T8b/T1_i; and (c) adopting DUP+POP pre-pushed-q chaining in Forward Pass 1 with stack-resident negq and MSIZE-appended outputs, reaching 411,580 gas in 3,971 runtime bytes."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-preq-packed.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-preq-packed.json rebuilds the 3,971-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and validates schema, SPDX MIT header, license, and 4,045-byte cap; local evm_miter diagnostic (z3-solver 5.5.0, no anvil) proved symbolic equivalence across all paths (pairs={'bv': 14, 'int': 1, 'skipped': 9, 'refined': 0}, z3_ms=17609) at 411,580 worst-case Prague exec_gas; pnp preflight PR_NUMBER --wait runs the authoritative pinned checker with revm.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-176-55ee89dedd9d-2d63f2922bbf",
+      "use": "Live credited frontier on ethfalcon-core-evm (430,997 gas); its DUP+POP buried-operand chain scheduling was adapted into Forward Pass 1 alongside our pre-pushed-q fused core, extending the frontier by 19,417 gas.",
+      "importance": "Direct baseline frontier on ethfalcon-core-evm extended by this rung."
+    },
+    {
+      "id": "pr-158-f83469a43c28-63a20aac54cc",
+      "use": "Earlier credited frontier on ethfalcon-core-evm (459,918 gas) providing inline Pass-1 s2 norm/range accumulation and signed-square centering.",
+      "importance": "Core inline Pass-1 s2 norm and signed-square centering design reused here."
+    },
+    {
+      "id": "pr-155-298596a5692c-9ec64e0282d9",
+      "use": "Origin of the fused radix-8 forward/pointwise/inverse core architecture on ethfalcon-core-evm.",
+      "importance": "Core fused radix-8 forward, pointwise, and inverse transform architecture."
+    },
+    {
+      "id": "pr-115-d01702f6db25-161aa55c2c92",
+      "use": "Origin of the 48/51-gas pre-pushed-q CT radix-8 butterflies and MSIZE-appended Pass 1 schedule.",
+      "importance": "Core 48/51-gas pre-pushed-q forward radix-8 butterfly engine ported here."
+    },
+    {
+      "id": "pr-120-3da869ca58e9-a394afbb5a88",
+      "use": "Origin of the 50/51-gas zero-swap pre-pushed-q GS radix-8 butterflies.",
+      "importance": "Core 50/51-gas zero-swap pre-pushed-q inverse radix-8 butterfly engine ported here."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the symbolic-stack EVM generator for ethfalcon-core-evm (12-twiddle 14-bit PUSH21 single-CODECOPY table, quadratic derivations T7 = T8a^2 and U0_i = q - T1_i^2, packed (tw_ptr << 16) | ntth_ptr, 2-swap pre-pushed-4q fused Pass 3, 12-swap DUP+POP chained Pass 1 with MSIZE append, stack-resident negq, and zero-swap final Inverse Pass 3 pair), verified exact solc 0.8.37 rebuild and local evm_miter symbolic equivalence with AI coding assistance."
+  },
+  "limitations": "Equivalence covers the zero-value standalone Prague call success/revert flag and 32-byte boolean return payload for all calldata; revert payloads, revert-path gas, deployment cost, and hash-to-point preprocessing outside the core ABI are excluded. Worst-case successful execution uses 411,580 Prague gas (above the 25,000-gas hard bound with no optimality claim), with peak memory of 18,176 bytes (0x4700). Local verification ran without revm/anvil; the hosted preflight is authoritative."
+}

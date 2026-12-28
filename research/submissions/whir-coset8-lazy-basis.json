@@ -1,0 +1,42 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Zero-reduction lazy shifted-basis WHIR KoalaBear^5 coset-8 fold at 9,939 worst-case EVM gas",
+  "claim": "The whir-johnson128-coset8-evm kernel uses at most 9939 execution gas on successful Prague EVM calls within 1804 B runtime bytecode (<= 2,048 B cap), down from 62,699 in the baseline (-52760, 84.15%). Combines compact concrete-bound unpack/fold loops, stack-resident sumcheck accumulation, zero-reduction 3-round lazy shifted-basis KoalaBear^5 folding, and single final ADDMOD reduction. Pending hosted evm-equivalence-v1 Z3 + revm verification.",
+  "novelty": "Compiles to 1804 bytes of Prague bytecode (under the 2,048 B max_codesize limit) by looping the 8-word calldata unpack with stack-resident limb summation and concrete-bound 3-round coset folding while unrolling the 5x5 KoalaBear^5 extension-field fold body. Each round consumes raw 48-bit Fiat-Shamir challenge limbs without MOD P using precomputed shifted basis combinations b0..b3 = +/- a_i + M_A and zero-reduction lazy round multiples M_r = p * ceil(t_hi / p) (< 2^192 << 2^256), reducing to canonical F_p via a single 5-limb ADDMOD pass.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+      "relationship": "Defines the pinned p = 2130706433, F_p[X]/(X^5 + X^2 - 1) foldCoset8 ABI, canonicity checks, Fiat-Shamir transcript, and 62,699-gas baseline."
+    }
+  ],
+  "research_direction": "Zero-reduction lazy shifted-basis KoalaBear^5 extension-field folding under strict EVM code-size budgets",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Checked pq-ratchets enrolled target whir-johnson128-coset8-evm: 0 records and 0 competing open PRs; baseline is 62,699 gas with max_codesize 2,048 B.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/whir-johnson128-coset8-evm/Reference.sol",
+        "title": "WHIR KoalaBear^5 coset-8 fold verification reference",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification and 62,699-gas baseline.",
+        "priority_evidence": "Pinned baseline in pq-ratchets main."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/whir-coset8-lazy-basis.json",
+    "reproduce": "python3 embedded artifact source regenerates the exact bytecode and runs differential verification against the WHIR oracle; pnp preflight PR_NUMBER --wait runs isolated evm-equivalence-v1 (Z3 5.5.0.0 + revm 1.7.1).",
+    "ratchet": "whir-johnson128-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf3C292732BDcb60C83aFf4624aF65d1e89C42696",
+    "contributions": "Designed the compact <=2048 B lazy shifted-basis KoalaBear^5 WHIR coset-8 fold schedule, exact round overflow intervals, ADD-combined bv2int-friendly canonicity guard, and EVM bytecode generator."
+  },
+  "limitations": "Measures execution frame gas of successful Prague zero-value calls for foldCoset8 within the 2,048 B codesize cap, excluding intrinsic calldata gas and deployment cost. Reverting calls return empty data rather than Solidity panic payloads; evm-equivalence-v1 verifies success equality and identical return bytes on success."
+}

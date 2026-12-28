@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON inverse NTT (n = 512) at 175,470 gas: stack-preloaded Pass 1 twiddles, pre-pushed-q 48/51-gas GS butterflies, and zero-JUMP Pass 3",
+  "claim": "For ethfalcon-nttinv512-evm (nttInv(uint256[32]): ZKNox ETHFALCON _ZKNOX_NTTINV_vectorized with nm1modq = 12265 scaling, falcon_checkCompactRange, _ZKNOX_NTT_Expand, and _ZKNOX_NTT_Compact, n = 512, q = 12289), the candidate uses 175,470 Prague execution gas on every successful call, 414,912 gas (70.28%) below the 590,382-gas pinned reference and 15,654 gas (8.19%) below the 191,124-gas live frontier (PR #89; required step 5,900, threshold <= 185,224). Runtime bytecode is 2,366 bytes (12 bytes below the 2,378-byte cap) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off). Like the reference it reverts iff calldatasize < 0x404, selector != 0xd477f5cb, callvalue != 0, or any 16-bit lane is >= q; every successful call follows the single straight-line path and all 32 returned words simplify to the exact reference Z3 terms (local evm_miter diagnostic: 5 reference / 3 candidate paths, 9 skipped, 6 bv, 1,233 ms Z3).",
+  "novelty": "Every butterfly preserves upstream's exact modular expressions addmod(U, V, q), mulmod(addmod(U, sub(q, V), q), S, q), and mulmod(a[i], nm1modq, q) with upstream psirev roots, while cutting 15,654 gas below PR #89 within the 2,378-byte cap via five coordinated changes: (1) Stack-preloaded twiddles: preloading 384 Pass 1 twiddles (6 per block: S0, S2, T0, T1, S1, S3) and 8 Pass 2 seeds onto the EVM stack eliminates 320 Pass 1 twiddle MULMODs, all 5 CODECOPY instructions, and all 72 memory twiddle loads; the lone remaining Pass 1 twiddle U0 = mulmod(T0, T0, q) is computed right before Layer 3 and swapped into the dead calldata half-word slot. (2) Pre-pushed-q 48/51-gas Gentleman-Sande butterflies with 1-byte DUP2 copies of q: replacing 3 of 4 PUSH2 0x3001 ops per butterfly with 1-byte DUP2 frees >220 bytes at zero gas cost, fitting the 384-twiddle preload while cutting middle butterflies from 54 to 51 gas and Layer 3/6/9 leaves to 48 gas (including Pass 1 L3c and Pass 3 L2b/L3a-d). (3) MSIZE-addressed Pass 1 half-word loads and stack lane extraction: calldataload((msize >> 4) ^ 0x14) >> 128 drops the Pass 1 counter and extracts 8 lanes from one stack word (9/15 vs 18 gas), paired with a 2x-unrolled SWAR loop whose constants are derived once from NOT(0)/0xffffffff (-74 B). (4) Hoisted MSIZE-appended Pass 2: deriving the 6 remaining group twiddles once per outer group removes all 192 inner-loop twiddle MULMODs from PR #89, and MSIZE; MSTORE appends [0x4000..0x8000) without 512 offset MSTOREs. (5) Zero-JUMP Pass 3: 32 preloaded pair starts with a fall-through @p3_odd (+0x400) step remove every JUMP, pre-pushed (q, nm1modq) removes SWAP2 on all 256 diff scalings, and descending out_ptr (0x080 to 0x000) gives a 6-gas 0-offset MSTORE and leaves group k = 0 in place (7 MCOPYs instead of 8).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttinv512-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the nttInv(uint256[32]) ABI, SWAR range check, revert behavior, 32-word output, and 590,382-gas baseline."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+      "relationship": "Upstream _ZKNOX_NTTINV_vectorized, inverse psirev table, nm1modq scaling, and falcon_checkCompactRange (MIT, ZKNox)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/89",
+      "relationship": "Live credited frontier on ethfalcon-nttinv512-evm (instasamer, 191,124 gas, 2,173 B, ledger id pr-89-d61df5fb5d76-0df8761f716a): established the 3+3+3 radix-8 GS layout, MSIZE-appended Pass 1, derived-twiddle identities, and overlapping-MSTORE output packing. This rung builds an independent symbolic-stack generator that introduces stack-preloaded Pass 1 twiddles, 48/51-gas pre-pushed-q GS butterflies with 1-byte DUP2 copies of q, hoisted Pass 2 twiddles with MSIZE-appended Pass 2, computed SWAR constants, and zero-JUMP Pass 3 with zero-swap diff nm1modq scaling, cutting 15,654 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+      "relationship": "Credited rung on sibling target ethdilithium-nttinv256-evm (reza9133, 82,134 gas, ledger id pr-106-1ecb845eba1f-48c1194462fc): demonstrated stack-preloaded twiddles, MSIZE-derived calldata addressing, and 51/48-gas pre-pushed-q GS butterflies on Dilithium n = 256; adapted and extended here under ETHFALCON's tighter 2,378-byte cap via 1-byte DUP2 q copies, in-loop Pass 1 U0 derivation into the dead half-word slot, computed SWAR constants, and fall-through Pass 3."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/87",
+      "relationship": "Earlier credited rung on ethfalcon-nttinv512-evm (using-system, 203,986 gas): originated the single-seed radix-8 inverse twiddle identities and overlapping-store output packing."
+    }
+  ],
+  "research_direction": "Codesize-capped term-identical EVM inverse NTT scheduling: stack-preloaded twiddles, 1-byte DUP2 pre-pushed-q GS butterflies, and zero-JUMP loops",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNox ETHFALCON _ZKNOX_NTTINV_vectorized",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Upstream inverse NTT specification, psirev table, nm1modq scaling, and SWAR range check pinned by target.json.",
+        "priority_evidence": "Commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/89",
+        "title": "ETHFALCON inverse NTT (n = 512) at 191,124 gas",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Live best credited rung on ethfalcon-nttinv512-evm (191,124 gas), superseded by this 175,470-gas rung.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/106",
+        "title": "ETHDILITHIUM inverse NTT (n = 256) at 82,134 gas",
+        "authors": [
+          "reza9133"
+        ],
+        "relationship": "Sibling-target stack-preloaded twiddle and pre-pushed-q GS butterfly techniques extended here to ETHFALCON n = 512.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08."
+      }
+    ],
+    "discovery_basis": "Checked all live frontiers and open PRs on MuncleUscles/pq-ratchets on 2026-12-08: ethfalcon-nttinv512-evm had live best 191,124 gas (PR #89) with zero competing open PRs. Profiling PR #89 showed 384 Pass 1 twiddle MULMODs, 192 redundant Pass 2 inner-loop twiddle MULMODs, 54-gas butterflies across all 2,304 sites, 512 CALLDATALOAD lane reads, and SWAP2 overhead on all 512 nm1modq scalings. Designed an independent symbolic-stack generator eliminating these bottlenecks while staying under 2,378 bytes and 100% term-identical to Reference.sol."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-stack-twiddles.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-stack-twiddles.json rebuilds the 2,366-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and validates schema, SPDX MIT header, license, and 2,378-byte cap; local evm_miter diagnostic (z3-solver 5.5.0, no anvil) proved symbolic equivalence across 5 reference / 3 candidate paths (9 skipped, 6 bv, 1,233 ms Z3) at 175,470 worst-case Prague exec_gas; pnp preflight PR_NUMBER --wait runs the authoritative pinned checker with revm.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-89-d61df5fb5d76-0df8761f716a",
+      "use": "Live credited frontier on ethfalcon-nttinv512-evm (191,124 gas) establishing the 3+3+3 radix-8 inverse NTT decomposition, derived-twiddle identities, and overlapping-MSTORE output packing that this rung improves by 15,654 gas.",
+      "importance": "Direct baseline frontier on the same target."
+    },
+    {
+      "id": "pr-106-1ecb845eba1f-48c1194462fc",
+      "use": "Sibling-target rung demonstrating stack-preloaded twiddles, MSIZE-derived calldata loading, and 51/48-gas pre-pushed-q Gentleman-Sande butterflies adapted and extended here under the 2,378-byte ETHFALCON cap.",
+      "importance": "Source of the stack-preloaded twiddle and pre-pushed-q GS butterfly techniques."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the symbolic-stack EVM generator for ethfalcon-nttinv512-evm (stack-preloaded Pass 1 twiddles with in-loop U0 derivation into the dead half-word slot, 1-byte DUP2 pre-pushed-q 48/51-gas GS butterflies, computed SWAR constants with 2x unrolling, hoisted MSIZE-appended Pass 2, and fall-through zero-JUMP Pass 3 with zero-swap diff nm1modq scaling and 7 MCOPYs), verified exact solc 0.8.37 rebuild and local evm_miter symbolic equivalence with AI coding assistance."
+  },
+  "limitations": "Equivalence covers the success/revert flag and the 1,024-byte return payload for every calldata at call value 0; revert payloads (empty) and revert-path gas are not compared. Every successful call follows the single straight-line schedule at 175,470 Prague execution gas, well above the 12,000-gas hard bound with no optimality claim. Peak memory reaches 32,768 bytes (0x8000). Local verification ran without revm/anvil; the hosted preflight is authoritative."
+}

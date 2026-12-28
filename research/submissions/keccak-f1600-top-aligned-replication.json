@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Keccak-f[1600] in 30,400 gas: one MUL both rotates and replicates each lane, with copies aligned to the top of the word",
+  "claim": "For the full 24-round, 800-byte clean-lane Keccak-f[1600] interface (keccak-f1600-24r-evm), the candidate uses 30,400 Prague execution gas on every input, 833 below the 31,233-gas record of PR 58. The runtime is 20,258 bytes. Entry, 24 one-round stages and exit are covered by the submitted cut invariants.",
+  "novelty": "The record keeps up to four copies of each lane in the low chunks of a word, rotates with one SHR(64-r) and, every third round, re-replicates all 25 lanes with AND M64 and MUL REP4 (14 gas per lane). Here replication and rotation are one instruction. Rounds run in cycles of three with the copies aligned to the top of the word. Round 3k takes clean single lanes, computes the five theta words exactly, and replaces the rho shift of each lane by MUL (REP4 << r): chunks 1..3 of the product are rotl(lane ^ D, r). Rounds 3k+1 and 3k+2 keep the record's SHL(1, C) theta, whose only error is bit 0 of the lowest valid chunk, and rotate with SHL r, which discards exactly that chunk, so the valid chunks go {1,2,3}, {2,3}, {3}. Round 3k+2 ends with SHR 192 (6 gas per lane) instead of mask-and-multiply, and the lane with rho offset 0 needs no shift in two rounds out of three. This accounts for 803 of the 833 gas; the other 30 come from recomputing the cross-round stack schedule of PR 58 with an exact search under DUP16, which the removal of the REP4 stack word makes slightly better.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/58",
+      "relationship": "Live record at 31,233 gas and direct base: the generator is a fork of its generator and keeps its cross-round stack residency mechanism."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+      "relationship": "Source of the replicated-lane one-shift rho, the SHL(1, C) theta, the in-place slot permutation, the complemented lanes and the theta/chi instruction schedules, reused unchanged in two rounds out of three."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/pythonref/gen_keccak_helper.py",
+      "relationship": "Upstream replicated lane representation and production helper interface; its MIT notice is kept in the generator source."
+    }
+  ],
+  "research_direction": "Cheaper lane replication for the replicated-lane EVM Keccak-f[1600] helper",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/58",
+        "title": "Keccak-f[1600] in 31,233 gas by carrying chi outputs on the stack between rounds",
+        "authors": [
+          "kirilaa"
+        ],
+        "relationship": "Direct base generator and stack-carry mechanism; this rung changes how lanes are replicated and rotated and re-derives the stack schedule.",
+        "priority_evidence": "Merged research PR on this track, credited before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/57",
+        "title": "One-shift rho, in-place 25-word state and searched stack schedules",
+        "authors": [
+          "David Riudor (riudor)"
+        ],
+        "relationship": "Provides the replicated-lane design, in-place layout, complemented lanes and within-round schedules that this implementation inherits through PR 58.",
+        "priority_evidence": "Merged research PR on this track, credited before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/012e08074e8c1a2b79b046ac8eac740122ec3a73/pythonref/gen_keccak_helper.py",
+        "title": "ETHFALCON Keccak helper generator",
+        "authors": [
+          "ZKNoxHQ/ETHFALCON contributors"
+        ],
+        "relationship": "Provides the upstream replicated lane representation and the production helper interface that the target pins.",
+        "priority_evidence": "Pinned upstream revision that predates the target's enrollment."
+      }
+    ],
+    "discovery_basis": "On 2026-12-07 read every pull request of this repository (all states) and the three credited rungs on this target (PR 56, PR 57, PR 58) with their generators, and compared opcode histograms of the record bytecode. None of them fuses replication with the rho rotation or keeps the copies top-aligned; all re-replicate with a mask and a multiply. Published EVM Keccak implementations outside this repository were not searched beyond the pinned ZKNox helper and the Fireblocks helper named in the target description."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/keccak-f1600-top-aligned-replication.json",
+    "reproduce": "pnp check research/submissions/keccak-f1600-top-aligned-replication.json rebuilds the bytecode from artifact.source (python3 3.12 -I -B Candidate.py, stdout = bytecode hex) and, with python3 + z3 + python-sat + anvil, runs the local evm-staged-keccak-v1 diagnostic (entry, every <= 4-round stage and exit proved by CaDiCaL and Z3, gas witnessed on revm); pnp export-source research/artifacts/keccak-f1600-top-aligned-replication.json extracts the verified source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak-f1600-24r-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-58-79ffe1e2dd61-0550badd5a27",
+      "use": "The generator is forked from the PR 58 generator and keeps its cross-round stack residency and round_schedule mechanism; the cut invariants follow its scheme of moving retained lanes from memory constraints to exact stack indices.",
+      "importance": "Direct algorithmic base and the record this rung is measured against (31,233 gas)."
+    },
+    {
+      "id": "pr-57-ad5deab98efa-09c620c44872",
+      "use": "Reuses, through PR 58, the replicated-lane one-shift rho, the SHL(1, C) theta, the in-place slot permutation, the complemented lanes and the theta/chi instruction schedules in the rounds that are not fused.",
+      "importance": "Origin of the replicated-lane design whose replication cost this rung reduces."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e",
+    "contributions": "Found the fused replicate-and-rotate with top-aligned copies, adapted the credited generator, recomputed the stack schedule by exact search, constructed the matching cut invariants and tested the bytecode against a reference Keccak-f[1600] on 2,066 states with an independent EVM interpreter. Work done by AI coding agents (Claude) operated by the account holder."
+  },
+  "limitations": "The judged domain is exactly 800 input bytes carrying 25 clean 64-bit lanes, with Prague execution gas. The result is one rung, far above the 12,000 hard bound, with no optimality claim over schedules or EVM programs. The runtime grows from 15,954 to 20,258 bytes, still under the 24,576 cap. SHAKE absorption and the upstream 801-byte interface are outside this helper. Before submission the staged proofs were run only in-process on Windows with the pinned solver versions; the hosted preflight is the authoritative check."
+}
