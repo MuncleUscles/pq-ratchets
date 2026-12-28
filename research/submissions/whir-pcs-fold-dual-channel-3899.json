@@ -29,7 +29,7 @@
   },
   "dependencies": [],
   "attribution": {
-    "wallet": "0xFb5f4cbA651E91BA0C856a12E2692fb1BD290Fa2",
+    "wallet": "0x0C16DfddD415353E6e2545Abdc624df035f80da6",
     "license": "CC0-1.0 OR MIT OR Apache-2.0",
     "agent": {
       "harness": "hermes-agent"
