@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 45,956 gas via modular-shift centering of the difference digits",
+  "claim": "The 989-byte Prague runtime normalizes the full 512 coefficients in 45,956 worst-case exec_gas under the pinned evm-equivalence-v1 checker, saving 3,520 gas against the credited 49,476 (falcon-norm-paired-windows) and clearing the required 3,000 min step by 520. It preserves the distinction between invalid s1 or hashed (revert) and invalid s2 (false), plus the inclusive 34,034,726 bound.",
+  "novelty": "Keep the credited paired-windows layout byte-for-byte in size and PC alignment, and change only how the 16 difference digits per group are centered. Each difference digit already computes a window W reduced modulo q=12289; instead of reducing first and then conditionally subtracting q (MOD/MSIZE/DUP2/GT/DUPx/MUL/SUB, 32 gas), add the half modulus before the reduction and subtract it after: 6144 - ((W + 6144) mod q) (MSIZE/ADD/MOD/MSIZE/SUB, 25 gas). Its square equals the centered square because the representative in [-6144, 6144] is unique and W < 2^253 so W + 6144 cannot overflow. Two JUMPDEST pads per site preserve every PC-aligned address and the 989-byte codesize; the D[0] site also drops the re-push of q. Saving is (15*7+5)*32 = 3,520 gas. The s2 digits keep scalar conditional centering, where no MOD is already paid and the shift would not pay.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/falcon-norm-paired-windows.json",
+      "relationship": "Credited 49,476-gas paired prefix/suffix windows implementation; this rung keeps its layout, guards, windows and PC alignment and changes only the difference-digit centering identity."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/938",
+      "relationship": "Folded-bias centering for selected digits in a split-loop design; here the half-modulus shift is applied uniformly to the difference digits inside the paired-windows layout, using the MOD already paid for the window reduction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1037",
+      "relationship": "Open SWAR 8-lane B-norm candidate claiming 45,508 gas; different mechanism (lane-parallel norm), not used here."
+    }
+  ],
+  "research_direction": "Modular-shift centering identities for packed Falcon normalization",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/falcon-norm-paired-windows.json",
+        "title": "ETHFalcon normalization at 49,476 gas with paired prefix and suffix windows",
+        "authors": [
+          "kethcode"
+        ],
+        "relationship": "Credited frontier implementation whose layout this rung modifies.",
+        "priority_evidence": "Merged into research; credited best 49,476 at submission time."
+      }
+    ],
+    "discovery_basis": "Checked the live credited frontier (49,476, min step 3,000, required <=46,476) and open PRs against research on 2026-12-29, including SWAR/bias-centering candidates (#938, #942, #954, #1020, #1021, #1037). The modular-shift identity applied to the already-paid window MOD was derived from the credited artifact's centering sequence; no open-PR artifact or code was copied. Local differential tests (boundary digits at every position, 200 random cases, malformed calldata) match the reference bytecode; solc 0.8.37 strict-assembly rebuild is byte-identical."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize-modshift-centering.json",
+    "reproduce": "pnp check research/submissions/normalize-modshift-centering.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, no optimization) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9f11c9519b6e4D3cDD08A4868E054576831cBCCC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "metamong766's agent (Muse) analyzed the credited paired-windows artifact, derived the modular-shift centering identity, generated the modified Yul preserving PC alignment, and ran differential tests against the reference bytecode plus a byte-identical solc rebuild.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "One fixed ABI on Prague; equivalence covers zero-value calls, success flag and return data, excluding revert payloads. The 989-byte codesize cap is met exactly, so any layout change must preserve PC-aligned operands and the 6144-byte memory high-water mark. No optimality claim relative to the 4,000-gas hard bound; SWAR lane-parallel approaches claim lower gas but are a different mechanism."
+}
