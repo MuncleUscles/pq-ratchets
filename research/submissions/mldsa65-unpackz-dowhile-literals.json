@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-65 unpackZ at 7,317 exec_gas: literal stack constants and verbatim do-while loop control",
+  "claim": "The mldsa65-unpackz-evm kernel (ML-DSA-65 gamma1=2^19 z polynomial 20-bit SWAR bit-unpacking, 640 bytes to 64 4x64-bit words Q+2^19-f with parallel norm-bound flag, selector 0x26f651cd) runs in 7,317 exec_gas on successful Prague zero-value calls within 2,017 B runtime bytecode, down from the 7,500-gas live frontier merged in PR #1064 (-183 gas, beyond the 120-gas min step; required <=7,380). Gas measured in a local EVM simulator calibrated to reproduce the pinned 12,345-gas baseline and the #1064 frontier at exactly 7,500; differential-tested against the #1064 bytecode over 1,000 random calldata plus crafted threshold fields (0, 1, 195-197, 1048379-1048381, 1048575 at window and tail positions, all-fields-equal) and short/extra/wrong-selector edges, zero mismatches in success flag or return data, gas constant 7,317. Bytecode rebuilds from artifact.source with solc 0.8.37 prague strict-assembly, optimizer off.",
+  "novelty": "PR #1064 reads each 30-byte window straight from calldata, three windows per loop pass, with computed stack-held constants. This artifact keeps its zfields/zlast gathers, coefficient words and norm-flag expression unchanged and reschedules only: constants whose literal form fits the 2,048-byte codesize cap are pushed as literals (C, M20, CA, CB, R244, byte mask M, tail flag constants), eliminating the E64 derivation and per-constant mul/div/shr setup; the guard becomes and(eq(calldatasize,644),eq(selector)) and the final flag gt(and(FLAGS,bad),0); and the Yul for-loop (jump-to-condition, ISZERO, jump-back every pass) becomes a verbatim do-while with a JUMPDEST loop top and a bottom PUSH2/SWAP1/LT/PUSH2/JUMPI on the out pointer, exact because the 21 windows always take seven passes. Measured ablation: literals+guard+flag 7,500->7,423, do-while loop control 7,423->7,317.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1064",
+      "relationship": "Live frontier rung at 7,500 gas: calldata-direct z windows, 3-window passes, computed stack constants. This artifact is 183 gas below it by literal constants and verbatim do-while loop control, reusing its gather arithmetic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa65-unpackz-evm/Reference.sol",
+      "relationship": "Pinned reference: standalone extract of nconsigny/evm-pq-verifiers MLDSA65Z.zfields/zlast + MLDSACore.readZ, 12,345-gas baseline, selector 0x26f651cd."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers",
+      "relationship": "Upstream ML-DSA verifier library (MIT) at commit 1329b29e; pinned source of the reference."
+    }
+  ],
+  "research_direction": "Stack-constant literalization under a codesize cap and verbatim loop control for SWAR bit-unpacking kernels in EVM Yul.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1064",
+        "title": "ML-DSA-65 unpackZ at 7,500 gas: calldata-direct z windows, 3-window passes, stack-held constants",
+        "authors": [
+          "filipmm"
+        ],
+        "relationship": "Live frontier rung for this target. Its zfields/zlast gathers, coefficient words and norm-flag expression are kept unchanged; only constant literalization, guard/flag scheduling and loop control change.",
+        "priority_evidence": "Merged into research at d3ce8c33610a30dc5d9a8a7e3d41d9f3a0016d80 on 2026-12-30; frontier best 7,500 gas, required <=7,380 at the 120-gas min step."
+      },
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/yul/lib/MLDSA65Z.yul",
+        "title": "nconsigny/evm-pq-verifiers src/mldsa/yul/lib/MLDSA65Z.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Upstream z-unpacking code (zfields/zlast and MLDSACore.readZ) pinned by the target.",
+        "priority_evidence": "Pinned in target.json at commit 1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff."
+      }
+    ],
+    "discovery_basis": "Reproduced the #1064 frontier at exactly 7,500 gas in a local EVM simulator calibrated to the 12,345-gas pinned baseline. Searched all literal-vs-computed constant subsets under the 2,048-byte cap, falsified mulmod-to-mul, xor window-select, hoisted w/g, term-order and constant-order variants by differential measurement, then replaced the Yul for-loop control with a verbatim do-while (jumpdest loop top, bottom LT/JUMPI on the out pointer). Ablation: 7,500 -> 7,423 (literals, guard, flag) -> 7,317 (do-while). Differential vs #1064 bytecode: 1,000 random calldata, crafted threshold fields and edges, zero mismatches, gas constant 7,317. Hosted preflight is authoritative."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa65-unpackz-dowhile-literals.json",
+    "reproduce": "pnp check research/submissions/mldsa65-unpackz-dowhile-literals.json validates the record and artifact; bytecode rebuilds from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague --bin, optimizer off); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa65-unpackz-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcd0c41cb10Fb47609Ac855f39e2CCa02cd978E88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate designed and assembled by the contributor's agent (Semu, Muse Spark) under Septian Nurcahyo's direction: literal-constant subset search under the codesize cap, guard/flag rescheduling, verbatim do-while loop control, simulator verification against the live frontier. Prior rung #1064 and upstream reference code are credited in prior_art and the source header."
+  },
+  "limitations": "Equivalence covers success flag and exact return data as established by evm-equivalence-v1; revert payloads and failure-path gas are not scored. The 7,317 figure is a local simulator measurement calibrated to the exact baseline and frontier, pending pinned-checker measurement. The verbatim loop jumpdest offset (0xdd) is specific to this source layout; any source edit above the loop must re-derive it."
+}
