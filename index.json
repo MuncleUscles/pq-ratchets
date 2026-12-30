@@ -14,17 +14,19 @@
       "verification": "verified",
       "title": "ML-DSA-65 unpackZ at 7,317 exec_gas: literal stack constants and verbatim do-while loop control",
       "targets": "evm equivalence artifact sha256 a1731ce30be134aaec0dddb79c90120b15eb978c25bb6dbc0336c72e7890724 proven equivalent the pinned reference a87e901c330224d633d070dc109de25456d54d4c59122989bb29848f71b153e6 ratchet mldsa65 unpackz with exec_gas",
-      "status": "provisional",
+      "status": "rejected",
       "points": "0",
       "impact": null,
       "dependencies": [],
       "report": "reports/pr-1069-7ab78b662c3c-b6d4d2bdc01f.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/52815179510",
-      "updatedAt": "2026-12-30T20:18:30.986Z",
+      "updatedAt": "2026-12-30T20:18:37.904Z",
       "commentId": 8231726529,
       "githubAuthorId": 33743975,
       "prCreatedAt": "2026-12-30T19:07:54Z",
-      "needsResume": true
+      "failureKind": "jury-rejection",
+      "needsResume": true,
+      "decidedAt": "2026-12-30T20:18:37.904Z"
     },
     {
       "id": "pr-1071-6b05dce552ae-2ca56fb06491",
