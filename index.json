@@ -13,17 +13,19 @@
       "evidenceKind": "research-note",
       "verification": "not-formal",
       "title": "The sphincs-fors-wots-evm hard bound is unreachable: a 10-gas-per-hash materialization floor puts every 129-hash implementation at 8,040 gas or more",
-      "status": "provisional",
+      "status": "rejected",
       "points": "0",
       "impact": null,
       "dependencies": [],
       "report": "reports/pr-1047-5a1136196af3-950fb8ade244.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/52746088127",
-      "updatedAt": "2026-12-30T12:13:43.758Z",
+      "updatedAt": "2026-12-30T12:13:47.434Z",
       "commentId": 8220250357,
       "githubAuthorId": 222763603,
       "prCreatedAt": "2026-12-30T12:02:39Z",
-      "needsResume": true
+      "failureKind": "jury-rejection",
+      "needsResume": true,
+      "decidedAt": "2026-12-30T12:13:47.434Z"
     },
     {
       "id": "pr-1040-a93e47e4f1cb-18563e9b76fd",
