@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-65 unpackZ at 8,992 exec_gas: direct calldata window loads with peeled first window",
+  "claim": "The mldsa65-unpackz-evm kernel (ML-DSA-65 gamma1=2^19 z polynomial 20-bit SWAR bit-unpacking, 640 bytes to 64 4x64-bit words Q+2^19-f with parallel norm-bound flag, selector 0x26f651cd) runs in 8,992 exec_gas on successful Prague zero-value calls within 1,735 B runtime bytecode, down from the 12,345-gas pinned baseline (-3,353 gas), beyond the 120-gas min step and below the 9,288-gas open PR #1060. Gas measured in a local EVM simulator that reproduces the pinned reference at exactly 12,345 gas; differential-tested against the pinned reference bytecode over 1,000 random calldata plus crafted threshold fields (0, 195-197, 1048379-1048381, 1048575 at window and tail positions) and short/extra/wrong-selector edges, zero mismatches in success flag or return data. Bytecode rebuilds from artifact.source with solc 0.8.37 prague via-ir optimize-runs 1000000 metadata-hash none.",
+  "novelty": "The reference calldatacopy's the 640-byte polynomial to memory at 0x1003 and gathers each 30-byte window with two masked mloads. This artifact eliminates the copy and its memory expansion entirely: each window is gathered by two masked calldataloads directly (calldata offset = window offset + 1, second load +2), with the first window peeled under selector-byte-clearing masks so selector bytes never enter the gather. The loop condition rides on the calldata pointer itself (src<631, stride 30) instead of a separate index, and via-ir constant-folds the SWAR norm/coefficient constants. zfields/zlast gathers, coefficients and the norm-flag accumulation are the reference expressions unchanged, so equivalence is by construction up to the pinned checker.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa65-unpackz-evm/Reference.sol",
+      "relationship": "Pinned reference: standalone extract of nconsigny/evm-pq-verifiers MLDSA65Z.zfields/zlast + MLDSACore.readZ, 12,345-gas baseline, selector 0x26f651cd."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1060",
+      "relationship": "Open competing rung at ~9,288 gas via inlined coefficients/mwindow + folded constants, keeping calldatacopy; this artifact is 296 gas below it by removing the copy."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers",
+      "relationship": "Upstream ML-DSA verifier library (MIT) at commit 1329b29e; pinned source of the reference."
+    }
+  ],
+  "research_direction": "Calldata-direct SWAR window gathers for bit-unpacking kernels in EVM Yul.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1057",
+        "title": "Enroll mldsa65-unpackz-evm target",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "Target enrollment: baseline 12,345, min step 120, max codesize 2,048, require_source MIT.",
+        "priority_evidence": "Merged 2026-12-30; baseline reproduced exactly at 12,345 gas in local simulator."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1060",
+        "title": "mldsa65-unpackz-evm ~9,288 gas inlined coefficients/mwindow",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "Open competing rung keeping calldatacopy; this artifact removes the copy and is 296 gas below it.",
+        "priority_evidence": "Open PR #1060 checked live 2026-12-31; no other open PR on this target."
+      },
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers",
+        "title": "evm-pq-verifiers MLDSA65Z",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "Upstream MIT source of pinned reference zfields/zlast/readZ.",
+        "priority_evidence": "Commit 1329b29e pinned in baseline Reference.sol header."
+      }
+    ],
+    "discovery_basis": "Checked open PRs live 2026-12-31: exactly one open septiannur PR (#1054, unrelated target, to be closed when this replacement opens); mldsa65-unpackz-evm frontier is the 12,345 baseline with one open competing PR #1060 at ~9,288. This candidate measures 8,992 in a simulator calibrated to the exact baseline. Search limited to this repository and upstream."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa65-unpackz-calldata.json",
+    "reproduce": "pnp check research/submissions/mldsa65-unpackz-calldata.json validates the record and artifact; bytecode rebuilds from artifact.source with solc 0.8.37 (--evm-version prague --via-ir --optimize --optimize-runs 1000000 --metadata-hash none --no-cbor-metadata --bin-runtime); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa65-unpackz-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcd0c41cb10Fb47609Ac855f39e2CCa02cd978E88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate designed and assembled by the contributor's agent (Semu, Muse Spark) under Septian Nurcahyo's direction: calldata-direct window gather design, peeled selector masks, pointer-condition loop, simulator verification against the pinned reference. Upstream reference code is MIT-licensed (nconsigny/evm-pq-verifiers), credited in the source header."
+  },
+  "limitations": "Equivalence covers success flag and exact return data as established by evm-equivalence-v1; revert payloads and failure-path gas are not scored. The 8,992 figure is a local simulator measurement calibrated to the exact baseline, pending pinned-checker measurement, far above the 1,500 hard bound, so deeper rungs remain open."
+}
