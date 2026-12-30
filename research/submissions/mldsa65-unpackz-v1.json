@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-65 z unpacking at 6,262 gas: a pointer-free loop driven by words pushed on the stack",
+  "claim": "For mldsa65-unpackz-evm the worst-case Prague exec_gas over all feasible successful calls is 6,262. The reference costs 12,345 and the current merged record is 7,500 (PR #1064), so this is 1,238 gas below the record (minimum step 120). The runtime is 2,047 bytes (cap 2,048). The pinned evm-equivalence-v1 checker proves that the success flag and the 2,080-byte return data equal those of the reference for every calldata.",
+  "novelty": "The gather masks, multipliers and moduli of upstream zfields and zlast are kept. New here: (1) The loop has no pointer, no counter and no conditional jump. Straight-line code first pushes all 44 calldata words, last window deepest, and between the pairs of windows the address to jump to next. Each pass of two windows pops its words and then jumps to the address it finds. A window therefore pays 12 gas for its two loads and about 7 gas of loop control. (2) Output words are appended with MSIZE as the address, which is cheaper than any pointer. (3) The two byte masks become one select, A2 xor ((A0 xor A2) & mask). (4) The second operand of the range flag, CB - g, is obtained from the first as (CA + CB) - (CA + g), so g is read once less. (5) In one of the two window copies the lane constants are pushed once and consumed by the third output word, which brings the code just under the size cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/2af04748f268ed1be7fd820cb0be0060a20f51a0/baselines/mldsa65-unpackz-evm/Reference.sol",
+      "relationship": "Pinned reference. The candidate is proved equivalent to it; its ABI, revert conditions and return encoding are reproduced exactly."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1064",
+      "relationship": "Current merged record, 7,500 gas. It reads the windows from calldata, three per pass, with two pointers and constants on the stack. This entry also reads calldata directly; the pushed-word loop, the MSIZE stores, the single select and the flag identity are different. Its source was not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1072",
+      "relationship": "Open entry that states 6,324 gas with one load per window. It was opened after this candidate was finished; its source was not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1069",
+      "relationship": "Open entry that states 7,317 gas, with literal constants and a do-while loop. It was opened after this candidate was finished; its source was not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1060",
+      "relationship": "Earlier entry, 9,288 gas, inlined Solidity. Its source was read before this work."
+    }
+  ],
+  "research_direction": "Loop control and data movement in the ML-DSA-65 z unpacking of on-chain verifiers",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/yul/lib/MLDSA65Z.yul",
+        "title": "nconsigny/evm-pq-verifiers src/mldsa/yul/lib/MLDSA65Z.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Source of zfields and zlast: gather constants and range flag, kept in value.",
+        "priority_evidence": "Pinned in target.json at upstream commit 1329b29e."
+      }
+    ],
+    "discovery_basis": "Counted the gas of one window by category. The gather is about 145 gas, and a computer search over other byte layouts and term covers found nothing cheaper than the upstream five-term gather. The rest is loads, stores, flags and loop control, so the work went there. A first version of 6,221 gas needed 2,273 bytes; sharing constants in one window copy and PUSH0 NOT for one modulus brought it to 2,047 bytes for 41 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa65-unpackz-v1.json",
+    "reproduce": "Run the pinned evm-equivalence-v1 checker of pnp.fun@6787c0b2 on the artifact (ratchet/run.py, or pnp check on this record). It rebuilds the runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off), compares it byte for byte, and proves equivalence. Local run: result pass, 6,262 against 12,345, Z3 time 3.3 s. Hosted preflight is authoritative.",
+    "ratchet": "mldsa65-unpackz-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x61A20910667331e7507e2c3B7442816D82446601",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-6",
+      "harness": "claude-code"
+    },
+    "contributions": "The candidate, its analysis and this record were produced by an AI coding agent (Claude Code) run by the account owner. The pinned checker was run on the exact artifact."
+  },
+  "limitations": "The code has one byte of room under the size cap. The technique relies on a stack deep enough for 55 pushed words, which is far from the limit of 1,024 but matters if the kernel is inlined in a larger routine. MSIZE addressing assumes that memory is untouched at entry. The source is a Yul object made of verbatim bytecode blocks, each preceded by its assembly and a sentence on its purpose; it is not readable as Yul expressions. Only this kernel at this ABI was optimised, not its callers. Revert payloads and revert-path gas are not compared by the checker. No optimality is claimed."
+}
