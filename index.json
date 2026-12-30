@@ -20,9 +20,8 @@
       "dependencies": [],
       "report": "reports/pr-1062-8bcf44082caa-5c0056ee2adb.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/52807391004",
-      "updatedAt": "2026-12-30T18:46:07.614Z",
+      "updatedAt": "2026-12-30T18:46:12.327Z",
       "commentId": 8229857663,
-      "creditDueAt": 1798656275998,
       "githubAuthorId": 56756534,
       "prCreatedAt": "2026-12-30T17:57:38Z",
       "needsResume": true
