@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanPCS privacy PIOP sumcheck at 14,217 gas: digit-fold scalar products replace scatter-Horner",
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm (verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256): 6-round GF(2^128) sumcheck PIOP, Keccak-256 Fiat-Shamir transcript and PCS_claim over K = GF(2)[Y]/(Y^64 + Y^4 + Y^3 + Y + 1), E = K[X]/(X^2 + YX + 1)), the candidate uses 14,217 Prague execution gas on every successful call (own EVM simulator, constant across 50 random valid cases and 30 constructed ok=1 sumcheck cases matching the pinned reference return words exactly, plus short-calldata, bad-selector and nonzero-top-128 revert cases), 261,810 gas below the 276,027-gas pinned reference and 7,764 gas (35.3%) below the 21,981-gas live frontier (PR #868; required step 2,750, threshold <= 19,231). Runtime bytecode is 871 bytes (cap 2,048) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off). Like the reference it reverts iff calldatasize < 740, selector != 0x791cd9d1, or any of the 20 field inputs has a nonzero upper 128-bit half, and returns identical (pcsClaim, ok) words on valid calldata.",
+  "novelty": "Keeps the credited frontier entry guard, round head (MEM[0] Fiat-Shamir state, overlapping z stores), loop tail and PCS_claim exit, and replaces its scatter-Horner product (about 1,440 gas per product plus about 231 gas of mask setup per round) with the paired 15-by-16 digit-fold scalar product of the credited leanpcs-gf128-mulfield-coset8 frontier (PR #966): (1) per round alpha = a0 + a1*X is split once into eight 4-bit-plane masks (a0 and a1 against 0x1111../0x2222../0x4444../0x8888..), shared by both products of the round; (2) each E product alpha*c is two scalar-by-E digit-fold multiplications a0*c and a1*c (346 gas each) with operand lanes packed at bits 0 and 128 by c ^ (c<<64) - the middle garbage word is masked out by every digit plane, so packing costs 9 gas; (3) the two unreduced packed results combine as P ^ swap(Q) ^ (swap(Q)<<129), encoding X^2 = YX + 1 in packed-lane form, followed by one parallel two-lane K reduction and a single 128-bit mask. Net about 1,020 gas saved per round versus the frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the 6-round sumcheck, GF(2^128) tower, Fiat-Shamir transcript and PCS_claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining ABI, input bounds, revert behavior, return words and the 276,027-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/868",
+      "relationship": "Live credited frontier (21,981 gas); entry guard, round head, loop tail and exit framework reused, scatter-Horner product replaced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/966",
+      "relationship": "Credited coset8 digit-fold frontier (5,169 gas); its paired 15-by-16 digit-fold scalar product subroutine is reused verbatim."
+    }
+  ],
+  "research_direction": "Transplanting the credited coset8 digit-fold scalar product into the privacy PIOP round loop as two scalar-by-E products per E multiplication",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/868",
+        "title": "leanPCS privacy PIOP sumcheck at 21,981 gas",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "Round framework reused; product replaced.",
+        "priority_evidence": "Credited frontier on pnp ledger, report pr-868-45cd81d40c68-22e1479fd5c9."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/966",
+        "title": "leanPCS GF(2^128) coset8 digit-fold at 5,169 gas",
+        "authors": [
+          "unknown"
+        ],
+        "relationship": "Digit-fold scalar product subroutine reused verbatim.",
+        "priority_evidence": "Credited frontier on pnp ledger, report pr-966-ce94cabfac7c-b6d18caa33da."
+      }
+    ],
+    "discovery_basis": "Checked pnp ledger live total 242 records on 2026-12-30 (unchanged from earlier same-day checks): live best on this target is PR #868 at 21,981 gas, min step 2,750. Earlier open PR #831 at 22,820 does not beat the frontier. Search limited to this repository, its ratchet ledger and the upstream leanPCS draft."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-digitfold-product.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-digitfold-product.json rebuilds the 871-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-868-45cd81d40c68-22e1479fd5c9",
+      "use": "Live credited frontier on this target (21,981 gas); round framework reused, improved by 7,764 gas.",
+      "importance": "Direct baseline frontier on the same target; this rung must beat it by the 2,750-gas minimum step."
+    },
+    {
+      "id": "pr-966-ce94cabfac7c-b6d18caa33da",
+      "use": "Source of the paired 15-by-16 digit-fold scalar-by-E product subroutine reused verbatim.",
+      "importance": "Core multiplication kernel; without the digit-fold scalar product the per-round cost stays at the frontier level."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xcd0c41cb10Fb47609Ac855f39e2CCa02cd978E88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate designed and assembled by the contributor's agent (Semu, Muse Spark) under Septian Nurcahyo's direction: digit-fold transplant design, packed-lane combine/reduction, Yul assembly, simulator verification against the pinned reference."
+  },
+  "limitations": "Gas figure is from the contributor's own EVM simulator (constant 14,217 across tested valid cases); the pinned evm-equivalence-v1 checker via pnp preflight is the authoritative metric and equivalence proof. Hard bound is 3,500 gas; this rung at 14,217 remains well above it, mainly 24 digit-fold scalar products and 7 Keccak-256 hashes."
+}
