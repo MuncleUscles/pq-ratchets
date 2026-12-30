@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "FN-DSA-512 product at 26,779 exec_gas: scaled HN window extraction with flag-triggered exact redo",
+  "claim": "The fndsa512-product-evm kernel (FN-DSA-512 pointwise product s2*h*n^-1 mod q=12289 with public-key unpacking, selector 0x3f3ba6bd) runs in 26,779 exec_gas on valid calldata (all h<q) within 1,802 B runtime bytecode, down from the 28,605-gas live frontier merged in PR #1075 (-1,826 gas, beyond the 440-gas min step; required <=28,165). Gas measured in a local EVM simulator calibrated to reproduce the #1075 frontier at exactly 28,605. Output is byte-identical to the frontier bytecode including the flag word on every input tested: flag-bit exhaustive over H in 0..16383, window-scaling identity 4 lanes x 2,000 random (s,H), 300 random valid, 300 random full-range h (h>=q and spread carries), 4,136 edge cases (zero/q-1/q/16383/carry chains, single h=q and h=16383 at every one of 512 positions), and invalid calldata reverting identically. Bytecode rebuilds from artifact.source with solc 0.8.37 prague strict-assembly, optimizer off.",
+  "novelty": "PR #1075 uses 16-word scratch passes with per-group flag expression and G-prep and 38-gas lanes. This artifact keeps its scratch layout and pass structure but replaces the per-row core: HN' = H*2637 + 34704136 (Kp' % q == 0) puts the exact h>=q flag at bit 26 of each 64-bit slot (exhaustive over H), and the scale 2637 = 2^5943 mod q with ord_q(2)=6144 makes in-place 64-bit window extraction exact: lane k = mulmod(s_word & W_{3-k}, HN' & W_k, q) with the s word loaded once per row and DUPed, no SHR per lane (35 vs 38 gas/lane, HN' prep+flag 40 vs flag 35 + G-prep share 20 per row). Because spread carries (h>=16321) make the fast lanes inexact exactly when a flag bit is set, any flagged 16-row pass is redone by an exact slow subroutine, so output is byte-identical on all inputs, not only valid ones; flag bits themselves are exact in the fast pass and not recomputed.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1075",
+      "relationship": "Live frontier rung at 28,605 gas: 16-word scratch passes, inverse-of-n as power of two. This artifact is 1,826 gas below it on valid calldata by scaled HN window extraction, reusing its scratch layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/fndsa512-product-evm/Reference.sol",
+      "relationship": "Pinned reference: extract of nconsigny/evm-pq-verifiers FNDSACore.product, 44,206-gas baseline, selector 0x3f3ba6bd."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers",
+      "relationship": "Upstream FN-DSA verifier library (MIT) at commit 1329b29e; pinned source of the reference."
+    }
+  ],
+  "research_direction": "Scaled SWAR window extraction and flag-triggered exact redo for packed-lane field kernels in EVM Yul.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1075",
+        "title": "fndsa512-product-evm: 28,605 exec_gas, the inverse of n is a power of two so the field shifts disappear",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live frontier rung for this target. Its scratch layout (s=3588, pk=4100, output=4212) and 16-row pass structure are kept; the per-row flag/G-prep/lane core is replaced.",
+        "priority_evidence": "Merged into research at 445e60ddc5971e5fa2db7176fb2df1b1bae1e48e on 2026-12-30; frontier best 28,605 gas, required <=28,165 at the 440-gas min step."
+      },
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/fndsa/yul/lib/FNDSACore.yul",
+        "title": "nconsigny/evm-pq-verifiers src/fndsa/yul/lib/FNDSACore.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Upstream FN-DSA product code pinned by the target.",
+        "priority_evidence": "Pinned in target.json at commit 1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff."
+      }
+    ],
+    "discovery_basis": "Reproduced the #1075 frontier at exactly 28,605 gas in a local EVM simulator. Derived HN' = H*A + Kp' with A=2637=2^5943 mod q so in-place window extraction is exact (p_k+64k+5943 = 6135 = -9 mod 6144, ord_q(2)=6144) and bit 26 of each slot is the exact h>=q flag (exhaustive over H in 0..16383). Proved spread carries imply a set flag bit, so a flag-triggered exact slow redo per pass makes output byte-identical on all inputs. Differential vs frontier bytecode: 300 valid + 300 full-range + 4,136 edge + invalid, zero mismatches; valid-calldata gas constant 26,779. Hosted preflight is authoritative."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/fndsa512-product-hn-window-scaling.json",
+    "reproduce": "pnp check research/submissions/fndsa512-product-hn-window-scaling.json validates the record and artifact; bytecode rebuilds from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague --bin, optimizer off); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "fndsa512-product-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcd0c41cb10Fb47609Ac855f39e2CCa02cd978E88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate designed and assembled by the contributor's agent (Semu, Muse Spark) under Septian Nurcahyo's direction: HN' scaling/window-extraction derivation, flag-triggered exact redo, simulator and differential verification against the live frontier. Prior rung #1075 and upstream reference code are credited in prior_art and the source header."
+  },
+  "limitations": "Equivalence covers success flag and exact return data as established by evm-equivalence-v1; revert payloads and failure-path gas are not scored. The 26,779 figure is valid-calldata gas (all h<q), matching how the 28,605 frontier reproduces; on h>=q inputs flagged passes redo slow (one flagged pass 32,079 gas, all flagged 69,179) while output stays byte-identical. Local simulator measurement pending pinned-checker measurement."
+}
