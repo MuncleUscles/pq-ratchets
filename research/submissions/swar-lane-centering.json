@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SWAR lane centering: one 16-lane pass replaces 512 per-digit conditional subtracts in ethfalcon-normalize512-evm",
+  "claim": "The artifact reaches 45,932 exec_gas on ethfalcon-normalize512-evm against the credited best of 49,476 (rung 46,476, min_step 3,000), measured with anvil structLogs on the worst valid corpus vector; the pinned evm-equivalence-v1 checker is the judge. The technique: falcon_normalize centers each of the 512 s2 coefficients with x -> x - q*[x > q/2], which the incumbent emits as a per-digit compare, multiply and subtract. Because the sixteen coefficients of one compact word are the sixteen 16-bit lanes of that word, all sixteen are centered at once with a single SWAR pass over the packed word: t = (B + broadcast(26623)) & broadcast(0x8000), f = t >> 15, B' = B + 53247*f, where 26623 = 32768 - 6145 sets bit 15 of a lane exactly when the digit exceeds 6144 and 53247 = 65536 - q lands a flagged lane on its 16-bit two's complement. Each digit site then costs one SIGNEXTEND(1, x) (8 gas) instead of MSIZE/DUP/GT/DUP/MUL/SUB (19 gas). No lane carries for canonical B (digit + 53247 <= 65535), and noncanonical B still trips the packed range guard, which reads the raw word from the stack.",
+  "novelty": "The incumbent (artifact of record pr-999, which carries the packed guards and the difference-of-luclu from #855) already vectorises the range guard but still centers s2 digit by digit, 512 times. This artifact moves the centering itself into the packed domain, so the per-digit work drops from six instructions to one. It is not a reschedule and not a peephole: the twenty PC uses in the body are replaced by explicit constants so the stream may change length, and the constants are derived in-body (ONES = (2^256-1)/0xffff, KP = ONES*0x67ff) rather than broadcast with PUSH32, which is what keeps the artifact inside the target's max_codesize of 989 bytes at 969 bytes. The saving is 3,544 gas, above the 3,000 min_step, and it is the first lever on this board that clears a rung on its own rather than as one of several.",
+  "prior_art": [
+    {
+      "reference": "pq-ratchets #855 (packed guards and difference of luclu), carried by the artifact of record pr-999 at 49,476 gas / 14,931 steps / 989 B",
+      "relationship": "The incumbent already vectorises the s2 range guard over packed 16-bit lanes, but still centers each of the 512 coefficients with a scalar compare, multiply and subtract. This artifact moves the centering itself into the packed domain, so the incumbent's packed technique is extended rather than replaced."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 src/ZKNOX_falcon_core.sol (MIT)",
+      "relationship": "Upstream falcon_normalize defines the per-digit centering x -> x - q*[x > q/2] with q = 12289 and the 16-bit packed layout of s2. The SWAR identity is derived from that definition; the artifact preserves the upstream accept condition (reject only when norm > 34,034,726 or a digit is out of range)."
+    },
+    {
+      "reference": "SWAR / broadword lane arithmetic (SIMD-within-a-register), as used in the incumbent's own range guard",
+      "relationship": "The technique of testing or biasing all lanes of a word at once with a broadcast constant and a mask is standard; what is new here is applying it to the centering step and recovering the scalar with a single sign extension at the point of use."
+    }
+  ],
+  "research_direction": "Move per-coefficient work into the packed 16-lane domain: one word-wide SWAR pass replaces sixteen scalar passes, then a sign extension recovers the scalar.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets",
+        "title": "pq-ratchets: no-Lean EVM gas ratchets for post-quantum targets",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Hosts the target ethfalcon-normalize512-evm, its credited best (49,476 gas / 14,931 steps / 989 B, artifact of record pr-999) and the min_step of 3,000 that defines the rung this artifact must clear. The incumbent's packed range guard and difference-of-luclu come from PR #855 in this repository.",
+        "priority_evidence": "The credited best and the rung are read from this board, not from memory: the artifact of record pr-999 measures 49,476 gas and the board lists step 3,000, so the rung is 46,476. No open PR on the board carries a packed-centering submission for this target."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON",
+        "title": "ETHFALCON: Falcon signature verification in the EVM (src/ZKNOX_falcon_core.sol)",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Upstream reference at commit 5d60fa17f98fc1ca5f1791d9145c5d81a18b6152, MIT. falcon_normalize and falcon_checkCompactRange define the semantics the artifact must preserve: s2 is an unvalidated 32-word compact vector whose range (< q) and centered L2 norm are checked branchlessly, with q = 12289 and q/2 = 6144.",
+        "priority_evidence": "The per-digit centering x -> x - q*[x > q/2] and the 16-bit packed layout of s2 are both defined here, so the SWAR identity is derived from the upstream source rather than from a third-party optimisation."
+      }
+    ],
+    "discovery_basis": "Read the artifact of record (pr-999) and its per-opcode profile: 1,024 GT, 1,024 MSIZE and 1,024 DUP2 sites, all in the s2 centering loop, plus 2,112 MUL. The centering loop is the only place where the same scalar operation is applied to all sixteen lanes of a word, so it is the only place where a packed pass is exact rather than approximate. Checked the board's open PRs and the credited rungs for an existing packed-centering submission and found none; the incumbent's packed work is confined to the range guard. Limits: the search covered the pq-ratchets board and the upstream repository, not the wider literature on packed modular arithmetic."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/swar-lane-centering.json",
+    "reproduce": "pnp check research/submissions/swar-lane-centering.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, the Yul form of the pinned compiler block) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/swar-lane-centering.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd03d5102467c29540F723aB57638B314846F1828",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Built by the parallel ethpq lane: read the artifact of record and its per-opcode profile, derived the 16-lane SWAR centering identity and its two constants, rewrote the body at bytecode level (PC de-anchoring, constant derivation, three mask cuts to fit max_codesize), and verified the result with a 190-case differential against the reference (10 valid, 60 canonical, 60 edge including 6144/6145/65535, 60 noncanonical-B) with zero mismatches, plus a de-anchor-only control."
+  },
+  "limitations": "The 45,932 figure is an anvil structLogs measurement on the worst valid corpus vector, not the pinned checker's symbolic worst case; the pinned checker is the judge and locally returns Z3 unknown on this target, so the hosted preflight is the only verdict. The SWAR pass is exact only for canonical B (every digit < q); a noncanonical word is still rejected, but by the packed range guard rather than by the centering, so the artifact's correctness depends on that guard remaining in place. The lever is specific to a 16-bit packed layout with q = 12289 and does not generalise to targets whose coefficients are not lane-aligned. This rung is one step of the target's nine; the hard bound is far below it."
+}
