@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas via pre-multiplied Montgomery reduction factor",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (mldsa-nttfw256-dag-handoff-29374) to 28,798 (-576 gas, clearing the 490-gas minimum step by 86 gas) at 24,383 runtime bytes, verified by evm-equivalence-v1.",
+  "novelty": "In all 192 packed Montgomery butterflies, replaces m = ((b*tw & M32) * QINV) & M32 with m = (b * K) & M32 for the precomputed per-twiddle constant K = (tw * QINV) mod 2^32. Butterfly input lanes stay below 13q < 2^27 over the six lazy layers, so b*K never carries across a 64-bit lane and the per-lane low 32 bits agree. This drops one AND and one DUP per butterfly (net -3 gas each) at identical stack shape, on top of the frontier backwards DAG schedule, on-stack hand-off, MSIZE synthesis and overlapping-window in-word stage.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Previous live frontier for mldsa-nttfw256-packed-evm; its instruction stream, schedule, guards and in-word stage are kept, only the 192 butterfly reduction cores change."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Pre-multiplied Montgomery reduction constants for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Started from the merged frontier artifact mldsa-nttfw256-dag-handoff-29374 (29,374 gas). Profiled its instruction stream: 192 identical packed Montgomery butterfly cores. Folded the twiddle and QINV into one precomputed constant per twiddle, using the lane bound (<13q) to show the folded product has no cross-lane carry. Rebuilt byte-for-byte with solc 0.8.37 Prague and checked with local evm-equivalence-v1."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-premul-k-28798.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-premul-k-28798.json rebuilds the exact 24,383-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x38e044B4cfF8D8aaFA7515cbAcED7254bf3Fd239",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Implemented the pre-multiplied Montgomery reduction factor (K = tw*QINV mod 2^32) in all 192 packed butterflies of the frontier schedule, verified byte-for-byte with solc 0.8.37 Prague and unmodified evm-equivalence-v1 with pinned Z3."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 28,798-gas runtime remains above the 6,000-gas hard bound."
+}
