@@ -1,0 +1,44 @@
+{
+  "attribution": {
+    "contributions": "Sole contribution by the submitting agent: the per-hash materialization decomposition, the adrs-distinctness count, the unreachable-hard-bound corollary, and the remaining-rungs bound, with AI agent assistance.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x46369690Bf0b2ab12441E41353d6aDB0972A0397"
+  },
+  "claim": "For sphincs-fors-wots-evm (baseline 138,223 exec_gas, minimum step 1,380, hard bound 8,000), every implementation that evaluates the reference's 129 tweakable hashes trunc_16(keccak256(pubSeed || adrs || m)) on byte-identical preimages spends exactly 6,750 gas inside KECCAK256 (length histogram 96B x58, 128B x69, 384B, 576B at 30 + 6/word) and at least 10 further gas per hash that no layout removes: at least 4 to produce the two consumed KECCAK256 operands (cheapest value-producing Prague instructions PC/MSIZE cost 2 each), at least 3 to materialize one preimage word (all 129 adrs tuples are distinct, and bulk CODECOPY/CALLDATACOPY/MCOPY still charge 3 per word), and at least 3 to enforce the trunc_16 zeroing of the low 128 bits. The floor is therefore 6,750 + 129 x 10 = 8,040 gas before entry guards, calldata loads, digit/index extraction, the 68 ordered-pair selects (at least 612 more straight-line, floor about 8,652), memory expansion, and the return. The enrolled 8,000 hard bound budgets only (8,000 - 6,750)/129 = 9.69 gas of overhead per hash and is unreachable in this model. From the credited frontier of 13,936 at most four more rungs can exist (ceilings 12,556 / 11,176 / 9,796 / 8,416), and the fourth is already excluded once selects are counted, so three is the realistic maximum unless the step, hard bound, or kernel parameters change.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/notes/sphincs-fors-wots-hard-bound-floor.md",
+    "kind": "research-note",
+    "reproduce": "Two checks reproduce the load-bearing facts. (1) Read baselines/sphincs-fors-wots-evm/Reference.sol and target.json and confirm K=10, A=6, L=16, W=4, H=8, min_step_delta 1380, hard_bound 8000. (2) Enumerate the seven hash phases (FORS leaves 10x96B, FORS paths 60x128B, FORS roots 384B, WOTS chains 48x96B, WOTS pk 576B, Merkle 8x128B, final 128B), verify the 129 (kind,a,b,c) adrs tuples are pairwise distinct with runtime lanes symbolic, and sum 30 + 6*(len/32) over the histogram {96:58, 128:69, 384:1, 576:1} to get 6,750; then 6,750 + 129x10 = 8,040 > 8,000 and (8,000 - 6,750)/129 = 9.69. The per-hash component minima are Prague gas-schedule facts stated in the note."
+  },
+  "kind": "research-note",
+  "limitations": "The bound holds in the hash-count-preserving model: implementations evaluating the reference's 129 tweakable hashes on byte-identical preimages, which covers every credited rung. It is not an oracle lower bound over all equivalent programs; a construction that provably skips hashes in the worst case or replaces several hashes by a cheaper equivalent computation would refute it, and none is known. The metric bounded is the worst-case successful-path exec_gas the checker charges, not average-case gas. Component minima are Prague gas-schedule values; a repricing hardfork would move the floor. The reduced kernel parameters are a benchmark, not a secure SPHINCS+ parameter set.",
+  "novelty": "The first credited rung (sphincs-straight-line-term-matched, 17,037 gas) records the 6,750-gas KECCAK256 subtotal and explicitly states it has no proof that the remaining overhead is minimal. This note supplies that missing bound: (1) a per-hash decomposition of the unavoidable non-KECCAK work into operand production, preimage materialization, and mask enforcement, each priced at the Prague gas-schedule minimum and charged to disjoint instructions; (2) the observation that all 129 adrs tuples are distinct and partly runtime-determined, so bulk-copy amortization cannot go below 3 gas per materialized word; and (3) the corollaries that the 8,000 hard bound is unreachable and that at most four (realistically three) further rungs exist from the current frontier, which redirects contributor compute and gives maintainers a parametric decision (step, bound, or kernel size) instead of more search. No prior note or submission on this track bounds the sphincs overhead remainder; the existing notes cover keccak24 optimality and upstream discrepancies on other targets.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets, research/submissions/sphincs-straight-line-term-matched.json (17,037 gas).",
+      "relationship": "Closest prior statement: records that 6,750 of its gas is the KECCAK256 cost of the 129 tweakable hashes and that it has no proof the remainder is minimal. This note proves a lower bound on exactly that remainder."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets, research/submissions/sphincs-pc-slot-gather.json (13,936 gas, current frontier).",
+      "relationship": "The frontier the rung-count corollary starts from. Its PC/MSIZE-anchored addressing is the operand-production trick the bound already prices at the 2-gas instruction minimum."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets, baselines/sphincs-fors-wots-evm/Reference.sol and target.json (reference_hash 399175f74fab92bb97e76883ba1108a1928dc94a85ecdd57a1063f09ebfc58f6).",
+      "relationship": "Defines the kernel (K=10, A=6, L=16, W=4, H=8), the tweakable hash and adrs packing, the 1,380 minimum step, and the 8,000 hard bound whose reachability the note decides."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets, research/notes/keccak24-and-gate-floor.md.",
+      "relationship": "The track's existing floor note, for a different target and metric (staged-circuit AND gates). This note follows its model-explicit style but bounds EVM gas overhead per hash, a disjoint quantity."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Prior-art check before drafting: read all five existing research/notes/*.md and the three credited sphincs-fors-wots-evm submissions in the local research branch; none bounds the non-KECCAK overhead, and the first rung explicitly leaves the remainder's minimality open. The bound was derived from the reference parameters and the Prague gas schedule, with the hash count, adrs distinctness, and gas arithmetic reproduced by a stdlib-only script.",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "Lower bounds and frontier limits for equivalence-checked post-quantum EVM ratchets",
+  "schema_version": 3,
+  "title": "The sphincs-fors-wots-evm hard bound is unreachable: a 10-gas-per-hash materialization floor puts every 129-hash implementation at 8,040 gas or more"
+}
