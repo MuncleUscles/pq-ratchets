@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "fndsa512-product: prune 21 net-zero-stack-effect instructions across the pointwise-product body",
+  "claim": "Deleting 21 instructions (four disjoint net-zero-stack-effect windows in the MULMOD/MLOAD/AND/MUL chain) lowers exec_gas from 24,515 to 23,963 on the pr-1091 body, 552 below the credited best and 112 below the 24,075 rung, with identical return data on the 5 official vectors plus 65 additional differential tests (all-zero, all-ff, 60 random 324-byte inputs, and calldata lengths 0/4/36/324/325/648/1360/2000).",
+  "novelty": "Window-level pruning priced by dynamic frequency on the pr-1091 body; the pr-1088 and pr-1081 bodies were closed by the same family, this is the first pass on pr-1091.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1091",
+      "relationship": "Credited best and the exact starting bytecode."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1088",
+      "relationship": "Previous body; its deletion family was refuted by the pinned checker, which is why this pass re-runs the sweep on the new body rather than reusing the old result."
+    }
+  ],
+  "research_direction": "Frequency-priced net-zero-stack-effect window pruning on the FN-DSA-512 EVM product body",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1091",
+        "title": "FN-DSA-512 product in 24,515 gas (credited best, record pr-1091-5e3b388417db-5b2747c02b44)",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Starting bytecode. This submission deletes four disjoint net-zero-stack-effect windows from its MULMOD/MLOAD/AND/MUL chain and changes nothing else.",
+        "priority_evidence": "Credited 24,515 exec_gas in pr-1091-5e3b388417db-5b2747c02b44 at the 2026-12-31T14:33Z frontier; the local research branch identifies banse as the source of PR #1091."
+      }
+    ],
+    "discovery_basis": "Prior-art search covered the credited rung (pr-1091, 24,515), the two superseded bodies pr-1088 (25,833) and pr-1081 (27,624), and the 30 open PRs on the track. The pr-1088 and pr-1081 bodies were closed under the same deletion family; pr-1091 landed 2026-12-31T13:03Z and had not been swept."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/fndsa512-window-prune.json",
+    "reproduce": "pnp check research/submissions/fndsa512-window-prune.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/fndsa512-window-prune.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "fndsa512-product-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-1091-5e3b388417db-5b2747c02b44",
+      "use": "Starting bytecode for the window prune.",
+      "importance": "The baseline for this extension."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xd03d5102467c29540F723aB57638B314846F1828",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Filed by @ziwanski. Sweep, rebuild, differential validation and checker runs performed by a nanobot agent on the owner's host."
+  },
+  "limitations": "The local pinned checker returns \"Z3 returned unknown\" on the BASELINE artifact for this target (185 s), so local judging is not a reliable oracle here; the candidate itself returned a Z3 counterexample whose reported calldata (1,360 B, all-zero payload) replays identically on baseline and candidate in anvil. Hosted preflight is the deciding oracle."
+}
