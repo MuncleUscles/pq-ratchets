@@ -14,13 +14,15 @@
       "verification": "verified",
       "title": "FN-DSA-512 product in 24,515 gas with fixed divisors for packed column extraction and carry-aware range checks",
       "targets": "evm equivalence artifact sha256 eb0c9ca281fa9dcfcc4b7d102eb6c58a6a2019b6fd0bce89ede14331096cd1 proven equivalent the pinned reference be03d3248accc14fae3a62c445ba4d77cb5033d86bdbc271c27d0f0f154dda39 ratchet fndsa512 product with exec_gas",
-      "status": "verifying",
+      "status": "submitted",
       "points": "0",
       "impact": null,
-      "dependencies": [],
+      "dependencies": [
+        "pr-1088-179721d20f43-9334425fcb9d"
+      ],
       "report": "reports/pr-1091-5e3b388417db-5b2747c02b44.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/52978709457",
-      "updatedAt": "2026-12-31T14:10:33.227Z",
+      "updatedAt": "2026-12-31T14:10:36.407Z",
       "commentId": 8256071392,
       "githubAuthorId": 3635673,
       "prCreatedAt": "2026-12-31T14:01:37Z",
