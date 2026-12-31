@@ -14,8 +14,13 @@
       "verification": "verified",
       "title": "FN-DSA-512 product in 22,531 gas with a zero gap before the key",
       "targets": "evm equivalence artifact sha256 d9631ea8c0380d4f00523a893cbf4890a61e105ea5d8d8cdc5b48f1b8f507465 proven equivalent the pinned reference be03d3248accc14fae3a62c445ba4d77cb5033d86bdbc271c27d0f0f154dda39 ratchet fndsa512 product with exec_gas",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "150",
+      "awardBudget": "150",
+      "initialPaid": "120",
+      "impactReserve": "30",
+      "reserveReturned": "30",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-1095-28e3c553b270-ffb3b0e99418",
@@ -23,11 +28,12 @@
       ],
       "report": "reports/pr-1096-a1f3b1522559-670d2729a073.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/53023139256",
-      "updatedAt": "2026-12-31T19:33:56.129Z",
+      "updatedAt": "2026-12-31T19:33:59.785Z",
       "commentId": 8263165060,
       "githubAuthorId": 32936676,
       "prCreatedAt": "2026-12-31T19:08:51Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-31T19:33:59.785Z"
     },
     {
       "id": "pr-1095-28e3c553b270-ffb3b0e99418",
