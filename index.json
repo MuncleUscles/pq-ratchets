@@ -14,13 +14,15 @@
       "verification": "verified",
       "title": "FN-DSA-512 product in 25,833 gas: every lane is read top-aligned without a mask and its result is stored over the word it was read from",
       "targets": "evm equivalence artifact sha256 e24d965c22fd40970ff2e18126ac1ab2a40f0d4f16f7430195acd5320525995 proven equivalent the pinned reference be03d3248accc14fae3a62c445ba4d77cb5033d86bdbc271c27d0f0f154dda39 ratchet fndsa512 product with exec_gas",
-      "status": "verifying",
+      "status": "submitted",
       "points": "0",
       "impact": null,
-      "dependencies": [],
+      "dependencies": [
+        "pr-1081-ebc4017b170e-fae4c6545cba"
+      ],
       "report": "reports/pr-1088-179721d20f43-9334425fcb9d.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/52946708829",
-      "updatedAt": "2026-12-31T10:33:16.852Z",
+      "updatedAt": "2026-12-31T10:33:20.865Z",
       "commentId": 8251088058,
       "githubAuthorId": 62331241,
       "prCreatedAt": "2026-12-31T10:09:07Z",
