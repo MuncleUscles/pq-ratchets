@@ -14,8 +14,13 @@
       "verification": "verified",
       "title": "FN-DSA-512 product in 22,982 gas via 2-term binomial annihilator on dual 8-slot columns (zero DIVs)",
       "targets": "evm equivalence artifact sha256 a7f7f3661a776503ffa14bd805a5ab8643be26b852c1e5aade8e487a206d92e7 proven equivalent the pinned reference be03d3248accc14fae3a62c445ba4d77cb5033d86bdbc271c27d0f0f154dda39 ratchet fndsa512 product with exec_gas",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "325",
+      "awardBudget": "325",
+      "initialPaid": "260",
+      "impactReserve": "65",
+      "reserveReturned": "65",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-1091-5e3b388417db-5b2747c02b44",
@@ -23,11 +28,12 @@
       ],
       "report": "reports/pr-1095-28e3c553b270-ffb3b0e99418.json",
       "run": "https://github.com/MuncleUscles/pq-ratchets/actions/runs/53017277775",
-      "updatedAt": "2026-12-31T19:05:58.505Z",
+      "updatedAt": "2026-12-31T19:06:02.856Z",
       "commentId": 8262598907,
       "githubAuthorId": 32936676,
       "prCreatedAt": "2026-12-31T18:26:56Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-31T19:06:02.856Z"
     },
     {
       "id": "pr-1095-916489969d4d-be25cceded8e",
