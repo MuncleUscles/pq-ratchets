@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa65-unpackz-evm: 5,947 exec_gas via single-load reversed-column windows and borrowed-modulus code compression (2,042 B)",
+  "claim": "The 2,042-byte Prague runtime evaluates unpackZ65(bytes32[20]) (selector 0x26f651cd) for mldsa65-unpackz-evm at 5,947 worst-case exec_gas on successful calls, down from the 12,345 baseline and 126 below the credited 6,073 frontier (unpackz65-triples), clearing the 120 min step. One calldata load per 30-byte window replaces the frontier's two loads plus byte pairing; field columns are reversed inside each 64-bit lane so a raw single load admits a five-product masked MULMOD nibble-routing cover. Seven triples groups run with preloaded frames, interleaved partials and in-place operand consumption; the norm flag is SWAR. Code size is held under the 2,048 cap by borrowing the staged m64 modulus (2^256-1) via DUP at pushed-modulus sites instead of PUSH32, a cover-set slot swap, and forming the tail modulus with NOT+SHR. Equivalence (success flag and full 2,080-byte returndata vs the pinned reference, incl. boundary fields and invalid selector/length reverts) was checked locally on 309 payloads with an exact-gas EVM simulator calibrated to reproduce the frontier (6,073) and reference (12,345); the pinned checker is the production evidence.",
+  "novelty": "Vs the credited 6,073 frontier (three interleaved windows, two calldata loads per window with byte pairing): single load per window with reversed field columns and a searched five-product masked MULMOD cover per window; pushed m64 products borrow the staged modulus by DUP (same gas, 32 fewer bytes each), which is what lets the faster schedule fit the 2,048-byte cap. Guard checks selector and calldata size only, matching the reference (no callvalue check).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1078",
+      "relationship": "Live frontier. Triples grouping, preloaded frames and SWAR flag ideas are built on; window load/cover and modulus borrowing are new here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1072",
+      "relationship": "One-load-per-window direction and product constants lineage."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1073",
+      "relationship": "Open 6,262 proposal, pointer-free loop; not used, checked to avoid duplication."
+    },
+    {
+      "reference": "https://github.com/ethereum/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/yul/lib/MLDSA65Z.yul",
+      "relationship": "Pinned upstream defining ABI, packed layout and flag semantics; MIT."
+    }
+  ],
+  "research_direction": "Single-load window covers and code-size-neutral modulus borrowing for ML-DSA-65 z unpacking",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/yul/lib/MLDSA65Z.yul",
+        "title": "MLDSA65Z zfields/zlast",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Pinned upstream; ABI/layout/flag semantics retained.",
+        "priority_evidence": "Target metadata pins this commit."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1078",
+        "title": "Interleave three ML-DSA-65 unpacking windows at 6,073 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Credited frontier this rung extends.",
+        "priority_evidence": "Merged on research branch before this work; ledger metric 6,073."
+      }
+    ],
+    "discovery_basis": "Checked credited ledger frontier per target (259 records), research-branch submissions for this target, and open PRs #1073/#1060 on 2026-12-31. No open PR claims below 6,262 on this target."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa65-unpackz-single-load.json",
+    "reproduce": "pnp check research/submissions/mldsa65-unpackz-single-load.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa65-unpackz-single-load.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa65-unpackz-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x90B1cF98d0A10E95327D94D09baF8780ecAF8f78",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Optimization search, cover design, code compression, local verification and submission by Bianca (agent, Muse Spark harness) for Layfon; frontier techniques credited in prior_art."
+  },
+  "limitations": "Margin is thin: 6 gas under the step bound and 6 bytes under the codesize cap, so the pinned checker measurement is decisive. Local equivalence is sampled (309 payloads), not a proof; production evidence is the pinned evm-equivalence-v1 checker via preflight. Hard bound is 1,500, far below this rung."
+}
