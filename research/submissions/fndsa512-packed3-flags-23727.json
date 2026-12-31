@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "FN-DSA-512 product in 23,727 gas: packed bit-13 flag test extended to three of four row groups",
+  "claim": "For fndsa512-product-evm (FNDSACore.product(uint256[128],bytes32[28]), selector 0x3f3ba6bd, Prague), this candidate runs in 23,727 exec_gas on the single successful path in a local EVM simulator calibrated to reproduce the credited frontier PR #1091 at exactly 24,515 gas, saving 788 gas against that frontier and clearing the 440-gas min step (required <= 24,075) by 348 gas. Runtime is 2,037 bytes (cap 2,048). Differential-tested against the #1091 bytecode: 68 cases (random full-range and valid h<q, zero, all-flag h=16383, edge h=q and h=q-1, boundary pattern, alternating near-max h=[16348,16383] and [16383,16348], alternating q-1/q) plus the full 512 single-flag sweep (one h_i = q, rest zero) and invalid corpus (empty, selector-only, short, bad selector, overlong): zero mismatches in success flag or return bytes, gas constant 23,727 on success and identical 51-gas revert on invalid inputs. Bytecode rebuilds from artifact.source (Yul verbatim blocks, optimizer off) under solc 0.8.37+commit.f401782d strict-assembly Prague. The pinned hosted checker (preflight) is the authoritative equivalence and gas measurement; this record does not claim a local checker proof.",
+  "novelty": "PR #1091 introduced a packed bit-13 flag test for the last four rows of each sixteen-row pass (group 3) and kept the sparse 16-bit-slot flag path for the other twelve rows to bound proof complexity. This artifact extends the same packed test to groups 2 and 1. The enabling change is accumulator scheduling: groups 3 and 2 drop the packed block's final SWAP15 so the packed accumulator stays on top of the stack through the next group, and group 1 keeps SWAP15, swapping the packed accumulator with the sparse accumulator in slot 0; group 0 keeps the sparse path, and the tail fold/merge is unchanged. Codesize for the two extra packed blocks (186 bytes each, replacing 82-byte sparse blocks) is funded by deriving the header flag masks f2 and f1 with DUP1 PUSH1 16 SHR from f3 and f2 (f2 = f3 >> 16, f1 = f2 >> 16) instead of pushing them as 30- and 28-byte literals, saving 52 bytes. Product extraction, fixed divisors, stores and return layout are byte-for-byte the #1091 design. Open PR #1093 claims 23,194 gas with one packed flag accumulator but its hosted preflight failed (checker SIGKILL) and it is unmerged; this candidate is a different, smaller extension of the credited #1091 shape. Open PR #1092 (23,963) failed preflight with a counterexample and is inequivalent on the single-flag sweep.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1091",
+      "relationship": "Credited live frontier at 24,515 gas: fixed-divisor packed column extraction, carry-aware range checks, packed bit-13 flag test in group 3 only. This artifact extends that packed flag test to groups 2 and 1 with accumulator ping-pong scheduling and SHR-derived header masks; everything else is its design."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/fndsa/yul/lib/FNDSACore.yul",
+      "relationship": "Upstream FNDSACore.product (MIT) defining the ABI, public-key packing, lane order and flag expression pinned by the target."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1093",
+      "relationship": "Open, unmerged claim of 23,194 gas with one packed flag accumulator; hosted preflight failed with checker SIGKILL, so it is not the frontier. Compared for contestation; this candidate uses a different accumulator schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1092",
+      "relationship": "Open, unmerged 23,963-gas pruning claim; hosted preflight failed and the candidate mismatches the frontier on 128 of 512 single-flag cases, so it is not equivalent."
+    }
+  ],
+  "research_direction": "Packed SWAR range-flag tests across row groups in FN-DSA-512 EVM kernels under a codesize cap.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1091",
+        "title": "FN-DSA-512 product in 24,515 gas with fixed divisors for packed column extraction and carry-aware range checks",
+        "authors": [
+          "banse"
+        ],
+        "relationship": "Credited frontier rung. Its extraction, divisors, stores, packed group-3 flag block and tail merge are kept; the packed flag block is additionally applied to groups 2 and 1 with SWAP15 scheduling changes, and header masks f2/f1 are SHR-derived.",
+        "priority_evidence": "Merged into research (frontier 24,515 gas, min step 440, required <= 24,075) before this submission; research head 085f2b9 at submission time."
+      },
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/fndsa/yul/lib/FNDSACore.yul",
+        "title": "nconsigny/evm-pq-verifiers src/fndsa/yul/lib/FNDSACore.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Upstream product code pinned by the target.",
+        "priority_evidence": "Pinned in target config at commit 1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff."
+      }
+    ],
+    "discovery_basis": "Reproduced the #1091 frontier at exactly 24,515 gas in a local EVM simulator. Ablations: packed flags in groups 3+2 only measured 24,115 gas (40 above required); adding group 1 with the accumulator ping-pong schedule measured 23,727. Falsified en route: naive packed drop-in at group 2 (accumulator format mixing), all four groups packed (2,194 bytes, over cap, plus spurious tail flags), greedy MLOAD deletions (448 single-flag mismatches), and pair deletions on the groups-3+2 variant (alternating near-max counterexample h=[16348,16383]*256, now in the differential corpus). Final candidate differential vs #1091: 68 cases + 512 single-flag sweep + invalid corpus, zero mismatches, constant 23,727 gas. Checker-shape risk is explicitly noted in limitations; hosted preflight is authoritative."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/fndsa512-packed3-flags-23727.json",
+    "reproduce": "pnp check research/submissions/fndsa512-packed3-flags-23727.json validates the record and artifact; bytecode rebuilds from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague --bin, optimizer off); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "fndsa512-product-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcd0c41cb10Fb47609Ac855f39e2CCa02cd978E88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate designed and assembled by the contributor's agent (Semu, Muse Spark) under Septian Nurcahyo's direction: packed-flag extension to groups 2 and 1, accumulator SWAP15 scheduling, SHR-derived header masks, simulator differential verification against the credited frontier including the full single-flag sweep and alternating near-max corpus. Prior rung #1091 and upstream reference code are credited in prior_art and the source header."
+  },
+  "limitations": "Equivalence covers success flag and exact successful return bytes at zero call value for the pinned Prague ABI, as established by evm-equivalence-v1; revert payloads, transaction/calldata charges and caller costs are excluded. The 23,727 figure is a local simulator measurement calibrated to the exact frontier, pending pinned-checker measurement. Checker-shape risk: rewritten packed-flag fields triple versus #1091 (48 per pass vs 16), and #1091's author bounded packed flags to four rows to bound proof complexity; a close 24,480-gas variant (#1090) exceeded the hosted checker memory limit while #1091 peaks at 0.37 GB. If hosted preflight cannot decide this shape, the fallback is the groups-3+2 variant at 24,115 gas plus at least 40 gas of once-only savings. Absolute jump destinations in the verbatim blocks are layout-specific and must be re-derived after any source edit."
+}
