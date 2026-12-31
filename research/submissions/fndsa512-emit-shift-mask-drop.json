@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "FN-DSA-512 product in 26,904 gas by shifting the emit window so stored lanes zero the next mask",
+  "claim": "The pinned local evm-equivalence-v1 diagnostic for fndsa512-product-evm reports 26,904 worst-case gas on successful paths, down 720 from PR #1081 at 27,624 and 17,302 from the 44,206 reference. The 1,991-byte runtime fits the 2,048-byte cap. The same path handles every public-key word, including flagged rows. It preserves the success flag and all 4,128 output bytes.",
+  "novelty": "Keep the four-row flag packing and paired stack operands of PR #1081 intact. Shift every s_masked emit shift by +16 (176/120/64/8 becomes 192/136/80/24), move the s load addresses two bytes higher, widen the lane window masks to 64-bit runs at 24/80/136/192, and recompute the four G constants for the new exponent invariant. Raise the second G field base by 8 bits so no window clips the next field. In the top row the load window then starts exactly at the s lane and its 24 after-bytes are provably zero: emit visits s-lane addresses strictly decreasing by 8 and the store address equals the s lane address, so the previous lane store zeroed exactly the current window after-bytes. The s-mask DUP+AND is therefore dropped for every top-row lane except the first lane of each pass, saving 15 lanes x 6 gas x 8 passes = 720 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1081",
+      "relationship": "Direct basis: four-row flag packing, paired stack operands, scratch layout and product scheduling kept. Only the emit shift, window masks, G constants and top-row mask drop are new."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/2af04748f268ed1be7fd820cb0be0060a20f51a0/baselines/fndsa512-product-evm/Reference.sol",
+      "relationship": "Pinned ABI, product, flag arithmetic and return layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1062",
+      "relationship": "Sixteen-row passes, one store per lane and one copy per pass."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1075",
+      "relationship": "Direct basis for the scaled four-row multipliers, masks and product scheduling. The author reports an undecided four-row flag experiment. Here the per-row sparse multiplication is retained, and the field additions are shared."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1077",
+      "relationship": "Closed conditional recomputation attempt. Its author reported 69,179 gas on the slowest path and an inconclusive hosted check. This version has no input-dependent redo."
+    }
+  ],
+  "research_direction": "Branch-free validation and stack scheduling for packed FN-DSA products on the EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/fndsa/yul/lib/FNDSACore.yul",
+        "title": "nconsigny/evm-pq-verifiers src/fndsa/yul/lib/FNDSACore.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Source of product: packing, lane order and flag expression, kept.",
+        "priority_evidence": "Pinned in target.json at upstream commit 1329b29e."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1075",
+        "title": "fndsa512-product-evm: 28,605 exec_gas, the inverse of n is a power of two so the field shifts disappear",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Adapted the MIT Yul product layout and in-place power-of-two scaling. Reworked validation, scratch storage and scheduling.",
+        "priority_evidence": "Merged prior rung, 28,605 gas."
+      }
+    ],
+    "discovery_basis": "Checked the live frontier (PR #1081 merged at 27,624 gas, bar 27,184), open PRs (no open fndsa512-product competition) and FN-DSA submission history. The novelty claim is relative to the credited implementation only."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/fndsa512-emit-shift-mask-drop.json",
+    "reproduce": "Run pnp check research/submissions/fndsa512-emit-shift-mask-drop.json with the pinned toolchain (verifier 6787c0b2, solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin, optimizer disabled, Z3 and Anvil). This checks the byte-for-byte rebuild and runs the local diagnostic. Run pnp preflight PR_NUMBER --wait for the isolated hosted check.",
+    "ratchet": "fndsa512-product-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa74B63C6F7D024f39D70D93622091acE60356360",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the +16 emit-window shift with recomputed G constants and the provably-zero after-bytes argument that drops the top-row s-mask, implemented the Yul change on the PR #1081 layout, and verified exact equivalence against the reference model on random full-range and edge-pattern inputs."
+  },
+  "limitations": "Only the pinned FNDSACore.product ABI under Prague is covered. The metric is callee execution gas for successful paths. It excludes transaction costs and the surrounding verifier. The Yul source uses annotated verbatim blocks. Scratch reuse depends on descending store order and 64-bit lanes. The 4,000 gas hard bound is a policy floor. No optimality or hosted verification is claimed."
+}
