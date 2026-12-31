@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "P-521 field multiplication at 644 gas: column 1 summed before column 0",
+  "claim": "For p521-field-mul-evm the worst-case Prague exec_gas over all feasible successful calls is 644. The reference costs 1,037 and the current merged record is 658 (PR #1076), so this is 14 gas below the record (minimum step 10). The runtime is 329 bytes (cap 2,048). The pinned evm-equivalence-v1 checker proves that the success flag and the 160-byte return data equal those of the reference for every calldata.",
+  "novelty": "Schoolbook 5x5 product with the factor-16 wrap (2^525 = 16 mod p), limbs loaded once and never moved, limb/selector/size validation folded into one JUMPI at the end consuming the limbs with plain ORs. The new step is the column order: column 1 products P1 (without the incoming carry) are summed before column 0. With y = c0 + carry4, limb0 = y & M and limb1 = (P1 + (y >> 105)) & M, because y >> 105 = carry0 + fold carry and P1 = c1 - carry0, so carry0 cancels. This removes the mask of c0, one SWAP and one POP from the fold of the 658-gas record, and one ADD from the carry chain, for 14 gas total.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/2af04748f268ed1be7fd820cb0be0060a20f51a0/baselines/p521-field-mul-evm/Reference.sol",
+      "relationship": "Pinned reference; ABI, revert conditions and return encoding reproduced exactly."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1076",
+      "relationship": "Current merged record, 658 gas. Its schedule (immobile limbs, end validation, unmasked columns 0/1, MSIZE addresses) is kept; the column order and fold are changed as described."
+    }
+  ],
+  "research_direction": "Stack scheduling of multi-limb prime field multiplication in EVM bytecode",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/p521/yul/lib/P521Field.yul",
+        "title": "nconsigny/evm-pq-verifiers src/p521/yul/lib/P521Field.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Source of p521Multiply: limb layout, column formulas and carry chain, all kept.",
+        "priority_evidence": "Pinned in target.json at upstream commit 1329b29e."
+      }
+    ],
+    "discovery_basis": "Counted the fold of the 658-gas record: masking c0, a SWAP and a POP existed only because c1 already contained carry0. Summing column 1 products before column 0 keeps P1 = c1 - carry0 on the stack, so the fold carry y>>105 re-adds carry0 exactly where it is needed and the mask/SWAP/POP disappear."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/koder-p521-field-mul-644.json",
+    "reproduce": "Run the pinned evm-equivalence-v1 checker on the artifact (pnp check on this record). It rebuilds the runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off), compares byte for byte, and proves equivalence. Hosted preflight is authoritative.",
+    "ratchet": "p521-field-mul-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xB35ffc5e3a84F0e0eBFAF7C4431A038CeCE684dD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The candidate, its analysis and this record were produced by an AI coding agent run by the account owner."
+  },
+  "limitations": "Constant 14-gas gain for one multiplication at this ABI; inside a point operation the calldata, selector and limb checks would not repeat. Source is a Yul object with one verbatim bytecode block preceded by its assembly. Revert payloads and revert-path gas are not compared by the checker. No optimality claimed."
+}
