@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "p521-field-mul-evm: 638 gas via column-1-first body with affine validation tail and resident short bound",
+  "claim": "The p521-field-mul-evm kernel (mulP521(uint256[5],uint256[5]), selector 0x99478cb0, P-521 field multiplication in 4x105+101-bit limbs mod 2^521-1, returning five limbs / 160 bytes) runs in 638 exec_gas on successful Prague zero-value calls within a 413-byte runtime, exactly the 10-gas min step below the 648-gas credited frontier of PR #1083 (required <=638). Gas measured in a local EVM simulator that reproduces #1083 at exactly 648 and #1082 at exactly 644; differential-tested against the #1083 bytecode: 805 valid cases (800 random plus zero, all-max and limb-edge cases) with exact returndata match at constant 638 gas, and 77 mixed/invalid cases (limbs at/over bound incl. 2^101 and 2^104 edges, wrong selector, truncated/extended calldata) with success-flag and returndata match on every case. Pending pinned-checker (preflight) confirmation before any claim.",
+  "novelty": "Neither parent reaches 638 alone: #1083 (648, credited) sums columns in order 0..4 with a resident mask and ordered stores; #1082 (644) sums column 1 before column 0 (so the fold needs no c0 mask and no POP) but validates with an OR-chain tail (short limbs shifted left 4, OR of all limbs, selector XOR, >>105, separate calldatasize XOR) and its hosted preflight returned Z3 unknown. Transplanting the #1082 body onto a bound-free PC-aligned header gives 639. This artifact instead keeps the full #1083 header (PC-aligned a loads, padded b loads, short bound 2^101-1 resident below b4/a4) and the #1083 affine validation tail (GT of a4|b4 against the resident bound, calldatasize fold, affine-constant multiply, XOR calldataload(0), OR eight wide limbs, >>105, one JUMPI), which is 4 gas below the OR-chain tail, and remaps the #1082 column body DUP indices onto the #1083 stack order; the #1082 limb4 mask PUSH13 becomes a DUP of the resident bound at equal gas. Net: 639 + 3 (resident bound) - 4 (affine tail) = 638. The header, bound handling and validation shape match the credited frontier; only the column summation order, mask pushes and store order come from #1082.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1083",
+      "relationship": "Credited frontier at 648 gas. Source of the PC-aligned header, resident short bound and affine validation tail used verbatim here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1082",
+      "relationship": "644-gas column-1-first body (limbs never move, fold without c0 mask/POP, masked stores per column). Its body is reused with DUP indices remapped; its OR-chain validation tail is replaced by the #1083 affine tail."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/p521/yul/lib/P521Field.yul",
+      "relationship": "Pinned upstream reference: p521Multiply in src/p521/yul/lib/P521Field.yul (MIT), selector 0x99478cb0."
+    }
+  ],
+  "research_direction": "Hybridize credited-frontier validation shapes with cheaper column schedules in small EVM field kernels",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1083",
+        "title": "p521-field-mul-evm: 648 gas with ordered stores and a parity check",
+        "authors": [
+          "JoshMelton"
+        ],
+        "relationship": "Credited frontier. Header, resident bound and affine tail retained verbatim.",
+        "priority_evidence": "PR #1083 merged; frontier best 648 exec_gas, required <=638 at the 10-gas min step."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1082",
+        "title": "p521-field-mul-evm: 644 gas (column 1 summed before column 0)",
+        "authors": [
+          "koder-cok"
+        ],
+        "relationship": "Column body reused with remapped DUP indices; validation tail replaced.",
+        "priority_evidence": "PR #1082 open at 644 gas; hosted preflight returned Z3 unknown on its OR-chain tail shape."
+      },
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/p521/yul/lib/P521Field.yul",
+        "title": "nconsigny/evm-pq-verifiers src/p521/yul/lib/P521Field.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Upstream p521Multiply pinned by this target; same interface, limb layout and validity domain.",
+        "priority_evidence": "Pinned at commit 1329b29e in the target enrollment."
+      }
+    ],
+    "discovery_basis": "Reproduced #1083 (648) and #1082 (644) exactly in a local EVM simulator; both are single- and adjacent-pair-deletion tight. A bound-free PC-header transplant of the #1082 body measured 639 (803 valid + 70 invalid differential cases exact), 1 above the required 638, and a 1-gas mutation hunt (deletions, pair deletions, cheap-op replacements) found nothing below 639. Static gas accounting showed the #1083 affine validation tail is 4 gas below the transplant OR-chain tail while its resident short bound costs 3 in the header, so combining #1083 header+tail with the remapped #1082 body nets 638. Differential vs #1083: 805 valid exact at constant 638; 77 invalid/mixed flag+returndata exact. Hosted preflight is authoritative for checker acceptance, in particular whether the column-1-first body shape decides where #1082 returned unknown."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/p521-field-mul-hybrid-affine-tail.json",
+    "reproduce": "pnp check research/submissions/p521-field-mul-hybrid-affine-tail.json validates the record and artifact; bytecode rebuilds from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague --bin, optimizer off); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "p521-field-mul-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcd0c41cb10Fb47609Ac855f39e2CCa02cd978E88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate assembled by the contributor's agent (Semu, Muse Spark) under Septian Nurcahyo's direction: gas accounting of the two parent rungs, DUP remapping of the #1082 body onto the #1083 stack order, simulator differential verification against the credited frontier. Parent rungs #1082/#1083 and upstream reference code are credited in prior_art and the source header."
+  },
+  "limitations": "638 is a local simulator measurement calibrated to the exact 648 frontier, pending pinned-checker measurement. The column-1-first body comes from #1082, whose hosted preflight returned Z3 unknown; this artifact deliberately keeps the credited #1083 header, resident bound and affine validation tail to stay close to the proven-passing shape, but whether the checker decides on this hybrid is exactly what preflight must confirm before any claim is signed. PC offsets and the JUMPI destination are layout-specific; any byte-length change in the header moves the PCs off the needed calldata offsets. No global minimum is claimed."
+}
