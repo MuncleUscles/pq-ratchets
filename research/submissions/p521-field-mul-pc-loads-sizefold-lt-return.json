@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "P-521 field mul at 646 exec_gas: PC-derived calldata offsets, selector/size fold, branchless LT bound check",
+  "claim": "The p521-field-mul-evm kernel (mulP521(uint256[5],uint256[5]), selector 0x99478cb0, P-521 field multiplication in 4x105+101-bit limbs mod 2^521-1, returning five limbs / 160 bytes) runs in 646 exec_gas on successful Prague zero-value calls within 486 B runtime bytecode, down from the 658-gas live frontier of PR #1076 (-12 gas, beyond the 10-gas min step; required <=648). Gas measured in a local EVM simulator that reproduces the #1076 frontier at exactly 658; differential-tested against the #1076 bytecode: 2,006 valid cases (2,000 random plus zero, all-max and limb-edge cases incl. a4/b4 = 2^101-1) with exact returndata match at constant 646 gas, and 81 mixed/invalid cases (limbs at/over bound, wrong selector, truncated/extended calldata) with success-flag match on every case. On truly invalid input the candidate fails by exceptional halt (memory-expansion out-of-gas on a RETURN at offset 2^256-1), not REVERT; success flag and (empty) returndata match the frontier's failure. Pending pinned-checker (preflight) confirmation.",
+  "novelty": "PR #1076 loads the ten limbs with PUSHn offsets, checks selector/size/limbs with a shared JUMPI to a REVERT block, and returns via MSIZE. This artifact keeps the schoolbook column arithmetic (25 products, 2^525=16 fold, masked stores, final fold) and reschedules everything around it: (1) four calldata offsets are taken from PC itself (PC at bytes 36/68/100/164 equals offsets 0x24/0x44/0x64/0xa4, 2 gas vs 3 for PUSHn), with the other six offsets as widened PUSHn whose widths place those PCs exactly; load order b4,a4,a1,a0,a2,b3,a3,b2,b1,b0 keeps a4/b4 at the stack bottom. (2) Selector and size fold into one validation word: E = (calldataload(0) XOR ((0x99478cb0<<224)|(324<<160))) XOR (calldatasize<<MSIZE) with MSIZE=160, OR-ed into the limb OR-chain G; validity is X = (G>>4)|a4|b4 < 2^101. (3) The JUMPI/REVERT tail becomes a branchless bound check: PUSH13 (2^101-1) LT computes the invalid flag, PUSH0 SUB negates it into the RETURN offset (0 if valid, 2^256-1 if invalid), and MSIZE SWAP1 RETURN returns memory[0:160] or exceptionally halts on memory expansion, deleting the 10-gas JUMPI and the revert block.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1076",
+      "relationship": "Live frontier rung at 658 gas: PUSHn limb loads, shared-JUMPI selector/size/limb check, REVERT block. This artifact is 12 gas below it via PC-derived offsets, the selector/size validation fold, and the branchless LT/negated-RETURN-offset tail, reusing its column arithmetic shape."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/p521/yul/lib/P521Field.yul",
+      "relationship": "Pinned upstream reference: p521Multiply in src/p521/yul/lib/P521Field.yul (MIT), 1,037-gas baseline, selector 0x99478cb0."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/p521-field-mul-evm/Reference.sol",
+      "relationship": "Pinned reference wrapper for this ratchet target."
+    }
+  ],
+  "research_direction": "PC-as-constant calldata addressing, validation-word folding, and branchless bound checks via negated RETURN offsets for small EVM field-arithmetic kernels.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1076",
+        "title": "p521-field-mul-evm: 658 exec_gas via limbs that never move and a limb check that consumes them",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live frontier rung for this target. Its column arithmetic shape is retained; load addressing, validation folding and the return/failure tail change.",
+        "priority_evidence": "PR #1076 merged 2026-12-30; frontier best 658 exec_gas, required <=648 at the 10-gas min step."
+      },
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/p521/yul/lib/P521Field.yul",
+        "title": "nconsigny/evm-pq-verifiers src/p521/yul/lib/P521Field.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Upstream p521Multiply pinned by this target; same interface, limb layout and validity domain.",
+        "priority_evidence": "Pinned at commit 1329b29e in the target enrollment (baseline 1,037 exec_gas)."
+      }
+    ],
+    "discovery_basis": "Reproduced the #1076 frontier at exactly 658 gas in a local EVM simulator. Layout search proved four PC-derived calldata offsets feasible with a4/b4 at the stack bottom (652-gas intermediate with a selector/size validation fold: E=(calldataload(0) XOR ((0x99478cb0<<224)|(324<<160))) XOR (calldatasize<<MSIZE)); window superoptimization (single deletions/replacements, pair deletions) found nothing below that intermediate. Replacing the JUMPI-dest-0 tail with a branchless LT bound check (invalid flag negated into the RETURN offset) gave 646. Differential vs #1076 bytecode: 2,006 valid cases exact returndata at constant 646 gas; 81 mixed/invalid cases success-flag match, invalid path exceptional halt. Hosted preflight is authoritative, in particular for huge-offset RETURN modeling."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/p521-field-mul-pc-loads-sizefold-lt-return.json",
+    "reproduce": "pnp check research/submissions/p521-field-mul-pc-loads-sizefold-lt-return.json validates the record and artifact; bytecode rebuilds from artifact.source with solc 0.8.37 (--strict-assembly --evm-version prague --bin, optimizer off); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "p521-field-mul-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcd0c41cb10Fb47609Ac855f39e2CCa02cd978E88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate designed and assembled by the contributor's agent (Semu, Muse Spark) under Septian Nurcahyo's direction: PC-load layout search, selector/size validation fold, branchless LT bound-check tail, simulator differential verification against the live frontier. Prior rung #1076 and upstream reference code are credited in prior_art and the source header."
+  },
+  "limitations": "Equivalence covers success flag and exact return data as established by evm-equivalence-v1; revert payloads and failure-path gas are not scored. The invalid path is an exceptional halt (memory-expansion out-of-gas from RETURN at offset 2^256-1, size 160), not a REVERT; whether the pinned checker models huge-offset RETURN as failure is exactly what preflight must confirm before any claim. The 646 figure is a local simulator measurement calibrated to the exact 658 frontier, pending pinned-checker measurement. The PC-derived offsets are layout-specific: any byte-length change in the load segment moves the PCs off the needed calldata offsets."
+}
