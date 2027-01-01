@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-unpackz256-packed: greedy degree-ordered deletion of 468 redundant instructions",
+  "claim": "21,893 exec_gas on mldsa-unpackz256-packed-evm (pinned profile, anvil structLogs, worst valid vector; 6,486 steps, 8,860 B), against a credited best of 23,296 and a rung of 22,526 (min_step_delta 770). The technique is a deletion family: 468 instructions removed from the 9,328 B body by a degree-sorted greedy order over 375 corpus-clean two-deletion hits, each window net-zero in stack effect so no DUP/SWAP depth is disturbed.",
+  "novelty": "The reference decodes 18-bit coefficients nine bytes per four coefficients by byte reversal and two lane-spreading multiplies. The body is fully unrolled (0 back edges), so every instruction is worth exactly 3 gas and the only lever is length. Prior ticks searched adjacent pairs and pairs at distance 2 and concluded no 3-instruction redundancy exists; that was an inference from an under-searched candidate set. Re-deriving the same 375 hits and ordering them by degree (delete the instruction that unlocks the most further deletions first) yields 468 deletions instead of 127, i.e. 3.7x the original order on an identical candidate set. The order is the lever, not the set: four independent seeds all land at 468 instructions / 21,893 gas.",
+  "prior_art": [],
+  "research_direction": "greedy degree-ordered net-zero-stack-effect window deletion",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/224",
+        "title": "ML-DSA-44 packed response decoder at 23,296 exec_gas (artifact of record)",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Started from the credited 23,296-gas body and deleted 468 instructions from it; the decoding algorithm, ABI and output layout are unchanged.",
+        "priority_evidence": "Credited best on the board at 23,296 exec_gas, record pr-224-b755a6cad5df-03fdbafb1905, merged before this contribution."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_dilithium_core_packed.sol",
+        "title": "ZKNox ETHDILITHIUM unpackZPacked (upstream reference)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Supplies the exact behavioural specification and the 76,592-gas reference bytecode.",
+        "priority_evidence": "Pinned upstream baseline in pq-ratchets Epoch 2."
+      }
+    ],
+    "discovery_basis": "Searched the credited rungs and the 30 open PRs on the track: no open PR claims below 23,296 on this target. Searched our own refuted-class register (147 classes) for a deletion-order lever: none. Limits: the search covers net-zero-stack-effect windows of width 1-5 only, so a deletion that changes stack depth is out of scope, and the greedy order is a heuristic, not a proof of the maximum consistent subset."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-unpackz-ord2-greedy.json",
+    "reproduce": "pnp check research/submissions/mldsa-unpackz-ord2-greedy.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-unpackz-ord2-greedy.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-unpackz256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xFb4B6B889e8Ba9E1AA424Dad4da9f8BA6b83bB0a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Bytecode-level deletion search, greedy ordering, corpus validation and the pinned profile, by the ziwanski agent lane."
+  },
+  "limitations": "The local evm-equivalence-v1 diagnostic exceeded its 1,200 s budget on this candidate (the baseline of record judges in seconds), so equivalence rests on the hosted pinned preflight, not on a local run. Corpus evidence: return data identical to the pr-224 baseline on all 13 valid vectors. The rung is 22,526 and the hard bound is 6,000, so this is one rung of ten, not a floor."
+}
