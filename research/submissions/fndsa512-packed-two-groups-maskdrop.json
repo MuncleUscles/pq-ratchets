@@ -1,0 +1,64 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark"
+    },
+    "contributions": "Extended the exact packed flag segment of frontier #1096 to a second row group (two of four, following #1100's three-group extension), dropped two redundant AND masks, and verified gas and differential equivalence against the frontier bytecode over random, boundary, dense-carry and malformed cases.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xcd0c41cb10Fb47609Ac855f39e2CCa02cd978E88"
+  },
+  "claim": "This guarded 1939-byte Prague runtime computes all 512 products and the full 32-byte flag word in 22011 worst-case execution gas. It saves 520 gas over the 22531-gas frontier #1096 and clears the 440-gas step (need at most 22091) by 80. The ABI, output order and reference hash are unchanged.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/fndsa512-packed-two-groups-maskdrop.json",
+    "kind": "ratchet",
+    "ratchet": "fndsa512-product-evm",
+    "reproduce": "Run pnp check on this submission; solc 0.8.37 strict Yul targeting Prague without optimization rebuilds the exact 1939-byte runtime from the embedded source. Measured worst-case execution gas 22011 by differential simulator against the #1096 frontier bytecode: 87 cases (random/valid/dense-carry/max-s/short/trailing/bad-selector) plus 4608 single-coefficient boundary cases (512 positions x {12288,12289,16383} x backgrounds {0,12288,16383}), 0 mismatches. The hosted checker is the equivalence/metric gate."
+  },
+  "kind": "algorithm",
+  "limitations": "Frame gas excludes deployment and transaction costs. Regenerate PC offsets after layout changes. No global minimum is claimed. Two packed groups instead of three: the three-group shape (#1094, #1100) was killed in hosted preflight, so this revision trades 304 gas for a lighter symbolic shape.",
+  "novelty": "The reference flag is per 56-bit key row the OR over rows of [(c_r + carry_r) mod 2^14 >= 12289], not the ideal any-coefficient-at-least-q predicate. Frontier #1096 tests this digit predicate with an exact packed segment in one of four row groups and sparse segments elsewhere. This submission applies the packed segment to two of four groups (the extension direction shown by #1100, which applied it to three groups at 21707 gas but was killed in hosted preflight and closed unmerged), and additionally drops two redundant AND masks in multiplier preparation (-96 gas) that are provably no-ops on the values they masked. Net 22011 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1096",
+      "relationship": "Direct parent and current frontier at 22531 gas; packed flag check in one of four row groups."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1100",
+      "relationship": "Closed unmerged three-group packed extension at 21707 gas by weels007; hosted preflight SIGKILL. This submission uses two groups for a lighter checker shape."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1094",
+      "relationship": "Our closed three-group extension at 23727 gas on an older frontier; hosted preflight SIGKILL."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Frontier #1096 applies the exact packed digit-predicate flag segment to one of four row groups; #1100 showed three groups reach 21707 gas but the hosted checker killed that shape twice (#1094, #1100). Two groups plus dropping two redundant AND masks (-96) gives 22011, under the 22091 bar, with a lighter symbolic shape. Verified by differential simulation against #1096 (87 cases + 4608 single-coefficient boundary, 0 mismatches).",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "JoshMelton"
+        ],
+        "priority_evidence": "Public merged PR #1096.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1096",
+        "relationship": "Direct parent and frontier at 22531 gas.",
+        "title": "FN-DSA-512 product in 22,531 gas with a zero gap before the key"
+      },
+      {
+        "authors": [
+          "weels007"
+        ],
+        "priority_evidence": "Public closed PR #1100.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1100",
+        "relationship": "Three-group packed extension at 21707 gas, closed unmerged after preflight SIGKILL; this submission uses two groups.",
+        "title": "FN-DSA-512 product in 21,707 gas with packed flag checks in three row groups"
+      }
+    ]
+  },
+  "research_direction": "Extend the exact packed digit-predicate flag check to more row groups of the FN-DSA-512 product while keeping the symbolic checker shape decidable.",
+  "schema_version": 3,
+  "title": "FN-DSA-512 product in 22,011 gas with packed flag checks in two row groups"
+}
