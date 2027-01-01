@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 18,927 exec_gas via packed digit-plane mulfield (two A-planes per word, 10 MUL/clmul64)",
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm (verifyPrivacyPiop, 6-round GF(2^128) sumcheck PIOP + Keccak-256 Fiat-Shamir + PCS_claim, E=K[X]/(X^2+YX+1) over K=GF(2)[Y]/(Y^64+Y^4+Y^3+Y+1)), the candidate reaches 18,927 Prague exec_gas at 1,546 bytes (cap 2,048), beating the credited frontier 21,981 (PR #868) by 3,054, more than the 2,750 min step (rung <=19,231), and the best open claim 21,924 (PR #254) by 2,997. Technique: spacing-4 digit-plane clmul64 where two A-planes share one 256-bit word (pE=A0|(A2<<128), pO=A1|(A3<<128), extracted from the spread a|(a<<128) by two 128-bit masks), so each packed product pE*B_l carries two plane products in disjoint 128-bit fields; 8 packed products + 2 top-nibble cross products = 10 MUL per clmul64 instead of 20 operand accesses, products sharing a parity mask are XORed before one AND, and the mulfield is hand-scheduled verbatim with one call site.",
+  "novelty": "Digit-plane spacing-4 GF(2^64) carryless multiplication is known in open claims (e.g. PR #831 plane-extraction at 22,820), but those pay 16-20 MUL/operand accesses per clmul64 and stack shuffling eats the model. The incremental step here is packing two A-planes into disjoint fields of one word so a single MUL computes two plane products, halving MUL count to 10/clmul64 including the top-nibble cross term, plus mask-pair sharing (pE*B_l and pO*B_{l-1} share one parity mask) and spread-mask plane extraction. Measured on anvil/revm Prague against the reference: identical ok+return on 29 cases (20 random valid, zeros, all-ones, bad top bit, bad initial, wrong selector, short, extra calldata, empty), constant 18,927 gas on valid inputs vs reference 276,027.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #868 credited 21,981-gas leanpcs-privacy rung (coset8 scatter-Horner transplant)",
+      "relationship": "Live credited frontier; this candidate must beat it by at least 2,750 gas (<=19,231) and reaches 18,927"
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #254 open 21,924-gas packed polynomial products claim",
+      "relationship": "Best open claim on the target at submission time; candidate beats it by 2,997"
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #831 open 22,820-gas plane-extraction masks claim",
+      "relationship": "Closest technique family (spacing-4 digit planes); candidate halves its per-clmul64 MUL/operand accesses by packing two A-planes per word"
+    }
+  ],
+  "research_direction": "Packed digit-plane carryless multiplication for GF(2^128) mulfield (fewer operand accesses)",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/868",
+        "title": "Credited 21,981-gas leanpcs-privacy rung",
+        "authors": [
+          "pq-ratchets contributor PR #868"
+        ],
+        "relationship": "Live frontier artifact this candidate beats by 3,054 gas",
+        "priority_evidence": "Credited frontier 21,981 exec_gas, min step 2,750, rung <=19,231 (target.json / frontier scan 2027-01-01)."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS verifyPrivacyPiop upstream specification",
+        "authors": [
+          "leanEthereum/leanPCS"
+        ],
+        "relationship": "Pinned upstream semantics (MIT); wrapper behavior unchanged, only mulfield internals replaced",
+        "priority_evidence": "target.json upstream pin 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      }
+    ],
+    "discovery_basis": "Frontier and collision scan 2027-01-01: credited best 21,981 (PR #868), open leanpcs-privacy claims #254 21,924 / #501 21,945 / #687 22,015 / #647 22,031 / #686 22,164 / #505 22,257 / #561 22,444 / #831 22,820, no PR newer than #1098, no dhozil open ratchets PR. Construction derived from the reference semantics in baselines/leanpcs-privacy-piop-sumcheck-evm (Reference.sol/target.json); frontier and open claim code was not read or copied, only titles/gas. Digit-plane exactness verified in Python (3,006 clmul64 cases incl. all-ones, 500 mulfield cases vs reference carryless multiply)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-privacy-packed-plane-mulfield.json",
+    "reproduce": "pnp check research/submissions/leanpcs-privacy-packed-plane-mulfield.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-privacy-packed-plane-mulfield.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xEC60Dc4dEf2b229B73853C17ba0B3e62A5559FA1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent analysis, implementation (packed-plane clmul64 design, hand-scheduled verbatim mulfield), Python exactness verification and anvil measurement; prior credited/open rungs attributed in provenance/prior_art."
+  },
+  "limitations": "Equivalence and worst-case exec_gas are decided by the pinned evm-equivalence-v1 checker (hosted preflight), not by the local anvil corpus; local evidence is exact Python verification of the clmul64/mulfield construction plus 29-case differential match vs the reference bytecode. Hard bound is 3,500, so further rungs remain possible in principle; this rung is a single structural step (packed planes), not split across submissions."
+}
