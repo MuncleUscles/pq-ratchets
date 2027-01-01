@@ -1,0 +1,68 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark"
+    },
+    "contributions": "Derived the exact digit-predicate form of the reference flag, falsified a cheaper guard-bit SWAR predicate on dense carry cases, extended the exact packed segment to additional row groups on the #1096 layout with single-format accumulator swap restructuring, and verified gas, source rebuild and differential cases against the frontier bytecode.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x2d488ad69619dbd68061f8C7130F242387AA2c1b"
+  },
+  "claim": "This guarded 1,952-byte Prague runtime computes all 512 products and the full 32-byte flag word in 21,707 worst-case execution gas. It saves 824 gas over the 22,531-gas frontier #1096 and clears the 440-gas step (need at most 22,091) by 384. The ABI, output order and reference hash are unchanged.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/fndsa512-packed-three-groups.json",
+    "kind": "ratchet",
+    "ratchet": "fndsa512-product-evm",
+    "reproduce": "Run pnp check research/submissions/fndsa512-packed-three-groups.json with verifier 6787c0b2, solc 0.8.37 strict Yul targeting Prague without optimization, Z3 and Anvil 1.7.1; the source rebuilds the exact 1,952-byte runtime; measured worst-case execution gas is 21,707 (differential simulator vs frontier), and the hosted checker is the equivalence/metric gate for this revision. Differential against the #1096 frontier bytecode over single-coefficient boundary values q-1/q/q+1/12288/16383 at many positions over zero/q-1/max backgrounds, adjacent bad-plus-12288 patterns, all-zero/q-1/q/12288/max keys, random boundary and dense cases, and invalid selector, length and value: 0 mismatches (case count in the PR description)."
+  },
+  "kind": "algorithm",
+  "limitations": "Frame gas excludes deployment and transaction costs. Regenerate PC offsets after layout changes. No global minimum is claimed.",
+  "novelty": "The reference flag is not the ideal any-coefficient-at-least-q predicate: per 56-bit key row, each flag bit is the OR over rows of [(c_r + carry_r) mod 2^14 >= 12289], where carry_r comes from the expansion-term overlap, so an all-16383 key sets only flag bit 14 and c=12288 with carry 1 sets the flag. The packed segment of #1096 is an exact test of this digit predicate, while the sparse segments it replaces cost 113, 116 and 110 gas per pass against 63 for the packed segment. In this submission the group-3 and group-1 sparse segments (113 and 116 gas per pass) are replaced by the packed segment (63 gas), so groups 3, 2 and 1 accumulate packed flags and group 0 keeps sparse flags. The accumulator swaps are restructured so each flag accumulator keeps a single format (packed or sparse) and the net swap count per pass is unchanged; the two accumulators are collected in their own formats and combined. A cheaper guard-bit SWAR predicate (20,991 gas in the all-groups layout) was rejected during development because it fails the dense carry cases above.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1096",
+      "relationship": "Direct parent and current frontier at 22,531 gas. Applies the packed flag check to one of four row groups; this submission applies it to more groups on the same layout."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1094",
+      "relationship": "Closed extension of the packed test to three of four row groups at 23,727 gas on an earlier layout; superseded by #1096 and by this three-groups version on the #1096 layout at 21,707 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1093",
+      "relationship": "Carry-aware packed flag check for one group."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/fndsa/yul/lib/FNDSACore.yul",
+      "relationship": "Defines the upstream product, public-key packing, lane order and flag expression."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Derived the exact flag function from the pinned reference expression: flag bits are ORs over rows of the digit predicate (c_r + carry_r) mod 2^14 >= 12289, verified by a single-coefficient scan over all 16384 values and boundary cases. That showed the packed segment is exact in every group and a cheaper guard-bit SWAR predicate is not. Replacing sparse segments with the packed segment while restructuring accumulator swaps to keep each accumulator in a single flag format gives the measured saving at unchanged net swap count.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "JoshMelton"
+        ],
+        "priority_evidence": "Public merged PR #1096.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1096",
+        "relationship": "Direct parent. Preserves its layout and schedule and changes only the flag-check segments and final collect.",
+        "title": "FN-DSA-512 product in 22,531 gas with a zero gap before the key"
+      },
+      {
+        "authors": [
+          "nconsigny"
+        ],
+        "priority_evidence": "Pinned in target.json at upstream commit 1329b29e.",
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/fndsa/yul/lib/FNDSACore.yul",
+        "relationship": "Defines the upstream product, public-key packing, lane order and flag expression.",
+        "title": "nconsigny/evm-pq-verifiers src/fndsa/yul/lib/FNDSACore.yul (MIT)"
+      }
+    ]
+  },
+  "research_direction": "Extend the exact packed digit-predicate flag check to more row groups of the FN-DSA-512 product with single-format flag accumulators",
+  "schema_version": 3,
+  "title": "FN-DSA-512 product in 21,707 gas with packed flag checks in three row groups"
+}
