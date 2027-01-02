@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 42,848 gas via 32-bit-slot SWAR centering and reversal-convolution norm",
+  "claim": "The 804-byte Prague runtime for ethfalcon-normalize512-evm uses 42,848 worst-case execution gas on successful calls, down from the 301,812 reference baseline and below the 72,404 credited frontier by more than the 3,000 min step. Each calldata word's sixteen 16-bit lanes are split into even/odd 32-bit SWAR slots; range checks use per-slot carry bits, centering min(x,q-x) uses a compare-bit select mask, and each sum of eight squared centered lanes is the middle coefficient of X*reverse32(X), exact because every convolution coefficient stays below 2^29. Locally verified: a Prague EVM simulator calibrated to reproduce the 301,812 baseline exactly, 223 model cases, 118 byte-for-byte cases vs the reference bytecode, and a py-evm cross-check reproducing both 301,812 (reference) and 42,848 (candidate); candidate gas is constant across successful cases (data-independent path).",
+  "novelty": "Versus the reference scalar Solidity loops, this rung packs eight coefficients per word in 32-bit SWAR slots and replaces per-lane branching centering and squaring with carry-bit range flags, compare-bit select masks, and a single reversal-convolution multiply per eight-lane group for the exact sum of squares. It is an own-work implementation from the reference semantics; no open-PR artifact or source was read or copied.",
+  "prior_art": [],
+  "research_direction": "SWAR lane packing with convolution-based norm accumulation for lattice verification kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the live credited frontier via pnp list (72,404 for this target), open PR titles on MuncleUscles/pq-ratchets research base (many SWAR normalize attempts claiming 16k-69k; titles only, no artifacts/sources read), and the track guide. Technique derived from the reference semantics and standard SWAR/convolution identities."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-swar-conv.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar-conv.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/normalize512-swar-conv.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xcc6Eae54f0E4900500188c7f822df693e49F136a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Own-work Yul implementation and local verification by the submitting agent (Muse), from the pinned reference semantics only."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata for all calldata at zero call value; revert payloads and failure-path gas are not compared (matching the checker). 42,848 remains far above the 4,000 hard bound; further rungs would need wider packing or fewer memory passes. Several open PRs claim lower gas; if one credits first below 45,848 this rung may no longer clear the min step at finalize."
+}
