@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: concrete-offset binary dispatch + mul-select at 4,955 exec_gas",
+  "claim": "The artifact reaches 4,955 execution gas worst-case (measured by anvil trace gasCost sum, same method measures the reference at its 75,701 baseline) on leansphincs-144bit-wotsc-leaf-evm, below the live frontier 5,716 by more than the 760 minimum step. Technique: concrete memory offsets throughout; binary dispatch on digit==0 for a subset of chains (plain 3-step path vs skip-first-step plus two mul-selects), branchless mul-select for the remaining chains, SWAR digit expansion into w=3-d bytes and per-step active-flag words.",
+  "novelty": "Compared with the reference and the credited frontier rung, the chain walk keeps every memory offset concrete (checker-acceptable) while removing most select arithmetic: dispatching on digit==0 is the most gas-efficient use of the symbolic path budget because the digit>=1 path skips the first hash, so both paths cost about the same and well below a full mul-select chain.",
+  "prior_art": [],
+  "research_direction": "Concrete-offset binary dispatch + mul-select for fixed-sum WOTS+C chain walks",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Reviewed credited frontier values via pnp list and open PR titles on pq-ratchets research for this target; did not read or copy any open PR artifact. Design derived from the reference semantics and local measurement."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc-concrete-dispatch-4955.json",
+    "reproduce": "pnp check research/submissions/wotsc-concrete-dispatch-4955.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --strict-assembly --optimize --optimize-runs 200 --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x705D37D1E201981227c523F82Ced022d03E655f2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original design, hand-scheduled assembly generator, equivalence testing against the reference bytecode (60 random inputs, digit coverage 0-3 on all 16 chains, dirty-bit/selector/callvalue/short-calldata revert cases), and gas measurement, performed by the submitting agent."
+  },
+  "limitations": "Equivalence covers success flag and returndata on successful calls and revert behavior on the tested invalid inputs; revert payloads and failure-path gas are not claimed. Metric 4,955 stays above the 2,500 hard bound."
+}
