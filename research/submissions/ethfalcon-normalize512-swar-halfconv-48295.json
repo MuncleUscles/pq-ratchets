@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 48,295 gas via SWAR centered norm with 4-lane convolution squares",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 48,295 worst-case Prague EVM execution gas with 903 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d, optimize_runs=25). This cuts 24,109 gas (-33.3%, 8.0x the 3,000-gas min_step_delta) below the live 72,404-gas frontier and 253,517 gas (-84.0%) below the 301,812-gas ZKNox ETHFALCON baseline. Gas is constant on the successful path (fixed 32-iteration loop).",
+  "novelty": "Prior rungs process coefficients scalarly (shift/mask or memory-window lane extraction, then per-lane ADDMOD/GT/square). This rung keeps lanes packed through range check, abs-diff and centering: (1) SWAR range check via even/odd 32-bit-slot split + 0xcfff bias carry test for all three input polys; (2) lane-parallel |hashed-s1| via biased subtraction (h + 0x8000.. - a) with sign-mask conditional negation (mask expanded by shift/subtract, no MUL select); (3) lane-parallel centering c=min(t,q-t) via sign of t+0x67ff.. against q; (4) sum of squares by splitting even/odd lanes into 32-bit slots and taking 4-lane reversal convolutions (128-bit operands; top slot is exactly the sum of squares). One fused 32-iteration loop over word triples.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window scalar lane extraction). This full-SWAR rung cuts 33,260 gas (-45.9%) below it at 753/989 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference, 989-byte runtime cap, MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via full-SWAR lane-parallel arithmetic.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines ABI, 989-byte cap, 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Derived SWAR centering and reversal-convolution sum-of-squares from the pinned reference semantics; verified locally by differential fuzzing against reference bytecode (400 structured + edge cases incl. norm-boundary) and Z3 proofs of the SWAR primitives (range-check carry, lane abs, lane min-centering, lane reversal, convolution top-coefficient extraction)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-halfconv-48295.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-halfconv-48295.json with the pinned evm-equivalence-v1 checker to rebuild the MIT Yul source with solc 0.8.37+commit.f401782d (optimize_runs=25) to the exact 903-byte runtime, prove equivalence to Reference.sol, and verify 48,295 worst-case Prague gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x326026F915bdbf2bf772bFc8b31cA503850d496a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the SWAR normalization kernel (SWAR range check, biased lane abs-diff, sign-mask centering, 4-lane reversal-convolution sum of squares) and verified it by differential fuzzing and Z3 primitive lemmas, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af) under the pinned Prague evm-equivalence-v1 zero-value frame gas metric and 989-byte runtime cap. Like the live frontier, call value is not checked (checker is zero-value). Deployment and calldata gas out of scope."
+}
