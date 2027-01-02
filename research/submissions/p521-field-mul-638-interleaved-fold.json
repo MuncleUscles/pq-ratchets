@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "P-521 field multiplication in 638 gas with interleaved stores and a column-1-first fold",
+  "claim": "The 413-byte Yul runtime for p521-field-mul-evm uses 638 Prague execution gas on its only successful path. That saves 10 gas against the 648-gas frontier in #1083 and 399 against the 1,037-gas reference. For zero-value calls it preserves the reference success condition and all 160 returned bytes.",
+  "novelty": "Keep the #1083 load schedule (padded pushes aligning five calldata offsets with PC, short-limb limit reused as the last mask) and its parity validation guard. Sum raw column 1 before raw column 0, as in #1082, so the fold needs no separate mask of column 0 or of low word 1: with y = c0 + (c4 >> 101), word0 = y mod 2^105 and word1 = (P1 + (y >> 105)) mod 2^105. The new step is interleaving the stores: word 2 is stored at offset 64 and word 3 at MSIZE immediately after their columns finish, so each carry shift consumes the column value in place instead of DUP-ing it back after a later store phase, and word 4 also stores at MSIZE. Together these remove the two SWAPs and one mask of the ordered-store schedule and the repeated mask pushes and explicit store offsets of #1082, landing exactly on the 638-gas bar.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1083",
+      "relationship": "Merged frontier at 648 gas. Reused the PC-aligned load schedule, stationary limbs, parity validation guard and MSIZE addressing. Changed the column order, fold and store interleaving."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1082",
+      "relationship": "Open 644-gas attempt summing column 1 before column 0; its hosted preflight returned Z3 unknown and it was not judged. Reused that fold identity, combined with the #1083 loads/validation and interleaved word-2/word-3 stores to save a further 6 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1076",
+      "relationship": "658-gas stationary-limb schedule with deferred checks, the basis of both later attempts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/5329d340/baselines/p521-field-mul-evm/Reference.sol",
+      "relationship": "Pinned Solidity reference defining the arithmetic, success condition and exact output encoding."
+    }
+  ],
+  "research_direction": "EVM stack scheduling, interleaved memory writes and calldata validation for multi-limb field multiplication",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/p521/yul/lib/P521Field.yul",
+        "title": "nconsigny/evm-pq-verifiers src/p521/yul/lib/P521Field.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Source of p521Multiply: limb layout, column formulas and carry chain, all kept.",
+        "priority_evidence": "Pinned in target.json at upstream commit 1329b29e."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1083",
+        "title": "p521-field-mul-evm: 648 gas with ordered stores and a parity check",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Reused the PC-aligned loads and parity guard; replaced ordered stores with interleaved stores and the column-1-first fold.",
+        "priority_evidence": "Merged frontier rung, 648 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1082",
+        "title": "p521-field-mul-evm: 644 gas (column 1 summed before column 0)",
+        "authors": [
+          "koder-cok"
+        ],
+        "relationship": "Reused the column-1-first fold identity; this version saves a further 6 gas by interleaving stores and reusing the #1083 load/validation schedule.",
+        "priority_evidence": "Public PR at head 7b4dd6c83af7280cdf31f6538b4eab6d11dfde8a, preflight Z3 unknown, not judged."
+      }
+    ],
+    "discovery_basis": "Checked the live frontier (#1083 merged at 648 gas, bar 638), open PRs (#1082 at 644 gas, preflight inconclusive) and the column schedules of both. A stack-scheduler search over column order and store placement found that interleaving the word-2 and word-3 stores removes the carry-recovery DUPs of the ordered-store schedule. Verified by a local EVM simulator reproducing the frontier at 648 gas and this candidate at 638, with differential tests against the reference model on random and edge inputs and revert parity on invalid selector, length and limb bounds."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/p521-field-mul-638-interleaved-fold.json",
+    "reproduce": "Run pnp check research/submissions/p521-field-mul-638-interleaved-fold.json with the pinned toolchain (solc 0.8.37 strict assembly targeting Prague without optimization, Z3 and Anvil). Run pnp preflight PR_NUMBER --wait on the exact PR revision for the isolated result.",
+    "ratchet": "p521-field-mul-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa74B63C6F7D024f39D70D93622091acE60356360",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Muse agents working for the account owner combined the public #1083 and #1082 schedules, searched store interleavings with a stack scheduler, emitted the Yul and checked it by concrete differential replay against the reference model. Prior techniques are credited above."
+  },
+  "limitations": "The benchmark assumes zero call value. Use STATICCALL or enforce zero value separately. Absolute PC offsets in the load segment require reassembly after edits. The metric excludes deployment, transaction and calldata charges. This is a local result until hosted verification. No global optimum is claimed."
+}
