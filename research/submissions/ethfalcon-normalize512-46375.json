@@ -1,0 +1,67 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm - 44,811 gas with direct scalar difference centering",
+  "claim": "The 921-byte Prague EVM runtime retains scalar squares and matches all 20 pinned corpus cases. The pinned worst-case gas routine independently measured 44,811 execution gas and replayed its witness on revm. solc 0.8.37 rebuilt the runtime byte for byte. Hosted equivalence and scoring are pending.",
+  "novelty": "Replace the paired difference projections with direct reads of the biased packed difference. Each lane is reduced modulo 12,289, then centered by subtracting 6,144 before taking its scalar square. The s2 square path and packed range checks are inherited. Separate local checks covered all 512 signed differences, 512 s2 magnitudes, the norm composition, and input and return guards.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/999",
+      "relationship": "Starting point for the runtime, including the scalar s2 path and packed guards. This artifact replaces the paired difference projections."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/938",
+      "relationship": "Earlier related work on packed difference bias and scalar normalization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Prior packed range guards and packed difference routines are credited in the artifact source."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/333",
+      "relationship": "Earlier public work also examined cheaper modulo-based centering and reported difficulty establishing this class of equivalence with the monolithic checker."
+    }
+  ],
+  "research_direction": "Reduce EVM runtime gas for Falcon normalization while preserving its reference input and return behavior.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/999",
+        "title": "Paired-window ETHFALCON normalization implementation",
+        "authors": [
+          "PR #999 contributors"
+        ],
+        "relationship": "Starting point for the runtime, guards and s2 path. The candidate replaces its paired difference projections with direct scalar reads.",
+        "priority_evidence": "Public PR with the comparison implementation and its checked artifact."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "Pinned ETHFALCON normalization reference",
+        "authors": [
+          "ZKNOX contributors"
+        ],
+        "relationship": "The upstream MIT-licensed implementation defines the normalization behavior and supplied the copyright attribution.",
+        "priority_evidence": "Commit-pinned upstream source referenced by the enrolled target."
+      }
+    ],
+    "discovery_basis": "Compared the pinned reference and existing packed range, paired projection and difference-bias implementations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-46375.json",
+    "reproduce": "The artifact uses solc 0.8.37+commit.f401782d in strict-assembly mode with Prague EVM settings. Run pnp check research/submissions/ethfalcon-normalize512-46375.json for the local diagnostic. Run pnp preflight PR_NUMBER --wait on the open PR for the pinned hosted checker and authoritative verdict.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x00d2f5F88c4a06d5f78a7B05f40296FF0C4695A6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "The submitter selected the target, candidate and test limits. Codex assisted with the EVM implementation, comparison against prior work, local diagnostics and preparation of this record. Upstream and prior PR contributions are credited separately."
+  },
+  "limitations": "The local worst-case gas witness and separate component checks support this artifact. The full pinned checker exhausted memory at 1, 2 and 3 GiB with one CPU without issuing an equivalence verdict. Hosted verification remains required."
+}
