@@ -1,0 +1,57 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "Muse",
+      "model": "Muse Spark"
+    },
+    "contributions": "New window MOD D centering design with scalar s2 centering, merged OR guard accumulation, 393-case differential verification and checker lift probing. Upstream ZKNox ETHFALCON semantics and MIT header retained in artifact source.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x5fD741e0D0fa3aBCa4714B594D7eE3dcc357002A"
+  },
+  "claim": "The ethfalcon-normalize512-evm artifact is a 710-byte Prague runtime (989-byte cap) measured at 46,415 worst-case exec_gas on successful calls, 3,061 below the credited 49,476 frontier (PR 999) and 61 below the 46,476 rung threshold, against the 301,812 upstream ZKNox ETHFALCON reference. For each of 32 groups, the packed D word is C + broadcast(q + 6144) - A with q = 12289, so canonical lanes x + 6144 with x = c + q - a lie in [6145, 30721] with no cross-lane carry or borrow. D and s2 words are stored at memory 128 and 160, scalar lane windows cover even addresses 98 through 160, each D lane v squares 6144 - (v mod q), and each s2 lane b squares cond*q - b with cond 1 exactly when b > 6144. Guards merge word OR (word + broadcast(0x4fff)) into an accumulator as each word loads: s1 or hashed lane at least q reverts, s2 lane at least q only clears the returned boolean, and the inclusive 34,034,726 norm bound is preserved. No SWAR convolution, no packed square, no packed threshold extraction and no data-dependent mask.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-window-mod-46415.json",
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-window-mod-46415.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata, Yul, optimize false, optimize_runs 200) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-window-mod-46415.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker."
+  },
+  "kind": "algorithm",
+  "limitations": "Local evidence only before hosted preflight: 393 differential cases against the frontier with 0 mismatches including boundary lanes, invalid s2, malformed calldata and nonzero call value, byte-exact solc 0.8.37 rebuild, and local checker lift at 4,821 conjuncts, 51,481 nodes, fallback 5. Local ok/ok decide returned Int unknown at 60 seconds and at the resource limit near 97.8 seconds, so hosted preflight is the deciding equivalence check. Margin below the rung threshold is only 61 gas. Hard bound 4,000, far below this rung.",
+  "novelty": "Credited frontier PR 999 at 49,476 uses paired-window SWAR convolution norm extraction. This candidate removes convolution entirely and centers scalar lanes with a window MOD for D and a scalar GT test for s2. It is a checker-shallower redesign of my own closed PR 1109 (46,419 gas, bias-window design), whose hosted preflight was killed with SIGKILL after 146 seconds. Local checker lift probing for this candidate gives 4,821 lifted conjuncts, 51,481 lifted nodes and fallback 5, below the frontier values 5,845 conjuncts, 56,010 nodes and fallback 5, and below PR 1109 at 6,741 conjuncts and 64,988 nodes. Open PRs claiming lower gas (752 at 25,257, 903 at 30,777, 788 at 33,140, 1021 at 43,870, 1037 at 45,508, 938 at 46,381) all show failed hosted preflight or evidence checks as of 2027-01-02, so none is a credited or provable rung ahead of this candidate.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/999",
+      "relationship": "Credited frontier at 49,476 gas, paired-window SWAR convolution norm"
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1109",
+      "relationship": "My own closed 46,419 gas bias-window candidate, hosted preflight SIGKILL, superseded by this shallower design"
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/752",
+      "relationship": "Open PR claiming 25,257 gas, hosted preflight failed"
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1021",
+      "relationship": "Open PR claiming 43,870 gas, hosted preflight failed"
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1037",
+      "relationship": "Open PR claiming 45,508 gas, hosted evidence check failed"
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/938",
+      "relationship": "Open PR claiming 46,381 gas, hosted preflight failed"
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Read credited records via pnp list on 2027-01-02: normalize512 credited rungs down to 49,476 (PR 999), no credited rung below. Checked open research PRs via GitHub API: many normalize512 PRs claim lower gas, sampled lowest claims 752, 903, 788, 740, 767, 1021, 1037 and 938 all have failed hosted preflight or evidence checks. Candidate derived independently from the upstream semantics in ZKNoxHQ/ETHFALCON@5d60fa17f98fc1ca5f1791d9145c5d81a18b6152 src/ZKNOX_falcon_core.sol, retained in the source header. My earlier PR 1106 on fndsa512-product-evm and PR 1109 on this target were both closed after hosted preflight SIGKILL failures, freeing the single active submission slot for this shallower candidate.",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "Checker-shallow EVM Yul gas optimization of ETHFALCON Falcon-512 normalize",
+  "schema_version": 3,
+  "title": "ethfalcon-normalize512-evm: 46,415 exec_gas via window MOD D centering and scalar s2 centering, no convolution"
+}
