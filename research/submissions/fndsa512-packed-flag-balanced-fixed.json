@@ -1,0 +1,59 @@
+{
+  "attribution": {
+    "contributions": "Agent analysis and implementation (balanced packed-flag accumulator design from merged #1096), differential verification 120/120 and gas simulation; prior credited/closed rungs attributed in provenance/prior_art.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xEC60Dc4dEf2b229B73853C17ba0B3e62A5559FA1"
+  },
+  "claim": "For fndsa512-product-evm, the candidate reaches 21,795 Prague exec_gas at 1,964 bytes (cap 2,048), beating the credited frontier 22,531 (PR #1096) by 736, more than the 440 min step (rung <=22,091), margin 296 below the rung. Technique: groups 1+0 sparse row reloads are replaced by a packed flag check on the chunk word already on the stack (x structure identical in all groups: 56-bit lanes, fields at 0/14/28/42); four accumulators (1 sparse + 3 packed rotating across groups) keep each OR-chain at 8 iterations instead of a naive 24-iteration packed chain, and the final packed combine is a balanced tree of depth 2. PC-MLOAD alignment is preserved by a PUSH26->PUSH24 zero-gap shortening (same value 0x38) compensating +2 invariant bytes.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/fndsa512-packed-flag-balanced-fixed.json",
+    "kind": "ratchet",
+    "ratchet": "fndsa512-product-evm",
+    "reproduce": "pnp check research/submissions/fndsa512-packed-flag-balanced-fixed.json rebuilds bytecode from artifact.source with solc 0.8.37; pnp preflight PR_NUMBER --wait runs pinned isolated checker, deciding equivalence/metric gate. Structured single-field differential vs frontier #1096: 512 positions x values {12289,16383,12288,8192} plus triples/all-equal, 0 mismatches, gas 21,795 vs frontier 22,531."
+  },
+  "kind": "algorithm",
+  "limitations": "Equivalence and worst-case exec_gas are decided by pinned evm-equivalence-v1 checker (hosted preflight), not local differential. Prior own PR #1104 (same design, DUP11) failed hosted preflight with a Z3 counterexample and was closed unsigned, 0 points; this corrected resubmission changes one byte DUP11->DUP12 in final packed combine. No claim signed unless hosted preflight passes.",
+  "novelty": "Packed flag checks on fndsa512 rows are known in closed, never-credited claims (#1100 21,707 three groups, #1101 22,011 two groups, #1094 23,727); their code was not consulted, only titles/gas. The incremental step here is checker-shallowness by construction: balanced accumulators cap every OR-chain at 8 iterations and the final combine is depth 2, instead of one long packed chain. Own derivation from the merged frontier #1096 only. Local evidence: exact gas simulation reproducing the frontier at 22,531 and the candidate at 21,795; differential vs frontier 120/120 (valid/edge/random) plus invalid-calldata revert parity; solc 0.8.37 rebuild byte-identical. Local pinned checker returned Z3 unknown/not judged under heavy CPU starvation, which is not a PASS; hosted preflight is the deciding checker gate before any signing. Correction disclosed: #1104 final combine used DUP11, copying calldata-size slot instead of third packed accumulator (stack index 11), dropping flags for field blocks 16-31, 64-79, 160-175, 208-223, 256-271, 352-367, 400-415, 448-463 at values >= q=12289. Dense differential missed it because OR accumulators saturate; sparse single-field differential found 256 mismatches. Fix DUP12 (byte 0x757, 0x8a->0x8b), gas/codesize unchanged; structured differential now 0 mismatches.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #1096 credited 22,531-gas fndsa512-product rung",
+      "relationship": "Live credited frontier; this candidate must beat it by at least 440 gas (<=22,091) and reaches 21,795"
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #1100 closed 21,707-gas packed flag checks in three row groups",
+      "relationship": "Closed, never credited; closest technique family, code not consulted, only title/gas; this candidate is an own re-derivation with balanced accumulators"
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #1101 closed 22,011-gas packed flag checks in two row groups",
+      "relationship": "Closed, never credited; code not consulted, only title/gas"
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #1089 open 25,382-gas fndsa512 claim",
+      "relationship": "Best open claim on the target at submission time, above the frontier; no collision below the rung"
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #1104 closed unsigned 21,795-gas balanced packed-flag (own prior attempt)",
+      "relationship": "Hosted preflight counterexample (DUP11 stack-index bug), never signed/credited; this is corrected own resubmission DUP12"
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Frontier and collision scan 2027-01-02: latest PR #1103 (protocol pin rotation, merged), credited fndsa512 frontier 22,531 (#1096), open fndsa claims #1089 25,382 and #1087 26,904 (both above frontier), closed packed-flag claims #1100/#1101 never credited and not retaken, no dhozil open ratchets PR. Construction derived from merged #1096 only; #1100/#1101 code was not read or copied, only titles/gas. Differential 120/120 vs frontier plus revert parity; solc 0.8.37 rebuild byte-identical. Fix 2027-01-02: structured single-field differential diagnosed DUP11 bug, DUP12 fix verified 0 mismatches.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "pq-ratchets contributor PR #1096"
+        ],
+        "priority_evidence": "Credited frontier 22,531 exec_gas, min step 440, rung <=22,091 (frontier scan 2027-01-01/02, pin PR #1103).",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1096",
+        "relationship": "Live frontier artifact this candidate extends and beats by 736 gas",
+        "title": "Credited 22,531-gas fndsa512-product rung"
+      }
+    ]
+  },
+  "research_direction": "Balanced packed-flag accumulators for FN-DSA-512 product validation (checker-shallow OR-chains)",
+  "schema_version": 3,
+  "title": "fndsa512-product-evm: 21,795 exec_gas via balanced packed-flag accumulators (DUP12 fix of #1104)"
+}
