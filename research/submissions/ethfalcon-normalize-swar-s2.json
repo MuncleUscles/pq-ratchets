@@ -1,0 +1,84 @@
+{
+  "attribution": {
+    "wallet": "0x2006ac84af714f8be36a42e3bf72e91618800df1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the word-parallel SWAR s2 range check, generated the annotated MIT Yul artifact, and verified byte-for-byte solc compilation and revm/anvil behavior against the PR #188 incumbent on 10 corpus vectors. The local evm-equivalence-v1 proof did not complete (z3 OOM in 8 GB RAM); equivalence is left for the official verifier."
+  },
+  "claim": "The ethfalcon-normalize512-evm runtime executes in 70,125 worst-case execution gas on every successful Prague call within 863 runtime bytes (cap 989). This reduces execution gas by 7,139 against the credited 77,264-gas PR #188 frontier (beyond the 3,000-gas min_step_delta, clearing the 74,264 bar by 4,139) and by 231,687 gas (76.77%) against the 301,812-gas upstream reference (ZKNoxHQ/ETHFALCON@5d60fa17f98fc1ca5f1791d9145c5d81a18b6152). The single-file MIT-licensed Yul source rebuilds byte-for-byte with pinned solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled). Behavior was verified with revm/anvil on 10 corpus vectors (matching the PR #188 incumbent on every vector, including revert gas 42,948). The local evm-equivalence-v1 proof did not complete: z3 was OOM-killed twice (exit 137, ~127-135s) proving the SWAR range check equivalent to the reference scalar check for 512 lanes in 8 GB RAM, so equivalence is submitted for the official verifier to judge.",
+  "dependencies": [
+    {
+      "id": "pr-156-caadcff6ed69-dbbeaf2e9e75",
+      "importance": "Establishes the prior 80,293-gas frontier.",
+      "use": "Direct 80,293-gas frontier on ethfalcon-normalize512-evm whose negative-bias centering and scalar s2 range check are the starting point of this work."
+    },
+    {
+      "id": "pr-126-e34e5e5598d2-ee8946a008fc",
+      "importance": "Supplies the centered-square algebraic form.",
+      "use": "Establishes the conditional negative-bias signed-square norm reduction."
+    }
+  ],
+  "evidence": {
+    "artifact_path": "research/artifacts/ethfalcon-normalize-swar-s2.json",
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize-swar-s2.json rebuilds the MIT-licensed Yul runtime with pinned solc 0.8.37+commit.f401782d and measures 70,125 worst-case execution gas with revm/anvil. Note: the local evm-equivalence-v1 proof did not complete (z3 OOM in 8 GB RAM); equivalence is submitted for the official verifier to judge."
+  },
+  "kind": "algorithm",
+  "limitations": "Measures standalone normalize execution frame gas at zero callvalue; full ETHFALCON signature verification involves separate NTT, hashing, and decoding steps. The local evm-equivalence-v1 proof did not complete (z3 OOM in 8 GB RAM); behavior was verified with revm/anvil on 10 corpus vectors only.",
+  "novelty": "Replace the per-lane scalar iszero(lt(x, 12289)) range checks in Pass A (loop_s2), costing ~9,216 gas, with a fused word-parallel SWAR compact-range check per 256-bit s2 word (~1,152 gas) with the same boolean result. The SWAR flag accumulates into the bad slot exactly as loop_s1 does and is extracted once at loop exit. Retain the PR #188 schedule: fused Pass B + SWAR for s1 and hashed, Pass B before Pass A, and negative-bias signed centering ((x > 6144) * (-q) + x)^2.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Direct 77,264-gas frontier (fused Pass B + SWAR). Retained its Pass B schedule, scalar s2 centering, and stack layout while replacing the s2 scalar range check with SWAR."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+      "relationship": "80,293-gas frontier (falcon-normalize-pair-schedule). Introduced the paired range-flag schedule and negative-bias centering reused here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+      "relationship": "Introduced the conditional negative-bias signed-square identity reused across all 1,024 coefficients."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Benchmarked the credited PR #188 frontier (77,264 gas, 928 bytes) locally with revm/anvil, profiled its Pass A scalar s2 range checks as the largest remaining cost (~9,216 gas), and verified that a word-parallel SWAR check with the same boolean result breaks past the 74,264 bar while keeping the 863-byte runtime under the 989-byte cap.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "hrishikeshio"
+        ],
+        "priority_evidence": "Credited 77,264-gas frontier.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "relationship": "Direct 77,264-gas frontier. Retained its Pass B schedule and s2 centering while replacing the s2 scalar range check with SWAR.",
+        "title": "Falcon-512 normalization in 77,264 gas via fused Pass B + SWAR"
+      },
+      {
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "priority_evidence": "Credited 80,293-gas frontier.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+        "relationship": "80,293-gas ancestor supplying the paired range-flag schedule.",
+        "title": "Falcon-512 normalization in 80,293 gas with paired range flags"
+      },
+      {
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "priority_evidence": "Pinned upstream reference.",
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound.",
+        "title": "ETHFALCON Falcon-512 normalization"
+      }
+    ]
+  },
+  "research_direction": "Extend word-parallel compact-range validation from s1/hashed to s2 while preserving the PR #188 Pass B schedule and keeping the runtime under the 989-byte cap.",
+  "schema_version": 3,
+  "title": "Falcon-512 normalization in 70,125 gas via word-parallel SWAR s2 range checks"
+}
