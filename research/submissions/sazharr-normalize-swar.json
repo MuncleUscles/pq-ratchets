@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON normalize512 at 66,452 gas via packed SWAR s2 range flag",
+  "claim": "Full n=512 q=12289 ETHFALCON normalization executes in 66,452 worst-case Prague gas (820-byte runtime, cap 989), cutting 5,952 gas below the credited 72,404-gas frontier, beyond the 3,000-gas min step. The s2 canonical-range flag is computed once per packed word with a SWAR lane test ((w | ((w & 0x7fff..) + 0x4fff..)) & 0x8000..) instead of sixteen per-lane LT/ISZERO/OR checks per word.",
+  "novelty": "Versus the credited memwindow frontier artifact (prior art, adapted with attribution): replaces both per-lane s2 range-check sequences in the loop body with one packed SWAR range-flag computation at s2 word load, stored to a memory slot and OR-folded into the existing flag accumulator at the same stack boundaries. All other dataflow, lane extraction, centering and norm accumulation are unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited 72,404-gas frontier artifact adapted with attribution; memory-window lane extraction and loop structure retained, s2 range flag replaced by packed SWAR test."
+    }
+  ],
+  "research_direction": "EVM gas optimization of Falcon normalization kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Credited normalize512 memwindow frontier at 72,404 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Live credited incumbent beaten by 5,952 gas via packed SWAR s2 range flag.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Reviewed credited normalize512 rungs on the research branch (frontier 72,404 memwindow); open PR enumeration was GitHub-API rate-limited in an earlier session, so duplicate open work cannot be fully excluded."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sazharr-normalize-swar.json",
+    "reproduce": "pnp check research/submissions/sazharr-normalize-swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/sazharr-normalize-swar.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa3599Bdc9B033E62d8fFBc0075eAf5E7B9eEC477",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Artifact adapted and measured by the contributor agent (Miji) with Gemini/Hermes consultation attempts; SWAR s2 range-flag modification and local verification performed in this session. Frontier prior art credited above."
+  },
+  "limitations": "Equivalence covers success flag and success returndata for all calldata at zero value; revert payloads and failure-path gas are not compared. Metric is symbolic worst-case successful-path gas witnessed on revm."
+}
