@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 20,704 gas via stack-resident full-SWAR centering and interleaved reversal-convolution norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 20,704 worst-case Prague EVM execution gas with 775 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 51,700 gas below the live credited 72,404-gas frontier, 3,324 gas below the best open PR (#344, 24,028 gas, more than the 3,000-gas min_step_delta), and 281,108 gas below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Hand-scheduled full-SWAR loop of 16 iterations with 2 unrolled bodies over 16-bit lanes, improving the open-PR full-SWAR recipe: (1) accR/accF/norm/pointer and all constants stack-resident, no memory accumulator traffic; (2) combined s1+hashed range factor and(add(a,0xcfff..),add(h,0xcfff..)) & not(a|h), whose bit15 per lane is good(a)&good(h) (carry into a lane only from a bad lane, so pollution never creates a false pass), s2 range AND-accumulated separately; (3) t=|hashed-s1| via 0x8000 bias and sign-mask negation with fused tail xr-(B16-sg); (4) center(x)=min(x,q-x) via qt=q-x and the sign of x-qt (borrow pollution cannot flip that sign), xor-select in a 6-op stack schedule; (5) sum of squares with even/odd lanes in 32-bit slots and one shared pair-block reversal (128 swap plus 11-op mask-shift 64/32 stages), e/re/o/ro extraction interleaved so the product tail is mul/swap3/mul/swap3/pop/pop/add, top 32 bits of the two products summing to sum c_i^2 with a single shr(224) per body; (6) fallthrough header/final checks with xor accumulator equality tests. The Python generator in the source comments regenerates the exact verbatim bytecode.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/344",
+      "relationship": "Best open PR at 24,028 gas using inline full-SWAR centering and shared reversal-convolution norm. Techniques re-derived independently (no code copied); this rung adds stack-resident accumulators, a combined s1+hashed range factor, mask-shift reversal stages, interleaved extraction and shorter center/abs stack schedules, reaching 20,704 gas (3,324 below, more than one min step)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/327",
+      "relationship": "Open PR at 39,144 gas using full-SWAR lane-parallel centering and reversal-convolution square sums; beaten by 18,440 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier at 72,404 gas via zero-padded memory-window lane extraction; beaten by 51,700 gas."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT falcon_normalize semantics, q = 12289, norm bound 34,034,726, and 989-byte runtime cap."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via stack-resident full-SWAR centering and reversal-convolution square sums.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/344",
+        "title": "ethfalcon-normalize512-evm: 24,028 gas via inline full-SWAR centering and shared reversal-convolution norm",
+        "authors": [
+          "faaz12"
+        ],
+        "relationship": "Best open PR; full-SWAR recipe re-derived and improved with stack-resident accumulators and shorter stack schedules.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets:research at time of writing."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNOX falcon_core.sol falcon_normalize",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Defines n = 512, q = 12289 normalization semantics, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned upstream commit in the ratchet target."
+      }
+    ],
+    "discovery_basis": "Checked the credited frontier submission (72,404 gas) and open PRs on research, including best open PR #344 at 24,028 gas and #327 at 39,144 gas; no verified submission at or below 20,704 gas was found. Local corpus equivalence and gas were verified with an independent EVM simulator before running the pinned checker."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-stackswar-20704.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-stackswar-20704.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 775-byte runtime (<= 989 B), symbolically prove equivalence to the reference, and measure 20,704 worst-case Prague execution gas. The Python generator embedded in the source comments regenerates the verbatim bytecode.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x71F9D6f81a6562F80392CF7111817a7663Bc8b77",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and verified the stack-resident full-SWAR normalize kernel (combined range factor, fused abs/center stack schedules, mask-shift pair-block reversal, interleaved e/re/o/ro extraction), generated the annotated MIT Yul artifact, and verified byte-for-byte solc compilation, corpus equivalence, and worst-case gas with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap; 20,704 gas is above the 4,000-gas hard bound. Deployment cost, transaction calldata gas, revert payload contents, and NTT stages are out of scope."
+}
