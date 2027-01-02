@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: 31,282 gas via exact div-256 final scaling and Pass-1 lane-1 lazy addition",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n = 256, q = 8380417, 64 packed 4x64-bit lane words) executes in 31,282 worst-case Prague EVM execution gas within 23,225 bytes of Yul runtime bytecode (rebuilt byte for byte by solc 0.8.37+commit.f401782d with --strict-assembly --evm-version prague). This beats the live 32,303-gas record (PR #515) by 1,021 gas (-3.16%), clearing the 530-gas min_step_delta by 491 gas, and cuts 21,546 gas (-40.79%) from the 52,828-gas baseline.",
+  "novelty": "Two semantics-preserving algebraic optimizations over the live PR #515 bytecode: (1) Exact div-256 final scaling at all 32 plus-half outputs (509 gas saved). Because 0x3ffe * 2^-32 = 256^-1 mod q and q = 1 (mod 256), each final sum x + u (in [0, 4q) before reduction) is divided by 256 identically mod q without Montgomery constants or QINV via ((x + 256*q) - (x & M8)*q) >> 8, saving 16 gas per site while staying strictly in [0, 12,570,625] (< 2q) for canonicalization. (2) Pass-1 lane-1 lazy addition with re-balanced lane-1 q-multiples (512 gas saved). In every Pass-1 4-point butterfly block, both operands to the lane-1 ADDMOD are MULMOD outputs strictly in [0, q-1], so replacing [DUP2, DUP6, DUP3, ADDMOD] with [DUP5, DUP2, ADD] keeps lane 1 in [0, 2q-2] without modulo reduction (-8 gas x 64 sites). To prevent any 64-bit borrow across Pass 2/3 subtractions, exact affine interval analysis identifies 42 Pass-1/Pass-2/Pass-3 bias constants where lane 1 is shifted up by small integer multiples of q (0 mod q, zero extra gas), ensuring every consumer MUL, AND, SHR, div-256, and canonicalization input stays strictly non-negative without 64-bit lane overflow.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Live credited record at 32,303 gas; reused as base bytecode with div-256 final scaling and Pass-1 lane-1 lazy addition + bias rebalancing saving 1,021 gas (-3.16%)."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Pinned upstream reference implementation (52,828-gas baseline) defining the ABI, domain check, twiddle constants, and exact modular arithmetic specification."
+    }
+  ],
+  "research_direction": "Lower worst-case Prague EVM gas of mldsa-nttinv256-packed-evm via exact div-256 scaling and Pass-1 lazy addition without Z3 path explosion.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums, a merged Montgomery constant and depth-first radix-8 blocks",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live incumbent record (32,303 gas), extended here to 31,282 gas (-1,021 gas).",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research prior to this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM nttInvMontPackedRawFused",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream specification that this runtime preserves identically across all calldata.",
+        "priority_evidence": "Pinned upstream commit f85ca80c in target configuration."
+      }
+    ],
+    "discovery_basis": "Checked MuncleUscles/pq-ratchets research (9c744db) and live ResearchV6 frontier (32,303 gas) on 2026-12-13. Designed the div-256 replacement for all 32 final 0x3ffe Montgomery reductions and symbolic affine constraint solver for all 64 Pass-1 lane-1 ADDMOD eliminations without consulting any open PR code."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-div256-opt.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-div256-opt.json rebuilds the 23,225-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --metadata-hash none --no-cbor-metadata); pnp preflight PR_NUMBER --wait runs hosted Z3 + revm verification.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9503977C70E9e387C3cead973a854DD7BAadc687",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Developed the div-256 final scaling rewrite, Pass-1 lane-1 lazy ADD elimination across all 64 blocks, symbolic affine interval verification (0 underflows/overflows across all consumers, div-256 output <= 12,570,625 < 2q, canonicalize input < 2q), byte-for-byte Yul verbatim source rebuild verification against solc 0.8.37+commit.f401782d, and 286 differential test vectors against the pinned reference bytecode."
+  },
+  "limitations": "Equivalence covers the success flag and 2,048-byte return payload for all zero-value calldata; reverting-call gas and revert payload are out of scope. The Yul source wraps verified machine-code chunks in verbatim_0i_0o rather than high-level Yul control flow. Hosted Z3 + revm preflight is pending until the PR check runs. 31,282 gas remains above the 6,000 hard bound, and open PRs claim lower figures not yet credited."
+}
