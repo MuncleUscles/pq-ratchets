@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 57,537 gas via sign-bit borrow SWAR range check on the four-lane lazy inverse NTT",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT kernel (ethfalcon-nttinv512-evm, q = 12289) executes in 57,537 worst-case Prague EVM execution gas with 2,370 bytes of runtime code (cap 2,378), 7,354 gas below the live 64,891-gas frontier (PR #420) and below the 58,991 next-rung gate. The range check is a carry-isolated SWAR sign-bit borrow test, acc |= ((W|H)-K)|W per packed word with H = 0x8000 repeated per 16-bit lane and K = (0x8000-12289) repeated, reverting iff any of the 512 lanes is >= q; it replaces the per-lane odd-lane range check of the frontier record. Stacked local trims: final-copy partial unroll, pass-1 NOT-flip, pointer-fold reload, layout front-load, entry/preamble constant synthesis and a guard-exit memory prime.",
+  "novelty": "Incremental over the credited frontier PR #420 (64,891 gas): keeps its four-lane T = 2^64 lazy kernel, group stages and setup instruction-identical, and removes the ingress range-check cost (8,398 gas in the frontier lineage) with a single packed SUB per word sign-bit borrow test adopted from open PR #488 (halihalibt, 57,944 gas), then stacks orthogonal front/kernel micro-trims (pass-1 NOT-flip -72, pointer-fold reload -163, layout front-load, final-copy partial unroll) to reach 57,537 gas, 407 below PR #488's claim. Provability of the SWAR guard uses the interval-facts lemma of pnp.fun#289 (brilliantnodes), merged 2026-12-15 and included in the pq-ratchets protocol pin c89dc58e (PR #849); under that pinned checker the artifact proves (prove_equivalent PROVED, worst gas 57,537).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+      "relationship": "Live credited frontier for ethfalcon-nttinv512-evm at 64,891 gas / 2,369 B (brilliantnodes, four-lane lazy inverse NTT). This submission keeps its kernel/group/setup structure and is 7,354 gas below it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/488",
+      "relationship": "Open claim at 57,944 gas / 2,330 B (halihalibt) introducing the sign-bit borrow SWAR range-check ingress acc |= ((W|H)-K)|W adopted here with provenance; this submission stacks further trims to 57,537 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/479",
+      "relationship": "Open claim at 58,661 gas / 2,360 B (airdrop20a), another ingress variant of PR #420; above this submission."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/257",
+      "relationship": "Earlier credited record at 71,351 gas (asymmetric B=118 dual-channel SWAR); superseded by PR #420."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/pull/289",
+      "relationship": "Checker lemma (interval facts from carry-isolated SWAR range tests, brilliantnodes) merged 2026-12-15 and included in protocol pin c89dc58e via pq-ratchets PR #849; enables the pinned checker to prove this artifact's SWAR guard."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/866",
+      "relationship": "Open competing claim at 58,522 gas (githubbjj, carry-isolated slot range checks for odd lanes), preflight passed with signed claim; above this submission's 57,537 gas."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague gas of the ETHFALCON-512 inverse NTT under the 2,378-byte cap with a four-lane lazy SWAR kernel and a packed sign-bit range check.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/420",
+        "title": "ethfalcon-nttinv512-evm four-lane 64,891 gas frontier",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Kernel/group/setup structure reused instruction-identically.",
+        "priority_evidence": "Merged to research at f2a48e1a24fa709e2d7ebf34cd7afd82bb2b694f."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/488",
+        "title": "ethfalcon-nttinv512-evm 57,944 gas sign-bit borrow ingress",
+        "authors": [
+          "halihalibt"
+        ],
+        "relationship": "Sign-bit borrow range-check ingress identity adopted with provenance.",
+        "priority_evidence": "Open PR at time of preparation, head c594f08c."
+      }
+    ],
+    "discovery_basis": "Live frontier, open PRs (#488, #479; #477 closed unmerged) and credited rungs (#257, #420) reviewed 2026-12-12; competitor artifacts dissected read-only and found to be ingress-only variants of PR #420. Forward-NTT four-lane lineage (#266, #312) reviewed as background. Limits: unsubmitted candidates of other authors are not visible."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-swar-57537.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-swar-57537.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-nttinv512-swar-57537.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x1DD6934955f7f6A3B6f5Da32E77e685B230c579a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Prepared by an AI coding agent (Muse) working for the owner of GitHub account ID098, who directed the work: competitor dissection, transplant of the PR #488 ingress onto the PR #420 structure, stacked micro-trims, exhaustive guard validation and patched-checker proving. Kernel structure credited to brilliantnodes (PR #420); ingress identity credited to halihalibt (PR #488)."
+  },
+  "limitations": "Equivalence covers the success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads (empty in both) and the gas of reverting calls are not compared. The metric is worst-case Prague execution gas of the frame; deployment and calldata gas are excluded. At 57,537 gas the rung is far above the 12,000 hard bound. Provability under the pinned checker depends on pnp.fun#289 being merged and pinned; without it the SWAR guard's lane facts are not lifted."
+}
