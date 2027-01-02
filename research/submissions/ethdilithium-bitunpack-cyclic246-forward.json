@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Cyclic 246-bit scatter and forward calldata streaming for the ML-DSA-44 18-bit unpacker",
+  "claim": "Candidate runtime 1,132 bytes, local fixed successful-path execution-gas diagnostic 4,263 versus credited PR 70 at 5,751, a reduction of 1,488 exceeding the required 1,450 step by 38. These are local interpreter measurements, NOT a pinned checker verdict. Hosted preflight must confirm exact source rebuild, equivalence and gas.",
+  "novelty": "Use 2^246-1 circular MULMOD scatter to alias shifts differing by 246 across the two nine-byte halves. The eight chunk shifts are [-120,-74,-28,18,80,126,172,218]. This enables two masked modular products for coefficients {0,4,5} and {1,2,6,7}, and a direct shift for coefficient 3, rather than four ordinary multiply gathers in PR 70. All-ones carry bounds certify that cross products cannot corrupt retained bits. A forward direct calldata schedule (14 straight-line groups, then three iterations of six) replaces the calldata copy and backward overlapping memory loads of PR 70; MSIZE is the next output slot and no input memory is allocated. Retain the prior 16-bit delta swap, with explicit attribution.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/70",
+      "relationship": "Direct credited base at 5751 gas; retains the delta swap and big-endian chunk placement. Replaces its four ordinary MUL gathers and in-place backward memory traversal."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/191",
+      "relationship": "Related cyclic MULMOD scatter in the distinct unpackZ target. Extends the idea to 246-bit modulus for eight fields and a distinct mixed-group allocation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/224",
+      "relationship": "Related shifted-modulus unpackZ implementation, studied for prior art and source format; no bytecode copied."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_dilithium_utils.sol",
+      "relationship": "Pinned MIT reference behavior."
+    }
+  ],
+  "research_direction": "Cyclic bit gathering and zero-copy forward calldata scheduling for packed post-quantum coefficient decoding.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/70",
+        "title": "ML-DSA-44 18-bit unpacker in 5,751 gas",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Credited base and reused delta-swap layout",
+        "priority_evidence": "Merged 2026-12-07, checked against current research branch."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/191",
+        "title": "Cyclic modular gather in packed ML-DSA unpackZ",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Related cyclic gather prior art",
+        "priority_evidence": "Cited by merged PR 224."
+      }
+    ],
+    "discovery_basis": "Read current track AGENTS, policy, reference, accepted PR 70, related PRs 191 and 224, and current competing PR 174. Derived the modulo-246 collision and carry analysis, then enumerated output schedules under the 1153-byte cap; 14+3x6 was the best tested valid schedule."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-bitunpack-cyclic246-forward.json",
+    "reproduce": "Run pnp check research/submissions/ethdilithium-bitunpack-cyclic246-forward.json using current pinned protocol, or hosted pnp preflight PR_NUMBER --wait. Artifact source provides the exact verbatim runtime plus the semantic algorithm and carry certificate. Independent local reference model interprets each 18-byte block as little-endian integer, extracts eight 18-bit fields, and places them in 32-bit lanes. Local interpreter tested 5612 full valid inputs including all single-bit basis vectors, 11 invalid calls, 4 trailing-data calls; all passed.",
+    "ratchet": "ethdilithium-bitunpack-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2e91d81d8caac7d854cc2370956c4d24c68b1f88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Derived the new cyclic group constants and carry certificate, implemented and tested the runtime and searched the forward schedule. Prior art credited above."
+  },
+  "limitations": "Local diagnostic uses a custom EVM subset interpreter, not revm, pinned solc or the official equivalence checker. No official PASS or reward is asserted. Hosted preflight must decide. Gas excludes intrinsic transaction and deployment; zero-callvalue equivalence as specified by checker; runtime additionally rejects nonzero callvalue."
+}
