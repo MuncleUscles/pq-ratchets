@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "sphincs-fors-wots-evm: single-scratchpad inline Yul with unrolled WOTS chains",
+  "claim": "Reduces sphincs-fors-wots-evm worst-case Prague exec_gas below 15,657 gas (beating the 17,037 gas frontier by >1,380 gas) using a single static scratchpad, zero-copy calldataload indexing, in-place ADRS mutation, and unrolled branchless WOTS+C chains.",
+  "novelty": "Replaces Solidity dynamic abi.encodePacked memory allocations (129 per call) and nested memory array copies with a single static scratchpad where pubSeed is written once, ADRS words are mutated in-place, and the 3-step WOTS+C chains are unrolled with branchless bitmasks.",
+  "prior_art": [],
+  "research_direction": "Zero-allocation inline Yul kernel optimization for hash-based signatures",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Inspected MuncleUscles/pq-ratchets main baselines/sphincs-fors-wots-evm/Reference.sol, open PRs, and live frontier (PR #5 at 17,037 exec_gas) to eliminate per-hash memory expansion and loop overhead."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-yul-opt.json",
+    "reproduce": "pnp check research/submissions/sphincs-yul-opt.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6f0e83b6130541eA8B20bb0eB9E323E0C1ED8fD1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and compiled the single-scratchpad inline Yul implementation in SphincsForsWotsOptimized and verified format and equivalence checks."
+  },
+  "limitations": "Equivalence holds for all valid selector 0x920c83b2 calls with calldatasize >= 0xc44, callvalue == 0, and leafIdx < 256; revert payload bytes are unconstrained per evm-equivalence-v1 rules, and parameters remain the reduced benchmark profile."
+}
