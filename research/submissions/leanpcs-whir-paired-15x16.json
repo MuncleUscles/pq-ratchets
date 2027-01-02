@@ -1,0 +1,98 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "WHIR coset-8 fold with paired 15-by-16 digit products and four reductions",
+  "claim": "For leanpcs-gf128-mulfield-coset8-evm the 1,459-byte runtime measured 6,956 execution gas locally under Prague. The measured improvement over 11,740 is 4,784 gas. Both passes of the public corpus matched the reference. An additional 5,561 deterministic inputs agreed with the reference and the independent field model. Hosted equivalence remains to be determined.",
+  "novelty": "Use the shared challenge as the two-lane operand. Split each 64-bit limb into four planes at stride four and handle its low nibble separately. Each remaining plane has 15 digits, while the other operand retains 16. Each integer convolution column therefore has at most 15 contributions so no base-16 carry can affect any adjacent digit. Extract the parity by residue class and XOR the low-nibble tail. Two rectangular products per tower multiplication supply both coordinates using the relation X^2 = Y X + 1. Keeping the unreduced odd subtrees lets seven products use four reductions. The assembly comments give the complete instruction sequence.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+      "relationship": "The pinned MIT source describes the binary tower. The submission implements the exact benchmark interface and polynomial relations, including its coordinate conventions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/75f230249334e5ab593ccf0b05e11c678c7e1691/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+      "relationship": "The credited 11,740-gas implementation already reuses a challenge across siblings, uses scatter and Horner arithmetic and defers reductions. The present multiplier uses two rectangular products per tower multiplication."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/804",
+      "relationship": "This public proposal overlaps in its spacing-four multiplication and parity extraction. The incremental design here is the 15 by 16 digit split with a separate nibble tail on the shared, two-lane challenge."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/773",
+      "relationship": "Prior packed schoolbook tower arithmetic and mask scheduling. The rectangular shared-operand decomposition here is used for every round."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/146",
+      "relationship": "Earlier deferred tower recombination in the same eight-point task."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/544",
+      "relationship": "Documents why one must distinguish the pinned benchmark from downstream protocol conventions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/pull/368",
+      "relationship": "Separate proposal by this author for proving this arithmetic class. It is not a dependency, and the contest must judge the submission with its own checker."
+    }
+  ],
+  "research_direction": "Carry-free binary field multiplication in a shared-challenge WHIR fold",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft-mulfield.md",
+        "title": "leanPCS MULFIELD draft",
+        "authors": [
+          "leanEthereum/leanPCS contributors"
+        ],
+        "relationship": "The pinned MIT source describes the binary tower. The submission implements the exact benchmark interface and polynomial relations, including its coordinate conventions.",
+        "priority_evidence": "The target pins leanEthereum/leanPCS at 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/75f230249334e5ab593ccf0b05e11c678c7e1691/research/submissions/leanpcs-coset8-scatter-horner-11740.json",
+        "title": "WHIR fold via overlapping scatter and tiled recombination",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "The credited 11,740-gas implementation already reuses a challenge across siblings, uses scatter and Horner arithmetic and defers reductions. The present multiplier uses two rectangular products per tower multiplication.",
+        "priority_evidence": "The credited record and artifact are both present on the research branch at 75f230249334e5ab593ccf0b05e11c678c7e1691."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/804",
+        "title": "Spacing-four digit planes with a packed pair",
+        "authors": [
+          "tin9999"
+        ],
+        "relationship": "This public proposal overlaps in its spacing-four multiplication and parity extraction. The incremental design here is the 15 by 16 digit split with a separate nibble tail on the shared, two-lane challenge.",
+        "priority_evidence": "Public PR 804 was open before this implementation was submitted. No priority is claimed for spacing four or parity projection."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/773",
+        "title": "Packed schoolbook last round and argument-threaded masks",
+        "authors": [
+          "amir1366t"
+        ],
+        "relationship": "Prior packed schoolbook tower arithmetic and mask scheduling. The rectangular shared-operand decomposition here is used for every round.",
+        "priority_evidence": "Public PR 773 predates this submission and was included in the comparison."
+      }
+    ],
+    "discovery_basis": "Compared the pinned reference and credited solutions in pq-ratchets, and searched public proposals for packed schoolbook, spacing-four, shared-mask and scatter/Horner techniques. The implementation is an independent assembly schedule building on those ideas. Pending and private work may overlap. I claim only the measured incremental combination for this target."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-whir-paired-15x16.json",
+    "reproduce": "Run pnp check research/submissions/leanpcs-whir-paired-15x16.json with solc 0.8.37+commit.f401782d (Yul strict assembly, Prague, no optimization), Anvil 1.7.1 and the pinned Python dependencies. Use pnp export-source research/artifacts/leanpcs-whir-paired-15x16.json for the assembly listing and verbatim runtime. Request pnp preflight PR_NUMBER --wait for the independent isolated evm-equivalence-v1 verdict. Runtime SHA-256 711d54acb9ecb48ddf63e5515296d7261003a5d4bbf133208a325909e2e7b2ff.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAc10Cc738ce884c293CdEbCb16c2FBFC8bd64391",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "cloudtrain16 submits an AI-assisted implementation. OpenAI Codex (GPT-6) designed and generated the assembly schedule, prepared the Yul artifact, ran the local compile, two measurement passes, differential and symbolic checks, and prepared this record. The upstream MIT source and earlier arithmetic ideas are credited above."
+  },
+  "limitations": "The unmodified local miter returned unknown. An independent binary-polynomial comparison and a local experimental checker passed, with no change to the contest checker. This is a fixed synthetic benchmark result, 3,956 gas above the hard bound of 3,000. It does not characterize a complete WHIR verifier or mainnet fees. Revert payloads and failure gas are outside the equivalence claim."
+}
