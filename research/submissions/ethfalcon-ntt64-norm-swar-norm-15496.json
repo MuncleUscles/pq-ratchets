@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 15,496 gas via SWAR centered-norm stage (unaligned calldata packing, lane-parallel centering, convolution sum of squares)",
+  "claim": "Degree-64 ETHFALCON NTT and centered-norm verification kernel (verify(uint256[64],uint256[64],uint256[64],uint256[64]), selector 0x71a98004) executes in 15,496 worst-case Prague EVM execution gas with 13,193 bytes of Yul runtime bytecode, rebuilding byte-for-byte under pinned solc 0.8.37+commit.f401782d. This cuts 3,896 gas (-20.09%, clearing the 3,650-gas min_step_delta by 246 gas) below the live 19,392-gas frontier (ethfalcon-ntt64-norm-4lane-19392) and 349,772 gas below the 365,268-gas baseline.",
+  "novelty": "The 19,392-gas frontier still computes the centered norm over s1[64] + s2[64] scalarly: about 59 gas per coefficient (CALLDATALOAD, DIV centering, scalar square), roughly 7,560 gas, reloading coefficients the packing stage loads again. This rung replaces only that stage with a SWAR norm over 8 words of 16 coefficients in 16-bit lanes: (1) unaligned CALLDATALOAD at base+2i lands coefficient i's low two bytes directly in lane i at 9 gas per coefficient with no shifts, neighbour bytes being the zero high bytes of canonical entries (nonzero only when some entry is >= q, where the retained suffix range guard reverts regardless, exactly as the frontier's scalar norm produces garbage before reverting); (2) lane-parallel centering H=(V+26623/lane)&0x8000/lane marks v>=6145 with no cross-lane carry, and M=(V XOR h*0x3FFF)-h*4094 gives m=min(v,q-v) per lane, removing all 128 DIVs; (3) sum of squares by convolution: splitting into even/odd 32-bit-lane words, (X*rev32(X))>>224 is the middle coefficient, the sum of squared lanes. The frontier suffix from pc 3221 (batched range guard, 4-lane SWAR NTT, MULMOD/ADDMOD projections, final check, revert) is retained byte-for-byte except the 2-byte revert JUMPI target immediate, with an identical splice interface (empty stack, msize=32, mem[0]=10000*(BOUND+1)+norm). Stage A drops from about 7,560 to about 3,664 gas.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets live frontier ethfalcon-ntt64-norm-4lane-19392 (19,392 gas)",
+      "relationship": "Prior best ethfalcon-ntt64-norm-evm runtime. Its range guard, 4-lane NTT, projection and final-check suffix are retained byte-for-byte (except the revert jump target); only its scalar centered-norm stage is replaced by the SWAR norm described here."
+    }
+  ],
+  "research_direction": "SWAR lane-parallel centered norm for lattice verification kernels: unaligned calldata packing, carry-free lane centering, convolution sum of squares.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited submissions on the research branch (frontier ethfalcon-ntt64-norm-4lane-19392 at 19,392 gas is the only credited rung for this target) and open PRs against research on 2026-12-12: the only open PR on this target is #323 at 310,570 gas, far above the 15,742-gas rung threshold, so the threshold is not already beaten. Technique derived from the frontier artifact's own structure; no external implementation copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-swar-norm-15496.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-ntt64-norm-swar-norm-15496.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xec7A73A3441EF21aeC981A36c683E280BBdC4A8a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Built by an AI agent (Muse Spark in Muse) for contributor sukabiru: frontier analysis, SWAR norm design and Yul generation, calibrated gas measurement reproducing the frontier at exactly 19,392, and an 854-case differential test against the frontier bytecode and an independent Python reference (random, boundary, norm-boundary BOUND-1/BOUND/BOUND+1, accepting ring equations, non-canonical and malformed calldata), all matching."
+  },
+  "limitations": "Equivalence covers the success flag and exact success returndata; revert payloads are not compared and failure-path gas is not the metric. At 15,496 gas this rung remains 3,496 gas above the 12,000 hard bound, so further rungs are possible. The main checker risk is Z3 proof time on the new stage (128 unaligned CALLDATALOADs OR-packed into lanes, SWAR centering, 16 full-width convolution MULs) under the canonical-entry constraint the retained suffix guard enforces; hosted preflight is the decisive test."
+}
