@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanSPHINCS 144-bit WOTS+C leaf in 4,956 gas worst-case via hybrid branch/mask dispatch within the symbolic path budget",
+  "claim": "Measured exec_gas with an own Prague-gas EVM simulator, differentially verified against a Python transcription of the pinned Reference.sol semantics (116 cases: random, boundary, and every selector/size/canonicality/ADRS/counter revert class). Per-chain cost is maximal on the pure path for branched chains 1-8, on the select path for chain 0, and constant for mask chains, so the worst case is 4,956 gas, derived from an exact per-chain linear gas model verified on random cases. Runtime 2,041 bytes (max_codesize 2,048). Symbolic leaves = 1 + 2^9 = 513 (9 two-way digit branches plus the guard revert leaf), sized so the hosted symbolic verifier finishes within its time limit. Against the credited frontier 5,716 (PR #183) with min_step 760 (threshold <=4,956), the worst-case figure meets the threshold exactly.",
+  "novelty": "Hybrid dispatch sized to the checker path budget and verifier time limit: 9 chains branch two-way on digit d==0 (pure 3 hash steps fallthrough vs mask-select steps 1-2 with a partial combined chain/step MSTORE; chain 0 keeps its digit on the stack through the branch), 7 chains branchless mask-select with sign-mask d-(s+1) and partial combined stores. One persistent 68-byte chain-hash buffer; chain/step bytes written by single MSTOREs at offset 45; chain ends forward-overlap into the final T_l preimage in ascending order; SWAR digit expansion by multiply-spread stages; digit sum accumulated during the walk; selector/size checks and a single OR-accumulation canonicality guard with one revert JUMPI before branching; small constants on the stack bottom.",
+  "prior_art": [
+    {
+      "reference": "baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Pinned reference semantics (75,701 baseline); candidate is an independent hand-scheduled implementation of the same function."
+    }
+  ],
+  "research_direction": "EVM gas optimization for hash-based post-quantum signature verification (leanSPHINCS).",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Independent implementation from the pinned Reference.sol semantics, differentially tested against a Python reference transcription; layout and dispatch choices measured with a local Prague-gas EVM model.",
+    "sources": [
+      {
+        "authors": [
+          "leanEthereum/leanVM"
+        ],
+        "title": "Verification.otsLeaf (144-bit WOTS+C chains + T_l leaf + ADRS)",
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+        "relationship": "Upstream function definition pinned by the target; no upstream code reused.",
+        "priority_evidence": "Target target.json upstream pin."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wotsc144-folded-dispatch-4834.json",
+    "reproduce": "pnp check research/submissions/wotsc144-folded-dispatch-4834.json rebuilds the bytecode from artifact.source (single-file Yul object) with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague, optimizer off, no metadata, byte-identical to artifact.bytecode (verified in an empty directory), and runs the static checks; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker, which proves equivalence to the reference and measures worst-case exec_gas.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x14667b670112A21Bf844F762cd191f0CE760Ee87",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI agent (Muse) authored the hand-scheduled runtime, Python reference and differential harness; human (Zhang) set constraints (own code only, zero real money, no repo-code execution) and delegated optimization decisions."
+  },
+  "limitations": "Worst-case margin over the <=4,956 threshold is 2 gas; if open PR #168 (5,663) is credited first the threshold becomes <=4,903 and this candidate would not clear it. Callvalue is not checked (checker domain fixes it, as in the credited candidate). Code size 2,048/2,048; further gas cuts trade directly against code size and the symbolic leaf budget."
+}
