@@ -1,0 +1,38 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Eight-lane output packing for Dilithium-256 forward NTT",
+  "claim": "Presents a compact eight-coefficient output-packing implementation for the Dilithium-256 forward NTT. Local equivalence passed; hosted verification remains pending.",
+  "novelty": "Replaces the 256-iteration compact packing loop with 32 iterations, each packing eight coefficients directly into one output word.",
+  "prior_art": [],
+  "research_direction": "Reduce EVM memory-addressing and loop overhead in the Dilithium-256 forward NTT.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+        "title": "ZKNOX ETHDILITHIUM forward NTT implementation",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned MIT upstream implementation used as the behavioral reference for nttFw, expand and compact.",
+        "priority_evidence": "Epoch 2 pinned upstream source and bytecode."
+      }
+    ],
+    "discovery_basis": "Selected ethdilithium-nttfw256-evm after checking the credited ratchet inventory and searching open pull request titles for this target. The title search returned no open PRs at the time checked. The pinned upstream implementation is the behavioral reference. Limits: the search was not an exhaustive review of every open PR body, external implementation, or academic publication; no claim is made that no competing implementation exists."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-candidate-v9.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttfw256-candidate-v9.json",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x59E0F97203C3ABB71b067A6140F70472D891f65c",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the V9 compact output-packing implementation, reducing the packing loop to 32 iterations with eight coefficients per output word. The upstream arithmetic and twiddle constants remain attributed to ZKNoxHQ."
+  },
+  "limitations": "Local equivalence passed. Hosted pinned verification remains pending."
+}
