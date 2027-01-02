@@ -1,0 +1,67 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed forward NTT with an affine four-scalar output map (28,333 gas on the Prague corpus)",
+  "claim": "The 23,831-byte runtime consumed 28,333 Prague execution gas on the successful metric corpus, 1,041 below the 29,374-gas PR #250 frontier and 551 below its minimum-step threshold. This is a local measurement. The submission requests the pinned all-input equivalence and worst-case check. No hosted verdict is claimed.",
+  "novelty": "Expand the final two butterflies and lane packing together into four modular scalar multiplications and one bias. For R=2^64, q=8380417 and stack suffix [a,b,c,d], define v=a+c and u=a+q-c. The four lanes in increasing weight are v+b, v+2q-b, u+d and u+2q-d. Their packed sum equals d(R^2-R^3)+c(1+R-R^2-R^3)+b(1-R)+a(1+R+R^2+R^3)+q(2R+R^2+3R^3) modulo 2^256. Twiddle products b,c,d are below q. At six packed levels, an input x below 13q and a twiddle w below q give x*w+(2^32-1)*q below 2^64 and a Montgomery result below 2q. Each level increases the upper bound by at most 2q, so a is below 13q and all final lanes are nonnegative and below 16q. Thus the original OR packing equals the weighted sum. Store the five coefficients at 0x840..0x8df after the last MSIZE-dependent store, preserving six original exits. The 58 remaining packers use five constant loads with no additional stack occupancy across packers. All five branches are relocated to the original revert stub.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "Direct code base. Keeps the guard computations, Montgomery butterflies, memory windows, MSIZE schedule and all 256 scalar MULMODs. Replaces 58 of the 64 final packers."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #228 (mfw-sched, 29,916 gas)",
+      "relationship": "Previous live frontier for mldsa-nttfw256-packed-evm; improved by 542 execution gas via deeper backwards DAG scheduling, on-stack hand-off, and MSIZE synthesis."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/256",
+      "relationship": "Earlier output bias folding. This extension collects all four scalar coefficients including their signs, and schedules the constant table after the MSIZE-dependent prefix."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/307",
+      "relationship": "Related spill-aware output packing and selective bias folding. The new output stores retain their original positions and widths."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/314",
+      "relationship": "Reported lower test gas for a different approach with modified Montgomery reductions. The comparison here is to the credited ledger frontier, with no claim to the lowest provisional test gas."
+    }
+  ],
+  "research_direction": "Fuse the last scalar butterflies with radix-2^64 serialization using one affine map in the EVM word ring.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Direct parent runtime and source structure. The shared dataflow is attributed to PR #250 and its cited predecessors.",
+        "priority_evidence": "Included on the upstream research branch at commit 82cee4ba0622e640438c92d47cecaa77638456fb."
+      }
+    ],
+    "discovery_basis": "Inspected PR #250, the ZKNox reference, other packed forward NTT submissions and the finalized Studionet frontier. Expanded the recurring four-scalar output suffix and checked the availability of a disjoint constant table. The comparison is limited to this track."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-fw-affine-egress.json",
+    "reproduce": "Run pnp check research/submissions/mldsa-fw-affine-egress.json with the pinned dependencies and pnp preflight PR_NUMBER --wait for the official job. The strict Yul source rebuilds with solc 0.8.37+commit.f401782d. Independently check the four lane expressions by polynomial expansion. Inspect the six original tails and 58 rewritten tails after the last MSIZE. The artifact has 23,831 runtime bytes.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6296ed2b20961f2b635c36b1dcee0ed99963b1d4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "OpenAI Codex"
+    },
+    "contributions": "Army selected the research objective and designated the attribution wallet. OpenAI Codex and its assisting agents selected the target, derived and implemented the affine packing change, and ran the local tests and bounded algebra check. Prior code and ideas are credited above."
+  },
+  "limitations": "Local evidence includes a byte-identical solc rebuild, the 20-vector corpus, 972 additional reference comparisons, and a separate integer SMT lemma for the output map under the stated bounds. Local whole-program equivalence checking encountered memory limits. The isolated checker must still establish equivalence and worst-case gas. The figures exclude deployment and transaction intrinsic gas."
+}
