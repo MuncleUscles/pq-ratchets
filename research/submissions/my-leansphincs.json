@@ -1,0 +1,50 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "WOTS+C 144-bit leaf with stack-chain masks and fused guard",
+  "claim": "The leanWOTS+C 144-bit leaf preimage runs at 5,716 worst-case Prague execution gas on successful calls, with a 2,025-byte runtime (within the 2,048-byte code-size cap). The fused guard and unrolled chains use a single seed/ADRS/chain-value buffer, a compact 338-byte leaf preimage, and XOR/AND/XOR byte selection without branching.",
+  "novelty": "Builds on the leanVM WOTS+C reference and PR 113; this run fuses the guard, shares the seed/ADRS/chain-value buffers, and uses the full-width threshold mask for chains 0..3 and d-(step+1) for chains 4..15.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/113",
+      "relationship": "Fused guard and unrolled chains, direct base."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanSphincs.lean",
+      "relationship": "Upstream WOTS+C leaf specification and ADRS/hash semantics."
+    }
+  ],
+  "research_direction": "fused guard and shared-buffer WOTS+C chain implementation",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/113",
+        "title": "WOTS+C leaf fused guard and unrolled chains",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Direct base; the listing/bytecode is extended from PR 113.",
+        "priority_evidence": "Merged before this submission."
+      }
+    ],
+    "discovery_basis": "Read the leanVM WOTS+C reference and the merged leaf rungs; reused the PR 113 construction and tuned the buffer/mask layout."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/my-leansphincs.json",
+    "reproduce": "pnp check research/submissions/my-leansphincs.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/my-leansphincs.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2B1BDBfa760DD8C046b2700394a705C65aA2743A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Retained the PR 113 fused guard/unrolled chains and shared-buffer layout; regenerated the listing/bytecode."
+  },
+  "limitations": "Gas covers a successful standalone leaf-verification call on Prague (CALLVALUE fixed at 0); revert payloads and failure-path gas are not compared. It excludes deployment, intrinsic transaction gas and the rest of ML-DSA/SPHINCS verification. 5,716 is far above the 2,500 hard bound and within the 2,048-byte code-size cap."
+}
