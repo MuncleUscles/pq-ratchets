@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ETHFALCON-512 normalization with one biased remainder per centered difference",
+  "claim": "For the active-main ETHFALCON-512 normalization target, this 863-byte Prague runtime measures 74,661 execution gas on the complete 20-case pinned interpreter corpus, with five representative cases cross-checked on revm. It preserves s1 and hashed canonicality reverts, invalid-s2 false behavior and the centered norm result in those tests. The requested production equivalence verdict is not inferred from this finite evidence.",
+  "novelty": "Replace the hashed-minus-s1 residue followed by threshold-dependent signed centering with ADDMOD(h,18433-s,12289)-6144. Since 0<=h,s<12289, the biased operand is nonnegative and this is exactly the centered residue. Replacing each existing q duplication by a same-cost PUSH2(18433) folds the bias into the existing reduction. The paired scalar schedule and every s2 centering/range operation of PR156 remain unchanged. This saves 5,632 gas relative to its 80,293-gas runtime without changing its algorithmic interfaces. All eight limb rewrites form one complete contribution, not installments.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "MIT upstream Falcon normalization semantics, canonicality requirements and centered squared norm; the enrolled reference wraps this exact production commit."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+      "relationship": "Credited signed-square representation is retained for s2 and is not claimed as new. Its direct-calldata compact-range foundation is also retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+      "relationship": "The exact source base: paired range flags, negative-bias s2 arithmetic and latch schedule, measured at 80,293 gas. Only hashed-minus-s1 reduction/centering is replaced. Full author/license comments are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/98",
+      "relationship": "Separate competing compact-range/signed-square implementation claims 76,437 gas but its inspected hosted preflight failed. It does not use the fused biased remainder presented here. This contribution is not a claim to the first signed-square optimization."
+    }
+  ],
+  "research_direction": "Active-main ETHFALCON-512 normalization: fuse modular difference and centered representative at full production size.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ZKNox ETHFALCON full-size normalization",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Supplies the normative modular difference, centered norm, bound and canonical input domain preserved by this artifact.",
+        "priority_evidence": "The enrolled active-main target explicitly pins this source and its MIT license."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+        "title": "Falcon paired normalization schedule",
+        "authors": [
+          "M1kuW1ll",
+          "instasamer",
+          "pixelcircuits"
+        ],
+        "relationship": "Supplies the complete runtime schedule and compact guards; all original source attribution is retained. The new work changes only the eight repeated difference-centering instruction blocks and relocates their jump destinations.",
+        "priority_evidence": "Exact public PR head caadcff6ed698f575679f6b736390b9b0ed5f651 and hosted 80,293-gas equivalence pass were inspected before authoring."
+      }
+    ],
+    "discovery_basis": "A complete five-track inventory excluded solved and overlapping targets. Derived the exact centered remainder identity, exhaustively checked all 24,577 attainable canonical differences, then made a PUSH-aware rewrite of the attributed assembly. The pinned source rebuild and official corpus interpreter/revm checks establish the reported local measurements; only the hosted production checker can establish all-input equivalence."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize-biased-remainder.json",
+    "reproduce": "Rebuild embedded Yul with solc0.8.37+commit.f401782d and its explicit compiler settings, then run pinned evm-equivalence-v1 hosted preflight for ethfalcon-normalize512-evm. Local corpus maximum is74,661 gas; no local finite test is represented as a universal proof.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf2569e8f80315e3b13d74203a3994af1a4f88c88",
+    "contributions": "Yahazugiri20 with Hermes Agent derived and implemented the fused biased remainder, exact instruction relocation, reproducible source and finite differential/gas checks. PR126 and PR156 authors retain attribution for all inherited signed-square, compact-range and paired scheduling work. No sibling-target or partial installment of this identity is claimed.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Execution gas is the isolated callee-frame metric, excluding calldata, transaction and EIP-7623 floor charges. The finite corpus and exhaustive scalar identity are debugging evidence only; all-calldata equivalence, exact worst feasible successful-path gas and live frontier admissibility remain subject to the pinned production checker and independent merit review. The change is limited to this standalone normalization target and does not establish a complete Falcon verifier speedup."
+}
