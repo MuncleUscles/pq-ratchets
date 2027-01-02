@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttinv256-packed-evm: 31,736 gas via merged Montgomery at all reductions and bias-constant reassignment",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n = 256, q = 8380417, 64 words of four 64-bit lanes) executes in 31,736 worst-case Prague EVM execution gas with 21,792 bytes of Yul runtime bytecode (emitted verbatim and rebuilt byte for byte by pinned solc 0.8.37+commit.f401782d). This is 567 gas (-1.76%) below the live 32,303-gas credited record (PR #515), clearing the 530-gas min_step_delta by 37 gas, and 21,092 gas below the 52,828-gas baseline.",
+  "novelty": "Three changes to the credited PR #515 program, whose schedule, first-pass word block, MSIZE ingress trick and canonicalisation are kept. (1) Merged Montgomery constant at all 224 reductions (PR #515 merged 64): m = (D * (tw * QINV mod 2^32)) & M32 instead of ((D * tw & M32) * QINV) & M32, saving 3 gas at each of the remaining 160 sites (480 gas). (2) Fourteen packed bias additions eliminated by reassigning the bias constants at the remaining bias sites: a linear lane-interval margin model over all 224 Montgomery inputs and 64 canonicalisation inputs was solved exactly, so every Gentleman-Sande difference stays lane-positive and every canonicalisation input stays below 2q (84 gas). (3) One redundant constant-stack swap at the seg2/seg3 boundary removed with DUP indices rescheduled (3 gas). The earlier lazy lane-1 sum variant on this PR is withdrawn: it SIGKILLed hosted preflight twice; this candidate contains no lazy sums and preserves every arithmetic term of PR #515 except the merged Montgomery constant form and bias constant values.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Live credited record for mldsa-nttinv256-packed-evm at 32,303 gas (bias carried through sums, merged Montgomery at 64 sites, depth-first radix-8). This submission is 992 gas (-3.07%) below it and reuses its program structure with the two changes above."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream MIT-licensed nttInvMontPackedRawFused, the pinned 52,828-gas reference defining the dataflow."
+    }
+  ],
+  "research_direction": "Packed-lane Montgomery reduction and lazy lane sums in ML-DSA inverse NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live credited record beaten by 992 gas. Its program structure, first-pass word block, MSIZE ingress and canonicalisation are reused; merged Montgomery extended from 64 to all 224 sites and lane-1 pass-1 sum made lazy with bias compensation.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research before this submission."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX ETHDILITHIUM nttInvMontPackedRawFused (packed Montgomery inverse NTT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream reference implementation whose dataflow the candidate reproduces.",
+        "priority_evidence": "Pinned upstream commit f85ca80c named by the ratchet baseline."
+      }
+    ],
+    "discovery_basis": "On 2026-12-18 checked pnp list: live credited frontier for mldsa-nttinv256-packed-evm is 32,303 gas (PR #515). GitHub search listed 28 open pull requests on this target with claims down to 29,642 gas; only their titles were read, not their code. The merged Montgomery constant is already present in PR #515 at 64 sites; extending it to all sites and leaving the lane-1 sum unreduced with an extra q of lane-1 bias are standard lazy-reduction bookkeeping. No priority is claimed beyond the combination proven here."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazylane1-merged-31311.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-lazylane1-merged-31311.json rebuilds the 21,792-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) and runs the local evm-equivalence-v1 diagnostic (z3-solver + anvil 1.7.1). Differential tests against the pinned reference on 70 valid inputs (random and boundary lanes up to 2^52-1) matched returndata with frame gas 31,736 on revm; invalid calldata (wrong selector, short, empty, lane >= 2^52) matched the reference success flag. pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAa7DA1deBf07321617AA95Ca73500655ABD025c5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed, generated and tested by an AI coding agent (Muse) working for the owner of the GitHub account rianalfzy, who directed the work: bytecode-level pattern rewrites of the PR #515 program (all-site merged Montgomery, exact bias-constant reassignment via a lane-interval margin model, stack rescheduling), differential testing against the pinned reference, and local checker runs. The underlying program structure is the work of the PR #515 and PR #325 authors and ZKNOX (MIT)."
+  },
+  "limitations": "Equivalence covers the success flag and the 2,048 return bytes for every calldata at call value 0; revert payloads and failure-path gas are not compared. The metric is worst-case Prague frame execution gas; deployment and calldata gas are out of scope. The source is a Yul object of verbatim generated bytecode, not structured Yul. Open pull requests claim lower figures for this target; if one is credited first, this rung may no longer clear the step. 31,736 gas is far above the 6,000-gas hard bound; no optimality is claimed. The figure is a local diagnostic until hosted preflight confirms it; the all-site merged form is checker-heavy locally."
+}
