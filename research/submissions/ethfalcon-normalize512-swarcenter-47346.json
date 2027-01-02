@@ -1,0 +1,64 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark"
+    },
+    "contributions": "Designed the SWAR s2 pre-centering with merged 0x67ff bias and final bad-s2 branch on top of the credited SWAR frontier, generated the verbatim Yul artifact, and verified it by 835-case differential testing and byte-identical solc rebuild, with AI agent assistance. The underlying frontier schedule is the credited frontier's work, attributed in the source header.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x88C980Cbf1aE4ABb199c8113017eD7087c11e6f8"
+  },
+  "claim": "For ethfalcon-normalize512-evm (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, n = 512, q = 12289), the candidate uses 47,346 worst-case successful-call Prague execution gas in a 732-byte runtime (max_codesize 989), beating the credited 52,622 frontier (ethfalcon-normalize512-swar-52622) by 5,276 gas, clearing the 3,000 min_step_delta by 2,276 gas, above the 4,000-gas hard-bound floor, and 254,466 gas below the 301,812-gas baseline.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swarcenter-47346.json",
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swarcenter-47346.json rebuilds the 732-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) and runs the local evm-equivalence-v1 diagnostic. Concrete differential testing (835 cases on anvil Prague: zero, q-1, norm max, exact norm boundary 34,034,726/+1, per-lane edge values, out-of-range cs1/ch reverts, bad-s2 false, precedence cases, random valid/full-q/u16, short/long/wrong-selector/empty/extra calldata) showed 0 mismatches against the frontier, the reference and a Python model, with gas frontier 52,622 / candidate 47,346, and the solc rebuild is byte-identical. The local checker returned Z3 unknown (return/return) for this candidate while the frontier passes locally (211 s); the hosted preflight is the deciding check. pnp preflight PR_NUMBER --wait runs the pinned isolated checker."
+  },
+  "kind": "algorithm",
+  "limitations": "Equivalence covers the success/revert flag and exact successful returndata for all calldata at zero call value; revert payloads and failure-path gas are not compared. The metric is the exact symbolic worst case over successful paths, not average gas; deployment cost and calldata gas are out of scope. The source is verbatim Yul chunks like the frontier. The SWAR pre-centering is checker-hostile locally: the pinned evm-equivalence-v1 checker returned Z3 unknown (return/return) after about 375 s on a 6 GB VM for this candidate, while the credited frontier passes locally, so the 47,346 figure rests on concrete differential testing until the hosted preflight confirms the symbolic proof. Many open pull requests claim lower figures for this target (down to 16,508 gas); if one is credited first, this rung may no longer clear the step. 47,346 gas is far above the 4,000-gas hard-bound floor and no optimality is claimed.",
+  "novelty": "One change on top of the credited 52,622 SWAR frontier, whose SWAR range checks, carry-free difference D=(ch+Q16)-cs1, 0x1e memory window and MOD+GT+MUL difference lanes are reused unchanged. Each s2 word is SWAR pre-centered with merged bias 0x67ff per lane: u=w+0x67ff.., condbits=(u>>15)&0x0001.., eword=u-condbits*q with q=2^13+2^12+1 evaluated by shift-add, giving per-lane e=x+6144-q*(x>6144) with no inter-lane carry for valid lanes (e in [20479,32767]); each lane then needs only 0x67ff-e=-c, whose square equals c^2, instead of GT+MUL centering. A final branch returns false on bad s2 after the cs1/ch revert check, preserving revert/false precedence. Saving is 165 gas per word over 32 words = 5,276 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-swar-52622.json",
+      "relationship": "Credited frontier for ethfalcon-normalize512-evm at 52,622 gas (16-lane SWAR range checks, carry-free SWAR difference, 0x1e memory-window extraction). This submission is 5,276 gas below it and reuses its schedule and difference lanes; the frontier itself records that lower open candidates had failed preflight or timed out/SIGKILL."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream MIT-licensed ZKNox ETHFALCON falcon_normalize reference (301,812 gas baseline, 989-byte max_codesize cap)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/538",
+      "relationship": "Lowest open pull request claiming a figure for this target (16,508 gas, SWAR complemented convolution) as of this submission; not credited. Dozens of other open pull requests claim figures below 47,346 for this target; none was credited when this was written and their code was not read or copied."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Reviewed the credited frontier artifact/source and the pinned reference semantics. The SWAR s2 pre-centering with merged 0x67ff bias and final bad-s2 branch was derived from the frontier dataflow; open pull requests naming SWAR centering techniques exist (see prior art) and their code was not read or copied. No priority is claimed for the individual technique beyond this combination.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "priority_evidence": "Credited on the research branch (head 4cbbf925e332) before this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-swar-52622.json",
+        "relationship": "Credited frontier artifact and source whose schedule and semantics this rung extends.",
+        "title": "ethfalcon-normalize512-evm: 52,622 gas via 16-lane SWAR range checks, carry-free SWAR difference D=(ch+Q16)-cs1, and 0x1e memory-window extraction"
+      },
+      {
+        "authors": [
+          "ZKNOX"
+        ],
+        "priority_evidence": "Pinned upstream commit 5d60fa17 named by the ratchet baseline.",
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "relationship": "Upstream reference implementation whose exact dataflow the candidate reproduces.",
+        "title": "ZKNOX ETHFALCON falcon_normalize reference implementation"
+      }
+    ]
+  },
+  "research_direction": "Lower the worst-case Prague gas of ETHFALCON-512 normalization while keeping the all-calldata Z3 equivalence proof feasible.",
+  "schema_version": 3,
+  "title": "ethfalcon-normalize512-evm: 47,346 gas via SWAR s2 pre-centering on the credited SWAR frontier"
+}
