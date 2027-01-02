@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: nine one-JUMPI chains + SWAR digit expansion at 4,922 exec_gas",
+  "claim": "The 2,041-byte Yul runtime verifies the 144-bit leanSPHINCS WOTS+C leaf in 4,922 worst-case execution gas on successful zero-value calls, 794 below the credited 5,716-gas frontier (PR #183) and past the 760 min step. Nine chains use a single data-dependent JUMPI each: digit 0 falls straight through plain hash steps, nonzero digits jump to a static block running steps 1-2 branchlessly. Seven chains stay fully branchless with mask/select XOR-AND-XOR. Digits are extracted by static BYTE from a SWAR-expanded digit word, ADRS and msg are copied together with one CALLDATACOPY, ADRS index/step use combined MSTOREs, and validation folds into one accumulator. All memory offsets are static constants.",
+  "novelty": "Frontier PR #183 is branchless and pays mask/select overhead on every chain step. A full per-chain dispatch reaches 4,625 gas locally but exhausts the checker path budget. This rung keeps nine one-JUMPI chains (512 valid paths) and recovers the remaining gas with SWAR digit expansion plus checker-friendly static offsets everywhere: an earlier eight-chain offset-table variant at 4,814 was rejected by the hosted checker for symbolic MSTORE offsets, and the same eight-chain structure with mask/select measures 4,972, short of the min step. Adding the ninth one-JUMPI chain on the SWAR base reaches 4,922 with 34 gas of slack past the min step, inside the 2,048-byte cap.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+      "relationship": "Credited 5,716-gas frontier. Supplies the single chain buffer, memory layout and branchless selection this rung replaces with per-chain dispatch."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/700",
+      "relationship": "Open contemporaneous PR claiming 4,886 gas via conditional stores. Only its title/metadata were checked; its artifact and technique were not read or copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leansphincs-144bit-wotsc-leaf-evm/Reference.sol",
+      "relationship": "Pinned reference defining the 16-chain leaf, hashes, checksum and ABI."
+    }
+  ],
+  "research_direction": "Worst-case-first control flow within the symbolic path budget: nine one-JUMPI chains, SWAR digit expansion, static offsets",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/183",
+        "title": "Verify the leanSPHINCS WOTS+C leaf at 5,716 gas with a single chain buffer",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Credited frontier extended here.",
+        "priority_evidence": "Public merged submission before this contribution."
+      }
+    ],
+    "discovery_basis": "Read the credited frontier artifact and Reference.sol, measured gas with a local Prague EVM interpreter calibrated to exactly 5,716 on the frontier, then redesigned chain control flow around the worst case. Equivalence checked against Reference.sol runtime and a Python model on random and edge inputs; worst case forced by patching digit masks to zero. Open PRs checked by title/metadata only."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-dispatch-4625.json",
+    "reproduce": "pnp check research/submissions/leansphincs-dispatch-4625.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leansphincs-dispatch-4625.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5B2e67faF6CB8754C1F9D7341806AC421bE9dEB2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "duasembilan29 with Muse Spark (Muse harness) designed the per-chain dispatch, SWAR digit expansion and folded validation, generated the Yul artifact, and verified equivalence and worst-case gas locally. Frontier PR #183 and the pinned reference are credited in prior_art."
+  },
+  "limitations": "Equivalence covers success flag and returndata on zero-value calls; revert payloads are empty like the frontier and failure-path gas is not scored. Callvalue is ignored as in the frontier. At 4,922 gas the rung remains above the 2,500 hard bound, with 34 gas of slack past the min step. The nine digit branches give about 512 valid paths; local equivalence and worst-case gas are verified, hosted checker proof is the preflight's job."
+}
