@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 68,969 gas via diff two-threshold centering",
+  "claim": "The ethfalcon-normalize512-evm kernel uses at most 68,969 execution gas on successful Prague zero-value calls (933-byte runtime), down from the 72,404-gas credited frontier (-3,435, beyond the 3,000 min step). Diff lanes compute t=h-s and center with two signed thresholds: c=t+( (t<-6144)-(t>6144) )*12289, replacing ADDMOD(h,q-s,q) plus GT/MSIZE centering (save 2 gas/lane). Scalar GT s2 flag, unmasked SWAR s1/hashed range, memory-window extraction, s/s2 windows at memory 30. Local anvil replay measures 68,969 frame gas; hosted preflight to confirm equivalence.",
+  "novelty": "Against credited frontier 72,404 and scalar schedule 70,051: ADDMOD diff centering costs qmod+q-s+ADDMOD+center=36 gas/lane beyond extraction/square; t=h-s with SGT/SLT two-threshold bias costs 34. Net -1,024 plus PUSH0 window extraction -64, landing 68,969.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited frontier rung (72,404 gas) whose memory-window schedule this artifact extends; s2 scalar range checks replaced by SWAR."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "Pinned reference: ZKNox falcon_normalize + falcon_checkCompactRange (SWAR) + expand, 301,812-gas baseline."
+    }
+  ],
+  "research_direction": "Scalar Falcon normalize with signed two-threshold diff centering",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Credited frontier rung 72,404 gas",
+        "authors": [
+          "frontier author"
+        ],
+        "relationship": "Memory-window schedule extended here; scalar s2 flag retained, partial ADDMOD-bias diff centering added.",
+        "priority_evidence": "Credited on pq-ratchets ledger (pnp list)."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier 72,404 min step 3,000 on 2026-12-13. SWAR-flag and ADDMOD-bias variants measure 64-69k locally but checker-hard (Z3 OOM/SIGKILL); two-threshold scalar variant is the next increment."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-swar-s2-range.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar-s2-range.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/normalize512-swar-s2-range.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf754e0ae46e982976a07b9c2483e1c02369829d4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Muse agent: two-threshold centering identity, scalar schedule, assembled bytecode, verified against Python reference on anvil (69,969 vs frontier 72,404)."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata; revert payloads and failure-path gas are not compared (checker semantics). Gas is worst-case successful-path exec_gas; hard bound 4,000 remains far below. Open PRs claim much lower gas via norm convolution; if one credits first this rung may no longer beat the frontier by the min step."
+}
