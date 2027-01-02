@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 184,559 gas via SWAR biased-centering Stage-1 norm splice with even/odd 32-bit-slot reversal-convolution squares",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 184,559 worst-case Prague EVM execution gas with 4,021 bytes of Yul runtime bytecode (<= 4,045-byte cap, solc 0.8.37+commit.f401782d verbatim rebuild byte-identical), improving the credited 199,529-gas frontier by 14,970 gas and clearing the 186,529 next-rung threshold by 1,970 gas. Local py-evm differential testing against the credited frontier: 77/77 cases identical status and returndata (30 true cases, boundary lanes 6144/6145/12288, invalid lanes 12289/32768/65535).",
+  "novelty": "Stage-1 s2 norm is replaced wholesale: SWAR validity ((W|HI)-qbc | W) & HI, biased SWAR centering b in [0,12288] via mask-expand subtract, even/odd lanes expanded to 32-bit slots, sum(b) from a ones32 multiply top slot, sum(b^2) from slot-reversal convolution middle coefficients, norm = sum(b^2) - 12288*sum(b) + 16*6144^2. Constants are generated arithmetically and held on the stack; the rest of the credited pipeline is unchanged. Distinct from competing SWAR stage-1 splices, which use convolution of 16-bit lanes, SAR lane extraction with scalar/pair squares, or ADDMOD-bias egress; this candidate centers into a biased range and squares in 32-bit slots.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/489",
+      "relationship": "Open competing SWAR stage-1 norm splice claiming 175,150 gas; preflight failed (checker SIGKILL, no claim signed) as of 2026-12-14. Different centering/square construction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/655",
+      "relationship": "Open competing hybrid pair/scalar s2 norm claiming 186,086 gas; preflight failed (checker SIGKILL, no claim signed) as of 2026-12-14."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/373",
+      "relationship": "Open competing checker-friendly SWAR accumulator claiming 185,258 gas; preflight failed (verifier timeout, no claim signed) as of 2026-12-14."
+    }
+  ],
+  "research_direction": "SWAR biased-centering and 32-bit-slot convolution norm splices for the ETHFALCON-512 verification core Stage-1 s2 norm.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-core-regtranspose-199529.json",
+        "title": "ethfalcon-core-evm: 199,529 gas credited frontier",
+        "relationship": "Direct credited starting point; pipeline outside Stage-1 unchanged.",
+        "authors": [
+          "luclu"
+        ],
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research via PR #320 on 2026-12-11."
+      }
+    ],
+    "discovery_basis": "Prior-art search 2026-12-14: scanned all 377 open pq-ratchets PRs; 13 ethfalcon-core-evm open PRs (#190,#198,#338,#347,#348,#349,#353,#373,#460,#489,#528,#555,#655) all failed hosted preflight (checker timeout/SIGKILL, one counterexample), none signed a claim or entered judging; credited frontier is 199,529 gas (PR #320). Competing splices are disclosed in prior_art. Search limited to this repository's open/merged PRs and the credited research branch."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-swar-splice-184559.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-swar-splice-184559.json rebuilds bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false) and runs evm-equivalence-v1 equivalence and Prague gas verification; hosted pnp preflight is authoritative. Local py-evm exec_gas measured 184,559.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xF89E30D5A51254d3074a76079Ebf89E951527696",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the SWAR biased-centering Stage-1 norm splice on the credited MIT frontier."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Hosted checker preflight has not run for this candidate; competing splices currently fail hosted preflight with checker timeout/SIGKILL, so eligibility is unproven until preflight passes."
+}
