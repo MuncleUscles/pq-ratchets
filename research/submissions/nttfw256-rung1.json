@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "calldatacopy input load: mldsa-nttfw256-packed-evm at 47,349 worst-case gas",
+  "claim": "The packed ML-DSA n=256 forward NTT (mldsa-nttfw256-packed-evm) uses at most 47,349 execution gas on successful Prague EVM calls, down from the 48,810-gas Epoch-2 upstream baseline. The candidate keeps ZKNox nttFwMontPackedFused bit-identical and replaces the baseline per-word calldataload input loop with calldatacopy of the 2,048-byte payload plus an in-memory lane validation pass. Local evm-equivalence-v1 reports equivalence on success flags and successful returndata, with the worst-case replayed on anvil 1.7.1.",
+  "novelty": "First rung on mldsa-nttfw256-packed-evm (no prior credited frontier below baseline). Saves 1,461 gas (>= 490 min step) via entrypoint calldata/memory traffic reduction without altering the fused Montgomery NTT body or lazy packed outputs.",
+  "prior_art": [],
+  "research_direction": "Entrypoint calldata/memory traffic reduction for packed ML-DSA NTT",
+  "provenance": {
+    "mode": "discovery",
+    "discovery_basis": "Checked pnp inspect/list and gh open PRs: no credited rung and no competing open PR on mldsa-nttfw256-packed-evm; I-D and SPHINCS floors were crowded.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttfw256-packed-evm/Reference.sol",
+        "title": "Epoch-2 ML-DSA n=256 packed forward NTT reference (ZKNox ETHDILITHIUM)",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Pinned behavioral and gas baseline (48,810 exec_gas) and require_source upstream body.",
+        "priority_evidence": "Baseline in pq-ratchets main for mldsa-nttfw256-packed-evm."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX_NTT_dilithium_mont.sol nttFwMontPackedFused",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream MIT source of the packed fused forward NTT retained bit-identically.",
+        "priority_evidence": "Pinned upstream commit f85ca80c446c in target.json."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw256-rung1.json",
+    "reproduce": "pnp check research/submissions/nttfw256-rung1.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/nttfw256-rung1.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x300513B487D9Bfc05Fb5D2a83Cd11F75354b338d",
+    "contributions": "Designed and implemented the calldatacopy+validate wrapper; left upstream nttFwMontPackedFused/_fwTableMont unchanged; compiled with the pinned solc 0.8.37 flags."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata only; revert payloads and failure-path gas are out of scope for evm-equivalence-v1. Hard bound remains 6,000 exec_gas."
+}
