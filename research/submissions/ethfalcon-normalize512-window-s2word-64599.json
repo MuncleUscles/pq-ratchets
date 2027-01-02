@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 64,599 gas via memory-window lanes and carry-form word-wide range checks",
+  "claim": "The full n = 512, q = 12289 ETHFALCON centered L2 norm verifier (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 64,599 worst-case Prague EVM execution gas with 797 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuilt byte-for-byte from the single-file source with solc 0.8.37 Prague, optimizer off, no metadata). That is 7,805 below the credited 72,404 frontier (pr-219), clearing the 3,000 min_step_delta (required <= 69,404) by 4,805 gas. Local pinned checker: localChecker passed, metric_value 64599, beats_frontier true, candidate_paths 3.",
+  "novelty": "Memory-window scalar lanes with carry-form word-wide range checks for all three polynomials: (w + 0x4fff..) | w sets bit 15 of a lane whenever that lane is >= q (a carry into the next lane can only come from an already-invalid lane), accumulated once per word over s1/hashed (revert) and s2 (return false). This replaces the scalar x > 12288 s2 range flags of the 70,862 window-v4 candidate and the masked ((w & 0x7fff..) + 0x4fff..) | w form; the carry form is the variant the local pinned checker proves (masked word-wide s2 and SWAR variants returned Z3 unknown). Windows are shifted to 0x1e/0x5e so the top s1/s2 lane extracts with PUSH0+MLOAD. Difference lanes are addmod(hashed, q - s1, q) centered as d - q*(d > 6144); s2 lanes are extracted in two halves of eight temps and centered the same way. One 32-iteration loop, no data-dependent branches, no GAS opcode.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #219 (ethfalcon-normalize512-memwindow-72404, 72,404 gas, credited)",
+      "relationship": "Credited live frontier on the ResearchV6 ledger at check time. Its memory-window scalar lane extraction and word-wide s1/hashed range test were read as prior art; no code was copied."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@5d60fa17 src/ZKNOX_falcon_core.sol falcon_normalize / falcon_checkCompactRange (MIT)",
+      "relationship": "Upstream pinned reference semantics."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets open PRs on ethfalcon-normalize512-evm (91 with gas claims in title at check time, lowest 16,508 in PR #538)",
+      "relationship": "Only titles and hosted preflight conclusions were read, not their code. Every claim below 44,311 gas checked (25 lowest) had preflight failure or no preflight run at check time; PR #815 at 44,311 gas also had preflight failure. SWAR-centering variants built for this rung at 40,997, 45,661 and 68,285 gas, an even/odd-split range variant at 68,839 gas, and word-wide s2-range variants at 64,212, 64,692 and 65,684 gas returned Z3 unknown in the local pinned checker and were not used."
+    },
+    {
+      "reference": "own unpublished candidate ethfalcon-normalize512-window-v4-70862 (70,862 gas, NO-GO)",
+      "relationship": "Direct predecessor built the same day; v5 folds its difference-lane centering into ADDMOD. Not submitted."
+    }
+  ],
+  "research_direction": "Memory-window scalar centered-norm verification for Falcon-512 on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "pq-ratchets contributor"
+        ],
+        "relationship": "Credited incumbent on the credited ResearchV6 ledger at check time; read as prior art, no code copied.",
+        "priority_evidence": "Credited on the pq-ratchets ResearchV6 ledger (pr-219) and merged on research."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "falcon_normalize / falcon_checkCompactRange",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream pinned reference implementation (MIT).",
+        "priority_evidence": "Pinned upstream commit 5d60fa17 named by the ratchet baseline."
+      }
+    ],
+    "discovery_basis": "On 2026-12-16 fetched MuncleUscles/pq-ratchets main (protocol pin c89dc58ec4ad2fa0c98caab5246488c889689392) and research, listed 265 open PRs against research and the 202-entry ResearchV6 ledger via pnp list: credited frontier for ethfalcon-normalize512-evm is 72,404 gas (pr-219), min_step_delta 3,000, required <= 69,404. Open-PR titles were scanned for claims and the 25 lowest normalize512 claims' hosted preflight conclusions were checked via the GitHub API; all were failure or absent. No open-PR code was read or copied. No open PR by inescz-cyber was found."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-window-s2word-64599.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-window-s2word-64599.json rebuilds the 797-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) and runs the local evm-equivalence-v1 diagnostic (z3-solver 5.5.0, anvil 1.7.1) at protocol pin c89dc58ec4ad2fa0c98caab5246488c889689392. Local result: localChecker passed, metric_value 64599, beats_frontier true (frontier 72404, required 69404), candidate_paths 3, rebuild matches. See checker-proof.json in the bundle.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8D008a725A3201F19CE5Cd45cFD9B30DB6e3A71f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent (Muse Spark) working for the owner of the GitHub account inescz-cyber, who directed the work: frontier verification, the carry-form word-wide range improvement over the 70,862 window-v4 candidate, a stack-scheduling bytecode generator, differential tests against the reference semantics (300 randomized and edge cases plus short-calldata, bad-selector and s1/s2-bad ordering cases), and local runs of the pinned checker on compute-only machines. Wallet address is a placeholder; no key was used or sent to any compute machine. This bundle must not be signed or submitted without user approval of protocol pin c89dc58ec4ad and replacement of the placeholder wallet."
+  },
+  "limitations": "Equivalence covers the success flag and exact success return data for all calldata at zero call value; revert payloads and failure-path gas are not compared. Local-dev checker outside the pinned isolated image is diagnostic only; the worker re-runs the pinned checker on the exact signed PR. Open lower claims could later credit and move the frontier."
+}
