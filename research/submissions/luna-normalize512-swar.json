@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 30,777 gas via single-pass SWAR centering and convolution sum-of-squares",
+  "claim": "The ethfalcon-normalize512-evm kernel (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af, Prague) uses at most 30,777 execution gas on successful calls, down from the 301,812-gas reference and below the 72,404-gas credited frontier, in 549 bytes of runtime code (cap 989). One lane-parallel SWAR pass over the 32 compact calldata words does range checks, centered differences and the sum of squares; the pinned evm-equivalence-v1 checker proves the same success flag and returndata as the reference for every calldata at zero call value.",
+  "novelty": "Instead of expanding 1,024 compact 16-bit lanes to memory and looping per coefficient, all lanes stay packed: 32-bit-slot SWAR range flags (lane >= 12289 iff x+0xcfff carries into bit 16), guard-bit parallel centering with mask selects, and a sum-of-squares extracted as slot 7 of packed * reverse_slots(packed) (convolution coefficient, no per-lane MUL, no carry between slots since 8*6144^2 < 2^32). Derived independently from baselines/ethfalcon-normalize512-evm/Reference.sol semantics; no open-PR code was read or copied.",
+  "prior_art": [],
+  "research_direction": "Lane-parallel SWAR EVM kernels for compact polynomial layouts",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked live frontier via pnp list (credited best 72,404, PR #219) and open PR titles on research base (52,715 and 54,513 claimed) before choosing the target; implementation derived from the pinned Reference.sol only, open PR code not inspected. Limits: frontier can move before credit; local gas measured with an interpreter reproducing the 301,812 baseline exactly, official metric is the pinned checker at preflight."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/luna-normalize512-swar.json",
+    "reproduce": "pnp check research/submissions/luna-normalize512-swar.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, --strict-assembly --evm-version prague, optimize false) and runs static checks; pnp preflight PR_NUMBER --wait runs the pinned isolated equivalence checker. Local differential fuzz vs reference model and reference bytecode (651 cases incl. invalid lanes, norm boundary 34,034,725/726/727, malformed calldata, callvalue) passed; local interpreter reproduces reference baseline 301,812 exactly and measures candidate worst-case 30,777.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa1D505D6Fde248eF6B2B974f0e7b7Bb974A5CA79",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Candidate Yul, derivation, local EVM gas measurement and differential fuzzing produced by an AI coding agent (Muse Spark) for contributor wallet holder; semantics taken from the pinned Reference.sol."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata; revert payloads are not compared (candidate reverts empty). exec_gas is the symbolic worst case over successful paths; failure-path gas is not the metric. 30,777 remains far above the 4,000 hard bound."
+}
