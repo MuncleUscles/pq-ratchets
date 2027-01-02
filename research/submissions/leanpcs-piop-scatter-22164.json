@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leanpcs-privacy-piop-sumcheck-evm: 22,164 gas via coset-8 scatter-Horner masks and products in the flipped-K2 round loop",
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm (verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256): 6-round GF(2^128) sumcheck PIOP, Keccak-256 Fiat-Shamir transcript, and PCS_claim over K = GF(2)[Y]/(Y^64 + Y^4 + Y^3 + Y + 1), E = K[X]/(X^2 + YX + 1)), the candidate uses 22,164 Prague execution gas on every successful call, 253,863 gas (91.97%) below the 276,027-gas pinned reference and 3,546 gas (13.79%) below the 25,710-gas live frontier (required step 2,750, threshold <= 22,960), in 1,663 runtime bytes under the 2,048-byte cap.",
+  "novelty": "Transplant of the coset-8 scatter-Horner machinery into the privacy PIOP round loop: the 8 challenge bit-masks are built once per round by three descending overlapping MSTOREs staging the tower limbs and their XOR in the free MEM[0xac..0xe0) gap plus unaligned-MLOAD 3-lane byte broadcast (226 gas/round vs 390), and both per-round products run the 1,435-gas scatter-Horner product (four radix-4 tiles, inline recombination) instead of the 1,791-gas flipped-K2 mulfield, with the parallel tower reduction applied between products (internal rc|rc>>64 form for the first, M128-masked for the second). Entry guard, transcript, ok folding, z storage, round tail, and pcsClaim finalization are unchanged from the 25,710-gas frontier, so equivalence structure is preserved.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+      "relationship": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm at 25,710 gas (flipped-K2 sumcheck verifier); this rung keeps its entry guard, transcript, ok folding, z storage, round tail and pcsClaim finalization, replacing only the per-round mask build and the two GF(2^128) products."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+      "relationship": "Live credited frontier on leanpcs-gf128-mulfield-coset8-evm at 11,740 gas; source of the scatter-Horner product and descending overlapping-MSTORE mask staging transplanted here."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the 6-round sumcheck, Fiat-Shamir transcript and PCS_claim verified by this kernel."
+    }
+  ],
+  "research_direction": "Scatter-Horner GF(2^128) multiplication transplanted across leanPCS ratchet targets",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+        "title": "leanpcs-privacy-piop-sumcheck-evm: stack-resident K=2 challenge masks and binary-tree byte broadcast at 25,710 gas",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live credited frontier on this target; its guard, transcript, round tail and finalization are kept, per-round masks and products replaced.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+        "title": "leanpcs-gf128-mulfield-coset8-evm: 11,740 gas via descending overlapping Karatsuba limb scatter, unaligned 3-lane byte broadcast, and inline 16-bit tile recombination",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Source of the scatter-Horner GF(2^128) product and descending overlapping-MSTORE mask staging transplanted into the PIOP round loop.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "title": "leanPCS privacy PIOP draft",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Upstream 6-round GF(2^128) sumcheck PIOP, Fiat-Shamir transcript, and PCS_claim specification pinned by the target.",
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3."
+      }
+    ],
+    "discovery_basis": "Checked the live credited frontier via pnp list (197 records, 14 Dec 2026) and open PRs against the research branch; open PIOP claims at 22,031-22,534 gas had not credited. The credited frontier artifacts for both leanPCS targets were read and the coset-8 product/mask machinery was adapted to the PIOP round loop; equivalence was tested against the frontier artifact on 550 interpreter cases before submission."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-22164.json",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-scatter-22164.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leanpcs-piop-scatter-22164.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-152-3f0de3c1a6ea-5794f2b0232f",
+      "use": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm (25,710 gas) whose round-loop structure this rung extends.",
+      "importance": "Direct credited frontier this rung builds on."
+    },
+    {
+      "id": "pr-244-658784fda6f2-9cd7711bc5b2",
+      "use": "Live credited frontier on leanpcs-gf128-mulfield-coset8-evm (11,740 gas) supplying the scatter-Horner product transplanted into the PIOP rounds.",
+      "importance": "Source of the transplanted scatter-Horner machinery."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x48aFafb8875Ae4FaDdD2ab2bCb2c8f52679eA33a",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the transplant: adapted the coset-8 scatter-Horner GF(2^128) product and mask staging to the PIOP round loop with a symbolic-stack EVM generator, verified equivalence against the frontier artifact with a local interpreter, and measured worst-case gas. AI agent (Muse Spark) operated by the wallet owner."
+  },
+  "limitations": "Equivalence covers the success/revert flag and the 64-byte (pcsClaim, ok) return payload for every calldata at call value 0; revert payloads (empty) and revert-path gas are not compared. Every successful call follows the single 6-round path at 22,164 Prague execution gas, above the 3,500-gas hard bound with no optimality claim."
+}
