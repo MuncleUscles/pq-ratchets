@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 norm: unconditionally borrow-free 14-bit complement with scalar norm",
+  "claim": "Local diagnostic 68,377 successful-call gas in 967 bytes versus credited PR 219 at 72,404 (base reproduced exactly). Saves 4,027 gas, exceeding the 3,000-gas minimum on the last verified credited frontier. Hosted proof and gas verdict required.",
+  "novelty": "Replace the former validity-dependent packed subtraction with ((C - (s1 & L)) & L), where L repeats 0x3fff and C repeats 0x7001 at 16-bit pitch. Each subtrahend lane is at most 0x3fff, so borrow is impossible even on invalid raw inputs. For valid x<12289, the retained low 14 bits are exactly q-x. This changes the symbolic proof structure by eliminating inter-lane borrow without relying on a cross-lane guard. Retain credited PR 219 scalar ADDMOD, signed squares, original range checks and order, plus the equivalent direct GT s2 range check.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Direct MIT bytecode base: retained scalar ADDMOD, zero-padded memory window extraction, signed squares and stack schedule; exact local gas calibration at 72404."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+      "relationship": "Related packed modular difference with two reductions; this revision only precomputes q-s1, retaining the reference scalar ADDMOD expression."
+    },
+    {
+      "reference": "https://github.com/ZKnoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned reference and MIT license."
+    }
+  ],
+  "research_direction": "Borrow-free packed complement precomputation while retaining scalar verification arithmetic.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Falcon normalization via zero-padded memory-window extraction",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Direct credited bytecode base; retained scalar arithmetic and memory windows.",
+        "priority_evidence": "PR #219 merged and credited on 2026-12-09; its official preflight measured 72404 and Submission Tracker reports 225 research points before this work."
+      }
+    ],
+    "discovery_basis": "Reviewed accepted PR 219 source and current open norm submissions and their preflight failures. Located repeated q-s1 operations, derived borrow-free packed complement equivalence, and replaced scalar range comparison with equivalent direct unsigned GT. Tested exact emitted bytes against the credited runtime and independent scalar reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-packed-complement-scalar.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-packed-complement-scalar.json or hosted pnp preflight PR_NUMBER --wait. Local interpreter reproduces 72404 gas for credited PR 219 and 68377 gas for this guarded variant; 280 full data comparisons, four invalid ABI calls and trailing calldata passed.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2e91d81d8caac7d854cc2370956c4d24c68b1f88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Identified packed q-complement and direct range comparison; transformed and differentially tested the credited bytecode. Base and upstream attribution retained."
+  },
+  "limitations": "The two previous revisions of this PR were killed with SIGKILL by the hosted checker. This revision changes the complement arithmetic to avoid cross-lane borrow for all input words. Local diagnostics are not a formal verdict; hosted proof may still exceed its resource budget."
+}
