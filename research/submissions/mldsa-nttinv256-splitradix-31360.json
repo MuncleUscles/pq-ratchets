@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Split-radix packed ML-DSA inverse NTT in structured Yul (31,360 gas)",
+  "claim": "The packed ML-DSA inverse NTT kernel (mldsa-nttinv256-packed-evm, n=256, q=8380417, 64 words of four 64-bit lanes) executes in 31,360 worst-case Prague EVM execution gas with 16,937 bytes of structured Yul runtime bytecode, rebuilt byte for byte by pinned solc 0.8.37+commit.f401782d (Yul, optimizer off). This is 943 gas (-2.92%) below the live 32,303-gas record, clearing the 530-gas min_step_delta by 413 gas, and 21,468 gas (-40.64%) below the 52,828-gas baseline.",
+  "novelty": "Split-radix size-8 second and third passes replace the incumbent schedule, with bias elimination via twiddle boost, a shift-combine first pass, and one pair-packed canonicalization for all eight sublanes. Montgomery K-trick expressions are written inline with explicit twiddle/k per call site and named resident packed-lane constants, so the source is structured readable Yul rather than a verbatim bytecode blob.",
+  "prior_art": [],
+  "research_direction": "Split-radix scheduling and bias elimination for packed-lane inverse NTT",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared against the credited rungs in research/submissions on the research branch (live best mldsa-nttinv256-biascarry-32303 at 32,303 gas) and the upstream ZKNoxHQ/ETHDILITHIUM reference; open PRs claiming lower values had not displaced the verified frontier at submission time. Search limited to this repository, its open PRs, and the pinned upstream source."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-splitradix-31360.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-splitradix-31360.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, --evm-version prague, metadata none, optimizer off, runs 200) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9e781480b9C3802E72F8a36d0E0eF9F9AeFe03Be",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the split-radix schedule, bias elimination, shift-combine pass and pair-packed canonicalization; generated the structured Yul deterministically; verified by differential testing against the reference (261/261 plus 216/216 extra cases), a 3,000-case model, range bounds and Z3 lemmas; measured constant 31,360 gas locally. AI assistance (Muse) was used for implementation and verification under the contributor direction."
+  },
+  "limitations": "Covers only this packed inverse NTT target interface; no claim about other NTT variants or the hard bound of 6,000 gas, which remains far below this rung. Gas is the pinned checker worst-case exec_gas; local measurement used an anvil frame and the hosted preflight is authoritative."
+}
