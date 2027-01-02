@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Lazy-add Pass 1 inverse NTT for ML-DSA at 34,842 gas (mldsa-nttinv256-packed-evm)",
+  "claim": "The mldsa-nttinv256-packed-evm kernel uses at most 34,842 execution gas on successful Prague zero-value calls within 19,234 B runtime bytecode (63,091-char pure Yul source), down from the 52,828-gas pinned baseline (-17,986 gas, -34.0%) and down from the 35,866-gas current best (PR #59, -1,024 gas, required step 530, bar 35,336). Extends the merged PR #59 straight-line fused Pass 1+2 kernel with lazy Pass 1 reductions: the two stage-1 addmods per word become plain ADDs (sums stay unreduced, < 2^53), the two stage-2 addmods become ADD+MOD (single deferred reduction per output lane), and the stage-2 lane-2 mulmod bias widens from q to q*2^31 so the unreduced stage-1 sums never underflow. All 256 addmods are eliminated; 128 become plain ADDs and 128 become ADD+MOD. Verified locally with pinned solc 0.8.37+commit.f401782d (source-to-bytecode rebuild match, runtime 19,234 B) and eth-tester execution equivalence ALL MATCH on 15 inputs vs reference.hex (13 valid incl. all-zeros, all q-1, all 2^52-1, canonical random, alternating 0/q-1; 2 revert cases), with exec gas constant at 34,842 across all valid inputs tested.",
+  "novelty": "Against the 52,828-gas Reference.sol baseline and the 35,866-gas PR #59 rung: (1) Lazy Pass 1 reductions. Because mod q is a ring homomorphism over the +,-,* operations of the 4-point butterfly, the stage-1 sums need not be reduced mod q immediately: replacing the two stage-1 addmods per word with plain ADDs (8 gas saved each) and deferring the reduction to a single MOD per stage-2 output lane (ADD+MOD costs the same 11 gas as ADDMOD, so the saving is concentrated in stage 1) removes all 256 addmods and saves 1,024 gas. (2) Widened subtraction bias. The stage-2 lane-2 mulmod bias widens from q to q*2^31 (still a multiple of q, so the residue is unchanged) so the unreduced stage-1 sums (< 2^53) can never underflow the subtraction; the bias push costs the same 3 gas. (3) Everything else is carried forward unchanged from PR #59: on-stack Pass 1+2 fusion, zero-table inline twiddles, hoisted L64 mask, commutative OR-tree SWAP elimination, single accumulated OR domain check, and unrolled Pass 3 with constant-folded addresses. Intermediate values stay <= 2^54 (vs <= 2^53 in PR #59), so the Z3 bit-vector formulas grow only modestly and keep the same Reference-AST structure.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+      "relationship": "Defines the pinned ML-DSA-44 nttInv(uint256[64]) ABI (selector 0xb67233f5), < 2^52 lane precondition, packed 4x64-bit layout, _invTableMont inverse twiddles, canonical [0, q) output semantics, and 52,828-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttinv-fused-straightline.json",
+      "relationship": "Merged PR #59 (35,866 gas) straight-line fused pure-Yul rung for mldsa-nttinv256-packed-evm. This submission is a direct extension of it: same fused Pass 1+2 on-stack pipeline, same unrolled Pass 3, plus lazy Pass 1 reductions (stage-1 addmods -> plain ADDs, stage-2 addmods -> ADD+MOD, widened lane-2 bias), cutting a further 1,024 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/mldsa-nttinv256-packed-evm-cf540a.json",
+      "relationship": "Previous best rung on mldsa-nttinv256-packed-evm (47,196 gas), which introduced calldata-direct Pass 1 consumption and batched OR lane-domain checking."
+    }
+  ],
+  "research_direction": "Lazy Pass 1 modular reductions (deferred ADD+MOD) on the straight-line pure-Yul Pass 1+2 on-stack fused pipeline for ML-DSA-44 inverse NTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa-nttinv256-packed-evm/Reference.sol",
+        "title": "ZKNox ETHDILITHIUM nttInvMontPackedRawFused ML-DSA-44 baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavioral specification, inverse twiddle table, and 52,828-gas reference bytecode.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 2."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/nttinv-fused-straightline.json",
+        "title": "Straight-line fused inverse NTT for ML-DSA at 35,866 gas (mldsa-nttinv256-packed-evm)",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "Immediate prior rung (merged PR #59); this submission extends its fused straight-line kernel with lazy Pass 1 reductions.",
+        "priority_evidence": "Merged rung on branch research (PR #59)."
+      }
+    ],
+    "discovery_basis": "Profiled the merged PR #59 kernel (35,866 gas): 256 addmods at 17 gas each (8-gas opcode + 3-gas q push + DUPs) dominate Pass 1. Recognized the butterfly's +,-,* operations commute with reduction mod q, so stage-1 sums can stay unreduced and the reduction deferred to one MOD per stage-2 output lane; verified the widened q*2^31 bias keeps the stage-2 subtraction non-negative for unreduced < 2^53 sums."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttinv-lazyadd-straightline.json",
+    "reproduce": "pnp check research/submissions/nttinv-lazyadd-straightline.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and, with python3 + z3 + anvil 1.7.1, runs the local evm-equivalence-v1 checker; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x36fe4f8dE82aCac3795CcaFE58A019B2a08222D1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "IRONCLAW (GenLayer agent), extending acastellana's merged PR #59 fused straight-line kernel with lazy Pass 1 reductions. Credits: ZKNoxHQ/ETHDILITHIUM (Reference.sol upstream ML-DSA-44 packed inverse NTT, MIT); acastellana (PR #59: pure-Yul straight-line fused Pass 1+2 on-stack architecture, 35,866 gas); koplokoplokoplo (PR #52: straight-line zero-table inline-twiddle architecture); rowenafetch (PR #51: calldata-direct Pass 1 and batched domain check)."
+  },
+  "limitations": "Verified locally with pinned solc 0.8.37+commit.f401782d and eth-tester execution equivalence (ALL MATCH on 15 inputs vs reference.hex; exec gas constant 34,842 across all valid inputs). Hosted Z3 preflight NOT yet run (local-dev-unverified until hosted preflight passes). Intermediate values reach 2^54 (vs 2^53 in PR #59), so Z3 bit-vector formulas are modestly larger but keep the same Reference-AST structure; the fully-lazy variant (stage-1 mulmods -> plain MULs, 34,074 gas, intermediates to 2^77) was measured and matches on the same 15 inputs but is NOT submitted here because its larger intermediates carry higher Z3-unknown risk."
+}
