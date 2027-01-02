@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 27,470 gas via lane-offset carrying + Montgomery twiddle fusion (AI-assisted)",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (PR #250) to 27,470 (-1,904 gas, clearing the 490-gas minimum step by 1,414 gas) at 24,361 runtime bytes, verified by evm-equivalence-v1. The 27,470 figure is the local harness measurement (27,506) minus the +36 harness delta measured on byte-exact reproductions of the PR #250, PR #817 and PR #908 artifacts; the pinned checker is the authority.",
+  "novelty": "Combines lane-offset carrying (per-lane q-multiple offsets on intermediate packed words, after PR #817) with Montgomery twiddle fusion on all 192 butterfly sites: precomputed wC=(w*C) mod 2^32 constants fuse each twiddle MUL with the Montgomery head under per-lane bounds a*w < 2^64 and a*wC < 2^64, proven by a per-lane bounds simulator that tracks wrap-around packed additions of negative offset constants. Lane-offset carrying alone reaches 28,048 (PR #817); the fusion removes a further 576 gas because Montgomery inputs carry offset zero, so every fused site keeps the same product. Three PUSH2 constants are additionally aligned to their execution PCs and replaced by PC.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "Credited live-best rung on mldsa-nttfw256-packed-evm at 29,374 gas (DAG handoff); base schedule and guard for this rung."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/817",
+      "relationship": "Open rung at 28,048 gas introducing lane-offset carrying; this rung adopts that technique (credited here) and adds Montgomery twiddle fusion plus PC-aligned constants on top."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/908",
+      "relationship": "Open rung at 28,045 gas adding PC-aligned constants to PR #817; this rung applies the same PC-alignment idea after the fusion pass."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/878",
+      "relationship": "Our earlier open rung at 28,798 gas (Montgomery fusion only); this submission supersedes it by combining the fusion with lane-offset carrying."
+    }
+  ],
+  "research_direction": "Lane-offset carrying plus Montgomery-fusion peephole optimization of the DAG-scheduled packed ML-DSA forward NTT Yul on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "mldsa-nttfw256 DAG handoff rung at 29,374 gas",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Live best credited rung on this target; schedule, guard and memory layout are inherited unchanged.",
+        "priority_evidence": "Credited on MuncleUscles/pq-ratchets (pnp list) before 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/817",
+        "title": "mldsa-nttfw256-packed-evm: lane-offset carrying at 28,048 gas",
+        "authors": [
+          "fulede9394"
+        ],
+        "relationship": "Source of the lane-offset carrying technique adopted here; artifact studied as public code under CC0-1.0 OR MIT OR Apache-2.0, header attribution preserved in the Yul source.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets since 2026-12-09."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/878",
+        "title": "mldsa-nttfw256-packed-evm: 28,798 gas via Montgomery-block fusion",
+        "authors": [
+          "fadlijanuari"
+        ],
+        "relationship": "Our earlier rung contributing the Montgomery twiddle fusion rewrites (R1/R1b/R1k) reused here.",
+        "priority_evidence": "Open PR on MuncleUscles/pq-ratchets since 2026-12-16."
+      }
+    ],
+    "discovery_basis": "Reproduced the PR #250 (29,374), PR #817 (28,048) and PR #908 (28,045) artifacts byte-exact locally (solc 0.8.37 prague; harness delta +36 on each). Studied PR #817's lane-offset carrying, then re-applied the PR #878 Montgomery fusion optimizer with a per-lane bounds simulator (wrap-aware packed add/sub) so all 192 fusion sites prove their lane bounds on the lane-offset schedule, and added a PC-alignment pass (3 sites). Verified with the corpus differential + revert tests, 6,000 randomized differential cases against the PR #250 bytecode (canonical and invalid inputs, success flag and returndata compared), and a byte-exact rebuild."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-packed-slaughter-27470.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-packed-slaughter-27470.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttfw256-packed-slaughter-27470.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x48Cc56ac9d13bd0187C85eD237BF8e2D0ca35778",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted optimization: lane-offset carrying adopted from public PR #817 (fulede9394, CC0-1.0 OR MIT OR Apache-2.0, credited in provenance and Yul header), combined with AI-assisted Montgomery-fusion rewrites and PC-aligned constants. Correctness verified locally with corpus differential + revert tests, 6,000 randomized differential cases against the credited frontier bytecode, and a byte-exact rebuild (solc 0.8.37, prague). Submitted by the GitHub account holder.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas (revert behavior was additionally fuzz-checked locally against the frontier bytecode). The 27,470-gas runtime remains above the 6,000-gas hard bound. The gas figure rests on the locally measured +36 harness delta; the pinned checker determines the credited number. The hosted isolated checker currently OOM-kills packed-NTT submissions of this class at its 12g cap (see PR #878 escalation); preflight must pass before this rung can credit."
+}
