@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Hand-assembled sphincs-fors-wots-evm dispatch kernel",
+  "claim": "Hand-assembled EVM: FORS arithmetic node-select + progressive shift, WOTS digit-dispatch suffix, packed ADRS. Local Anvil equivalence 30 random + valid sig + edge cases, 0 mismatch. Measured exec gas ~14961-15571 random inputs; required <=15657.",
+  "novelty": "Hand assembly with digit dispatch and packed ADRS mstore8.",
+  "prior_art": [],
+  "research_direction": "EVM bytecode optimization of SPHINCS FORS/WOTS kernel",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "pnp list 0..192 reviewed 2026-12-13; credited frontier sphincs 17037, open PRs not fully reviewed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-evm-49bb84.json",
+    "reproduce": "pnp check research/submissions/sphincs-fors-wots-evm-49bb84.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x28810149782b6Da316a6dc0892236a08f9547AdD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Hand-assembled bytecode generator asm.py included as source."
+  },
+  "limitations": "Worst-case digit=0 theoretical ~16692 may exceed required; official preflight determines metric. Hard bound 8000 not approached."
+}
