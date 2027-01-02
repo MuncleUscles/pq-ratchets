@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,524 gas via word-parallel SWAR s2 range check",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 65,524 worst-case Prague EVM execution gas with 807 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 6,880 gas (-9.50%, 2.29x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219) and 236,288 gas (-78.28%) below the 301,812-gas ZKNox ETHFALCON baseline. Differential-tested against the reference on 788 random + edge cases (s2 lanes at q-1/q/q+1/0/0xffff/0x8000/6144/6145, all-max/all-q/all-q+1, cs1/ch boundary reverts, malformed calldata), 0 mismatches.",
+  "novelty": "Replaces PR #219's per-lane s2 range check (two 43-op blocks per iteration: 8x(DUP14,DUPn,LT,ISZERO,OR) + SWAP14 + POP, 8,256 gas over 32 iterations) with one 14-op word-parallel SWAR check per iteration (1,344 gas), inserted right after the s2 MSTORE while the stack is shallow (depth 11) so the L/B constants stay DUP-reachable: C = or(w, add(and(w,L),B)) & ~L, where L = 0x7fff per 16-bit lane and B = 0x4fff per lane, has the 0x8000 bit set in exactly the lanes with value >= q = 12289 (a lane >= 0x8000 carries its own top bit; a lane in [q, 0x8000) carries (x & 0x7fff) + 0x4fff into bit 15; no carry crosses lanes since (x & 0x7fff) + 0x4fff <= 0xcffe < 0x10000), and is folded into the scalar out-of-range flag X that the epilogue tests with iszero(X). The s2 flag stays separate from the cs1/ch `bad` word, so out-of-range s2 lanes still return false (never revert), matching the reference exactly. Net: -6,880 gas, -72 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (fused 16-lane zero-padded memory-window centered L2 norm verifier, 879 bytes). This submission keeps its entire schedule byte-for-byte and only replaces the per-lane s2 range check with the SWAR check, cutting 6,880 gas (-9.50%) and 72 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/194",
+      "relationship": "Open PR claiming word-parallel SWAR s2 range checks at 70,125 gas (above the 69,404 bar); its hosted preflight failed on malformed JSON, so no equivalence verdict exists for the SWAR idea. This submission is a different, minimal-diff implementation (same base schedule, SWAR check only) at 65,524 gas, below the bar."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/298",
+      "relationship": "Open PR claiming 65,236 gas via an ADDMOD-shift diff (10 Dec); no hosted preflight verdict as of 12 Dec. Different technique from this submission's SWAR s2 range check; credited frontier remains PR #219 at 72,404 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/354",
+      "relationship": "Open PR claiming 65,245 gas via SWAR word-level s2 out-of-range accumulation (opened 12 Dec 2026); uncredited as of filing. This submission was built independently on 11 Dec 2026 as a minimal-diff SWAR replacement on PR #219's exact schedule (14-op check, -72 bytes), before #354 existed."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via word-parallel SWAR range checking of the compacted s2 vector.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ratchet(ethfalcon-normalize512-evm): fused 16-lane zero-padded memory-window centered L2 norm verifier at 72,404 gas",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live 72,404-gas incumbent beaten by 6,880 gas (-9.50%) by replacing only its per-lane s2 range check with a word-parallel SWAR check.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets research branch (HEAD 82cee4b, 12 Dec 2026), pnp list frontier, and open PRs: live credited incumbent PR #219 at 72,404 gas, bar 69,404. All lower open normalize PRs are uncredited (failed preflight, no preflight run, or still in review); none is a verified rung. This candidate was built 11 Dec 2026 and differential-tested 788/788 plus 294/294 on 12 Dec, 0 mismatches."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/norm-swar.json",
+    "reproduce": "Run pnp check research/submissions/norm-swar.json with the pinned evm-equivalence-v1 checker (protocol 27216811) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 807-byte runtime (<= 989 B), symbolically prove full bitwise equivalence to the pinned reference, and measure 65,524 worst-case Prague execution gas (local fastgas harness: fastgas-normalize.sh yul work/norm-swar.yul; differential test: difftest-normalize.py, 788 cases, 0 mismatches).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x001F6527251924996A63B10A1Cf951f7781a6a8E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Word-parallel SWAR s2 range check for the normalize512 memory-window verifier: 14-op per-iteration check (C = or(w, add(and(w,L),B)) & ~L folded into the scalar out-of-range flag X), byte-level surgery on the PR #219 verbatim blob preserving its schedule, differential testing (788 cases), and gas measurement (65,524 gas, -6,880 vs incumbent)."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas (incl. the EIP-7623 total-gas floor, which binds on nonzero-heavy calldata on some clients and is outside the execution-gas metric), and forward/inverse NTT stages are out of scope."
+}
