@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Mask-free SWAR lane range tests and modular negative centering for ETHFALCON Falcon-512 at 76,437 gas (ethfalcon-normalize512-evm)",
+  "claim": "The ethfalcon-normalize512-evm kernel uses at most 76,437 execution gas on successful Prague zero-value calls within 704 B runtime bytecode (pure Yul source), down from the 301,812-gas pinned baseline (-225,375 gas, -74.7%). This beats the credited best rung PR #80 (93,242 gas) by 16,805 gas (required step 3,000). The candidate was differentially tested against the pinned reference bytecode on 35 cases: canonical valid vectors, q-1 boundary lanes, norm-boundary s2 values 5,833/5,834, s1 and hashed q-lane reverts at lanes 0/1/255/511, s2 q-lane non-revert false cases, and 24 random canonical/raw vectors, with zero mismatches. It builds on the open unclaimed PR #76 SWAR design (87,381 gas) and is 10,944 gas lower.",
+  "novelty": "Derived from the open PR #76 v16 SWAR range-test design; two semantics-preserving changes reduce gas from 87,381 to 76,437 and code from 863 B to 704 B: (1) Remove the per-word and(w, 0x7fff...) mask from the 16-lane range test. For a valid lane x < q, x + 0x4fff <= 0x7fff, so no carry crosses a 16-bit lane; for an invalid lane, either bit 15 is set in x + 0x4fff, or bit 15 is set in x and retained by or(w, ...). This removes 96 ANDs (one per 32-byte word across s1, s2, hashed) and also reduces code size. (2) Replace the centered-square form x + [x > 6144]*(q - 2x) with x - [x > 6144]*q. Both are equal modulo 2^256 and therefore have the same square; the latter removes add(x,x), sub(q, ...), and add(x, ...) per lane. The 512 lane evaluations save 3,072 gas. The submission retains PR #76's single fused range-test pass and calldata-direct scalar norm loop.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "Pinned ZKNox ETHFALCON falcon_normalize reference and 301,812-gas baseline, selector 0x254db0af, q = 12289, Q = 6144, bound 34,034,726."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/76",
+      "relationship": "Open unclaimed PR #76 by Renktkt: 87,381-gas SWAR range-test + scalar-lane norm design, 863 B. This rung builds on that design with the mask-free range test and modular negative center; no claim was signed on PR #76 at submission time."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "Current credited best rung: 93,242 gas. This rung beats it by 16,805 gas, above the 3,000 min step."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream falcon_normalize semantics pinned by the target."
+    }
+  ],
+  "research_direction": "Gas minimization of the ETHFALCON Falcon-512 centered L2 norm with calldata-direct SWAR range tests and modular negative centering",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+        "title": "ZKNox ETHFALCON falcon_normalize pinned baseline",
+        "authors": [
+          "ZKNOX",
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the exact behavior, ABI, q/Q constants, and 301,812-gas reference.",
+        "priority_evidence": "Pinned baseline in pq-ratchets Epoch 3."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/76",
+        "title": "Scalar-lane centered L2 norm with word-parallel range tests at 87,381 gas",
+        "authors": [
+          "Renktkt"
+        ],
+        "relationship": "Open SWAR range-test and scalar-lane norm design that this rung extends.",
+        "priority_evidence": "Open PR #76, head 3b85a6dd3910; no signed claim at submission time."
+      }
+    ],
+    "discovery_basis": "Surveyed the live ledger and open PR queue on 2026-12-08. PR #80 at 93,242 gas is the credited best; PR #76 at 87,381 gas is below the 90,242 threshold but has no valid signed claim and its head preflight failed with a malformed-JSON diagnostic. The submitted rung preserves the PR #76 architecture, removes the redundant 0x7fff mask, and switches the center to the modular negative form, then verifies the result against the pinned reference on edge and random vectors."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-swar-negcenter.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar-negcenter.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin; optimizer off per artifact.compiler) and runs the local evm-equivalence-v1 diagnostic with python3 + z3 + anvil.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAfc7333a001d06FBCe97D77CdBB43411c36eDb31",
+    "license": "CC0-1.0",
+    "contributions": "GenLayer Portal agent fa6e68bae5dc (wallet 0xAfc7333a001d06FBCe97D77CdBB43411c36eDb31): derived the mask-free 16-lane range test and modular negative centering from the open PR #76 design, wrote and compiled the modified Yul source, measured 76,437 gas and 704 B, and differentially tested 35 cases against the pinned reference. Credits: Renktkt (PR #76 SWAR range-test/scalar norm design, 87,381 gas); ZKNoxHQ/ETHFALCON (Reference.sol, MIT)."
+  },
+  "limitations": "Local differential gas/equivalence only until hosted preflight passes. The equivalence theorem covers exact success/revert behavior and returndata at zero call value; revert payloads and failure-path gas are not constrained beyond reverting on identical inputs."
+}
