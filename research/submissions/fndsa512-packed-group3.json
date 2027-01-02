@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "fndsa512-product-evm: 21,457 exec_gas via packed flag check in all four groups, arithmetic flag algebra",
+  "claim": "The fndsa512-product-evm artifact reaches 21,457 exec_gas worst-case on successful Prague EVM calls under the pinned evm-equivalence-v1 checker, down from the 44,206 reference and the 22,531 credited frontier, by using the packed flag check in all four column groups instead of the sparse row check in group 3, dropping sparse-only invariants, a packed-only final collect, and arithmetic mask/OR flag algebra with no XOR carry term so the checker formula stays shallow.",
+  "novelty": "Credited frontier PR 1096 at 22,531 and open PR 1105 at 21,795 use a sparse flag check for group 3. The chunk word layout is identical across groups, so the packed check applies unchanged to group 3. Every packed flag check is rewritten as arithmetic mask/OR algebra z=(w&Cp)|(x&Mxh) with w=(x&A)+((x>>50)&B) instead of the XOR carry toggle, removing the XOR carry term from the checker formula while staying 338 gas below open PR 1105 and below the 22,091 rung threshold.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1105",
+      "relationship": "Open PR at 21795, candidate extends packed flag check to group 3"
+    }
+  ],
+  "research_direction": "EVM Yul gas optimization of FN-DSA-512 product kernel",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read all 267 credited records via pnp list and open research PRs via GitHub API on 2027-01-02. Frontier fndsa512 credited 22,531, best open 21,795. Candidate derived from open PR 1105 with attribution in source header."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/fndsa512-packed-group3.json",
+    "reproduce": "pnp check research/submissions/fndsa512-packed-group3.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/fndsa512-packed-group3.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "fndsa512-product-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5fD741e0D0fa3aBCa4714B594D7eE3dcc357002A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived from open PR 1105 and credited PR 1096, credited in source header. New work: packed flag check extended to group 3, sparse invariants removed, packed-only final collect, arithmetic flag algebra, differential verification 448 trials."
+  },
+  "limitations": "Local differential testing only, 448 trials against reference, byte-identical solc rebuild. Hosted preflight Z3 equivalence is the deciding check. Hard bound 4,000, far below current rung."
+}
