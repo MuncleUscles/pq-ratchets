@@ -1,0 +1,37 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Merged Montgomery constant for the packed ML-DSA forward NTT at 28,798 gas",
+  "claim": "The artifact reaches 28,798 exec_gas on mldsa-nttfw256-packed-evm under the pinned evm-equivalence-v1 checker, beating the live frontier of 29,374 by 576 gas (minimum step 490). Technique: fold the Montgomery constant C=-q^-1 mod 2^32 into each twiddle zeta, precomputing zc=(zeta*C) mod 2^32 and j=(zc*q+zeta)/2^32, so each of the 192 packed-lane reduction motifs computes r = a*j - q*floor(a*zc/2^32) with 3 fewer gas per motif.",
+  "novelty": "Compared with the live frontier rung (29,374 gas, backwards DAG scheduling with on-stack hand-off), this rung changes only the 192 Montgomery reduction motifs: the per-motif multiply by C and the add/shift reduction are replaced by the exact integer identity r = a*j - q*floor(a*zc/2^32) with twiddle-derived constants zc and j. Calldata handling, lane guards, memory layout, scheduling and the output stage are unchanged from the frontier; five jump destinations relocate for the 160-byte smaller runtime (24,135 B).",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets merged rung mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Live frontier this rung builds on and beats by 576 gas; scheduling, guards and layout inherited unchanged."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c src/ZKNOX_NTT_dilithium_mont.sol (MIT)",
+      "relationship": "Upstream packed forward NTT, twiddles and Montgomery dataflow; attribution retained in artifact source."
+    }
+  ],
+  "research_direction": "Packed-lane Montgomery reduction constant folding",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived locally from the merged frontier bytecode (mldsa-nttfw256-dag-handoff-29374, 29,374 gas) and first-principles Montgomery algebra; upstream ZKNoxHQ/ETHDILITHIUM@f85ca80c (MIT) twiddles/dataflow. No open-PR competitor code was read. Prior-art search: merged research-branch rungs for this target plus open PR titles via GitHub API — 33 open PRs mention the target, several claim lower gas including multiple 28,798 merged-Montgomery-constant claims. Independently derived but duplicates that claimed technique/number; merge order and pinned checker decide credit."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/nttfw-merged-montgomery-28798.json",
+    "reproduce": "pnp check research/submissions/nttfw-merged-montgomery-28798.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/nttfw-merged-montgomery-28798.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa4f195aec647c664c573547B4b945456B421B790",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Independent local derivation, implementation and verification by the submitting agent (Muse Spark) for IBRAHIM (GitHub mrcruz002): motif disassembly of the merged frontier, merged-constant identity, bytecode transform, solc 0.8.37 rebuild check, and equivalence/gas verification on 500 valid cases plus invalid-input reverts. Upstream ZKNOX dataflow/twiddles (MIT) and the merged frontier scheduling are prior work, credited above."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata on canonical packed lanes (< q); revert payloads are not compared and revert-path gas differs slightly where a mid-code guard fires after transformed motifs. The identity requires motif-input lanes < 2^32, which holds with large margin on valid inputs (observed max ~10.1q) and is enforced by the unchanged input guards. 28,798 remains far above the 6,000 hard bound. Several open PRs claim lower gas for this target; if one merges first this rung may no longer beat the frontier by the minimum step."
+}
