@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Paired two-layer ETHFALCON transforms at 137,722 worst-case execution gas",
+  "claim": "The enrolled 64-coefficient ETHFALCON kernel uses 137,722 execution gas on its successful path, a saving of 227,546 gas against the 365,268 baseline. Two forward NTTs use precomputed bit-reversed twiddles and compose consecutive radix-2 layers before spilling each quartet. Canonical-coefficient reverts, the centered squared-norm threshold and the pointwise verification relation are preserved.",
+  "novelty": "The 64-point schedule has three pairs of layers. Each quartet uses a common top twiddle and the left and right child twiddles. Each intermediate butterfly result stays on the EVM stack until its child butterfly consumes it. Each set of three constants is reused for the two polynomial transforms. Only 2,081 runtime bytes are needed.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/175842d87473274f4795150aef0a4fc849b4d39d/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+      "relationship": "This MIT-licensed source supplies the ABI, admission checks, centered norm, two forward transforms and final verification equation. The candidate retains those checks and replaces the twiddle construction and transform schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/tests/fixtures/ratchet/launch/ethfalcon-ntt64-norm-evm/mild.sol",
+      "relationship": "This fixture bulk-copies s2 from calldata while retaining the original NTT. Our change specializes the paired NTT layers and twiddles."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/3",
+      "relationship": "This earlier rung embeds twiddles and groups transform layers on another modulus and interface. Our candidate pairs adjacent layers across the two Falcon transforms using a shared four-coefficient schedule."
+    }
+  ],
+  "research_direction": "Reduce worst-case EVM execution gas for the reduced-degree ETHFALCON verification kernel.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/175842d87473274f4795150aef0a4fc849b4d39d/baselines/ethfalcon-ntt64-norm-evm/Reference.sol",
+        "title": "Enrolled 64-coefficient ETHFALCON verification reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "This MIT-licensed source supplies the ABI, admission checks, centered norm, two forward transforms and final verification equation. The candidate retains those checks and replaces the twiddle construction and transform schedule.",
+        "priority_evidence": "The launch reference predates this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pnp.fun/blob/414524c6e334cacc0b1a6bb6d217f30c7dcdf7b0/tests/fixtures/ratchet/launch/ethfalcon-ntt64-norm-evm/mild.sol",
+        "title": "ETHFALCON launch optimization fixture",
+        "authors": [
+          "MuncleUscles/pnp.fun contributors"
+        ],
+        "relationship": "This fixture bulk-copies s2 from calldata while retaining the original NTT. Our change specializes the paired NTT layers and twiddles.",
+        "priority_evidence": "Included in the pinned checker revision."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/3",
+        "title": "Register-blocked 64-point ML-DSA verification",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "This earlier rung embeds twiddles and groups transform layers on another modulus and interface. Our candidate pairs adjacent layers across the two Falcon transforms using a shared four-coefficient schedule.",
+        "priority_evidence": "Credited before this ETHFALCON submission."
+      }
+    ],
+    "discovery_basis": "Compared the enrolled Solidity reference, launch fixture, public research PR lists and native ResearchV6 contributions. Radix grouping and fixed twiddles are established techniques. The contribution is their measured application to this dual-transform kernel."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-static-butterflies.json",
+    "reproduce": "Compile the artifact source using solc 0.8.37 --evm-version prague --optimize --optimize-runs 200 --metadata-hash none --no-cbor-metadata --bin-runtime. Run pnp check research/submissions/falcon-static-butterflies.json and hosted preflight to reproduce the equivalence and exact gas checks.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2Bc27A88A66a870372a4Bc6B26CA217b0472DE04",
+    "contributions": "Prepared with Codex on behalf of sirmoremoney. Codex adapted the MIT-licensed reference, derived the quartet schedule and six-bit-reversed twiddles, compiled the artifact and compared its behavior to the reference."
+  },
+  "limitations": "The target uses degree 64. The evidence covers zero-value calldata below 2^32 bytes, the success flag and successful return bytes. It excludes revert data, failing-path gas, deployment costs and full Falcon-512 verification. The configured 12,000-gas lower bound is not claimed to be tight."
+}
