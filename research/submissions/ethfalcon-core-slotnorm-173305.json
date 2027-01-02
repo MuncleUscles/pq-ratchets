@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-core-evm: 173,305 gas via carry-isolated 32-bit slot s2 centering, stack-slot loop pointers, and inlined first Pass-1 call",
+  "claim": "Full fused n = 512, q = 12289 ETHFALCON verification core (core(uint256[32],uint256[32],uint256[32]), selector 0xce975f03) executes in 173,305 worst-case Prague EVM execution gas with 3,996 bytes of MIT-licensed Yul runtime bytecode (<= 4,045-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This improves on the credited 186,499-gas frontier (PR #799) by 13,194 gas (-7.07%, clearing the 173,499 qualifying ceiling under min_step_delta = 13,000) and on the 1,305,990-gas ZKNox ETHFALCON baseline by 1,132,685 gas (-86.73%).",
+  "novelty": "Advances ethfalcon-core-evm from 186,499 gas (PR #799) to 173,305 gas (-13,194 gas) within 3,996 / 4,045 B. The PR #799 NTT/vecmul/inverse/difference-norm kernel is retained byte-for-byte in structure; savings come from (1) replacing the scalar Stage-1 s2 expand/range/centered-norm loop (~980 gas/word) with carry-isolated 32-bit slot centering: even/odd 16-bit lanes are split into 32-bit slots, a per-slot flag x > 6144 is computed as ((W + 0x7fffe7ff-per-slot) & 0x80000000-per-slot) >> 31 with no inter-slot carry (max slot sum 0x8000e7fe < 2^32), centered lanes c = x - 12289*flag are formed packed as ((W + sign) - 12289*B) XOR sign with no inter-slot borrow, validity is one 16-bit SWAR term per word OR-accumulated and tested against the 0x8000-per-lane mask, and the 16 centered lanes are squared scalarly via unaligned memory-window extraction SAR(224, MLOAD(0x20 + 4k)); (2) moving pointer-in-memory loop counters (fw Pass-2 outer/table, inverse, main calldata pointer) and the fw bias constant into bottom stack slots, replacing PUSH/MLOAD and PUSH/MSTORE pairs with single DUPs and SWAP/POP slot updates, with fw masks held on stack for the inlined call and in memory slots 0xa0/0xc0 for the remaining Pass-1 subroutine calls; (3) inlining the first of four fw Pass-1 subroutine calls. Local equivalence against the PR #799 frontier bytecode was checked on 5,000+ cases (canonical, boundary-lane, full-random, true-result, invalid-lane and calldata-edge inputs) with exact worst-case gas 173,305 in a local Prague EVM simulator; hosted pnp preflight is authoritative for the symbolic checker.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+      "relationship": "Credited frontier for ethfalcon-core-evm at 186,499 gas (3,988 B). Its NTT/vecmul/inverse/difference-norm kernel, twiddle table and memory map are retained; this rung replaces only the Stage-1 s2 norm loop, loop-pointer storage, fw constant storage, and inlines one Pass-1 call."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/871",
+      "relationship": "Open, preflight-failed attempt (170,149 gas claimed) replacing the s2 norm with per-word SWAR range check, parallel centering and scalar square-sum. Technique-family overlap with the slot-centering Stage-1 here is disclosed; no artifact or code was copied, and this construction uses carry-isolated 32-bit slots with scalar memory-window extraction instead."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/875",
+      "relationship": "Open, preflight-failed attempt (171,175 gas) replacing Stage-1 s2 validity + centered norm with SWAR validity and arithmetic centering C = w - q*B plus SAR-extracted lane squares, itself disclosing PR #348/#373 SWAR s2-norm family. Overlap disclosed; no artifact or code copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/866",
+      "relationship": "nttinv512 rung whose carry-isolated 32-bit slot range checks were checker-friendly; the slot isolation discipline here follows that pattern."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT-licensed ETHFALCON falcon_core implementation pinned by the target (1,305,990 gas baseline)."
+    }
+  ],
+  "research_direction": "Sub-174k ETHFALCON-512 core via carry-isolated slot Stage-1 centering on the PR #799 kernel, stack-resident loop state, and call inlining.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/799",
+        "title": "ethfalcon-core-evm: 186,499 gas via 4-lane Pass-3 inverse NTT, twiddle-ratio table compression, 2x-unrolled Pass-2/Pass-3 loops, and unit-c0 projective L4-L7",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Credited 186,499-gas frontier improved here by 13,194 gas (-7.07%); kernel retained outside Stage-1 and loop-state storage.",
+        "priority_evidence": "Credited record pr-799-89cb8165a685-7197ca7f824b retrieved via pnp show."
+      }
+    ],
+    "discovery_basis": "Retrieved the credited PR #799 artifact, disassembled it and mapped stage gas (ingress ~2.6k, scalar s2 expand/norm ~31.3k, fw NTT ~25.6k, main fused NTT/vecmul/inverse ~71.2k, inverse Pass-3 ~11k, fused inverse-final + difference norm ~43.5k). Designed the slot-centering Stage-1 replacement plus stack-slot loop pointers/constants and Pass-1 inlining; verified equivalence vs the frontier bytecode on 5,000+ local cases and exact solc 0.8.37 verbatim rebuild (3,996 / 4,045 B, 173,305 gas). Open PR #871/#875 SWAR-norm attempts were read for prior-art disclosure only; no artifact copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-core-slotnorm-173305.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-core-slotnorm-173305.json rebuilds the bytecode from artifact.source with pinned solc 0.8.37+commit.f401782d (Yul, optimize=false, via_ir=false), checks all pinned corpus vectors, and runs evm-equivalence-v1 symbolic equivalence and Prague gas verification; hosted pnp preflight is authoritative.",
+    "ratchet": "ethfalcon-core-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9aDE8B6A7168E0467074dE80dAEA14e0EfF129dC",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "Designed and implemented the 173,305-gas ETHFALCON-512 core rung: carry-isolated 32-bit slot s2 centering with scalar memory-window square extraction, stack-slot loop pointers and fw bias, and inlined first Pass-1 call on the PR #799 kernel; verified 5,000+ local equivalence cases vs the frontier and exact solc 0.8.37 rebuild (3,996 / 4,045 B)."
+  },
+  "limitations": "Covers the pinned core(uint256[32],uint256[32],uint256[32]) ABI for n = 512, q = 12289 at zero call value under the Prague evm-equivalence-v1 frame-gas metric and 4,045-byte runtime cap. Equivalence covers success/revert and exact successful return data; revert payload bytes, deployment cost, calldata gas, and failure-path gas are out of scope. Above the 25,000-gas hard bound. Local symbolic checker was not run to completion; hosted preflight decides checker acceptance, and the Stage-1 slot centering is in the same technique family as open preflight-failed PR #871/#875, so checker risk is explicitly flagged."
+}
