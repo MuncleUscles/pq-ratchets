@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "FN-DSA-512 product in 25,382 gas with flag sums fused into multiplier preparation and four per-column bad accumulators",
+  "claim": "A local EVM diagnostic (minievm) reports 25,382 exec_gas on successful paths for fndsa512-product-evm, 451 below the credited 25,833 of PR #1088 and 18,824 below the 44,206 reference, clearing the 440 minimum step. The 2,020-byte runtime fits the 2,048-byte cap. Equivalence against the reference was checked on 1,288 crafted trials (single-bad and single-max at each of the 512 positions, uniform edge values 0..16383, carry patterns, all 16 column masks, 200 random edge-heavy inputs, s edge cases) with 0 failures and gas always 25,382, plus 30/30 random equivalence trials returning 4,128 bytes. The Yul source rebuilds byte-for-byte with solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin.",
+  "novelty": "The out-of-range flag test is fused into multiplier preparation: each packed public-key column's masked 14-bit fields, offset by d_j in {32,38,36,34} bits, have 4095 added in the same packed word that forms the scaled multiplier, so the flag bit of each field appears at d_j+14+56m without a separate sparse-multiplication pass per row. Because the four column offsets differ by only 2 bits while each field sum is 15 bits wide, OR-ing all four columns into one bad accumulator lets interior bits of one column's sums overwrite another column's flag positions and produces false positives (observed at h=0 and h=12288). This submission keeps four separate bad accumulators, one per column, on a restacked operand schedule (prep swaps masked word with bad_j, ORs the sum in, swaps back; zero extra gas in the loop), and folds each accumulator in the epilogue (shr 112, shr 56) to its final lane bit 14+64j. Combined with the emit-shift lane layout and an s-layout shift of +21 bytes that extends the store-zeroed AND-drop from 12 to 13 lanes per pass, this reaches 25,382 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1088",
+      "relationship": "Credited frontier at 25,833 gas (top-aligned unmasked in-place lanes). This submission is an independent layout beating it by 451 gas; no bytecode copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1087",
+      "relationship": "Open emit-shift mask-drop rung at 26,904 gas; the emit-shift lane layout and store-zeroed AND-drop observation are extended here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1081",
+      "relationship": "Credited four-flags rung at 27,624 gas; four-row flag packing lineage."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/2af04748f268ed1be7fd820cb0be0060a20f51a0/baselines/fndsa512-product-evm/Reference.sol",
+      "relationship": "Pinned ABI, product, flag arithmetic and return layout."
+    }
+  ],
+  "research_direction": "Branch-free validation fused into operand preparation for packed FN-DSA products on the EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/fndsa/yul/lib/FNDSACore.yul",
+        "title": "nconsigny/evm-pq-verifiers src/fndsa/yul/lib/FNDSACore.yul (MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Source of product: packing, lane order and flag expression, kept.",
+        "priority_evidence": "Pinned in target.json at upstream commit 1329b29e."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1088",
+        "title": "fndsa512-product-evm: 25,833 exec_gas with top-aligned unmasked lanes stored in place",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Credited frontier this rung must clear by the 440 minimum step.",
+        "priority_evidence": "Merged 2026-12-31, 25,833 gas."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/1087",
+        "title": "Ratchet fndsa512-product-evm to 26,904 gas via emit-shift mask drop",
+        "authors": [
+          "iamdudeGH"
+        ],
+        "relationship": "Emit-shift layout extended here with flag-fused preparation.",
+        "priority_evidence": "Opened 2026-12-31, 26,904 gas."
+      }
+    ],
+    "discovery_basis": "Checked the live frontier on 2026-12-31: PR #1088 merged at 25,833 gas, PR #1087 open at 26,904. The design was derived from a gas budget of the emit-shift layout; a single-accumulator flag-fuse variant at 25,268 gas failed a crafted equivalence gate (false-positive flag lanes at h=0 and h=12288), which isolated the overlapping-offset pollution and led to the four-accumulator fix at +114 gas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/fndsa512-flag-fuse-four-accumulators.json",
+    "reproduce": "Run pnp check research/submissions/fndsa512-flag-fuse-four-accumulators.json with the pinned toolchain (verifier 6787c0b2, solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin, optimizer disabled, Z3 and Anvil). This checks the byte-for-byte rebuild and runs the local diagnostic. Run pnp preflight PR_NUMBER --wait for the isolated hosted check.",
+    "ratchet": "fndsa512-product-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x46369690Bf0b2ab12441E41353d6aDB0972A0397",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "AI agents operated by the account holder derived the flag-fused preparation, the four-accumulator fix, the restacked operand schedule and the +21-byte s-layout shift, generated the annotated Yul, and tested the bytecode against the reference on crafted and random inputs."
+  },
+  "limitations": "Only the pinned FNDSACore.product ABI under Prague is covered. The metric is callee execution gas for successful paths; transaction costs and the surrounding verifier are excluded. Local equivalence evidence is a crafted/random diagnostic, not a proof; the pinned checker and hosted preflight are the arbiters. The 4,000 gas hard bound is a policy floor. No optimality is claimed."
+}
