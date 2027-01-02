@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 63,991 gas via SWAR15 s2 range guard and memory-window s2 lanes",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 63,991 worst-case Prague EVM execution gas with 791 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d). This cuts 8,413 gas (-11.62%, 2.80x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219) and 237,821 gas (-78.80%) below the 301,812-gas ZKNox ETHFALCON baseline. Semantics match the reference exactly: revert iff a compacted s1 or hashed lane is >= q, return false (never revert) on an out-of-range s2 lane, and return ||hashed - s1||^2 + ||s2||^2 <= 34,034,726 with centered representatives.",
+  "novelty": "The credited incumbent (PR #219, 72,404 gas) already uses zero-padded memory-window lane extraction and a SWAR15 range guard for s1/hashed, but still range-checks the 512 s2 lanes scalarly (LT/ISZERO/OR per lane) and centers stack-resident s2 lanes with per-lane SWAP shuffling. This rung removes that asymmetry: (1) s2 gets the same SWAR15 guard as s1/hashed ((w & 0x7fff..) + 0x4fff.. OR-accumulated into a separate flag word, since s2 out-of-range returns false rather than reverting), replacing 512 scalar range checks with 32 word-parallel ones; (2) s2 lanes are extracted through the same zero-padded memory window as the s1/hashed difference lanes (MLOAD(2) for the top lane, MLOAD(off) >> 240 for the rest) and centered with the identical branch-free c = x - q*[x > 6144] square accumulation, eliminating the stack-resident lane batches. The difference-lane kernel, dispatch, and revert/false precedence are unchanged in structure from the incumbent.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (zero-padded memory-window lane extraction, SWAR15 s1/hashed guard, scalar s2 range checks). This rung keeps its memory-window difference kernel and extends the SWAR15 guard plus window extraction to s2, cutting a further 8,413 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Earlier credited rung at 77,264 gas (fused SWAR range guard with 16-lane shift-and-mask unrolling), superseded by PR #219."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/abb22b45050dc4c088077d0844cfb98a20e3ac4d/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR15 range guards on all three compacted vectors.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/abb22b45050dc4c088077d0844cfb98a20e3ac4d/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "relationship": "Live 72,404-gas incumbent beaten by 8,413 gas (-11.62%) via SWAR15 s2 range guard and memory-window s2 lanes.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research.",
+        "authors": [
+          "playfaculty"
+        ]
+      }
+    ],
+    "discovery_basis": "Searched merged research-branch slugs (6 credited normalize512 rungs, best 72,404 gas in PR #219) and 110 open PRs mentioning ethfalcon-normalize512 on 2026-12-14; none of the open PRs had a passing preflight (all hosted-checker runs failed), and none combines a SWAR15 s2 range guard with memory-window s2 lane extraction at or below 63,991 gas with a verified checker pass. Gas was measured locally as exact frame gas on a Prague EVM and cross-checked against the incumbent artifact (72,404) with the same harness."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar15-s2-window.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar15-s2-window.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar15-s2-window.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x03ADDE5E69178d80f605f4dAC847563268A8977A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and hand-assembled the Yul/verbatim runtime, verified byte-identical rebuild under pinned solc 0.8.37, and differential-tested against a Python reference semantics (norm boundary, s2 out-of-range, s1/hashed revert, truncated/extra calldata, wrong selector) plus randomized valid inputs."
+  },
+  "limitations": "Equivalence covers return value and revert-vs-false behavior on the pinned corpus semantics; revert payloads are empty in both. Failure-path gas is not the metric. At 63,991 gas the rung remains far above the 4,000-gas hard bound; further cuts would need word-parallel centering/squaring, which prior open attempts show the isolated checker currently cannot verify within its resource limits."
+}
