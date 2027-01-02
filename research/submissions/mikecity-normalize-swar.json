@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,245 gas via SWAR range accumulation for s2",
+  "claim": "On the pinned ethfalcon-normalize512-evm target the 807-byte Prague runtime uses 65,245 worst-case execution gas on a successful call, down from the 72,404-gas credited frontier and the 301,812-gas reference. It keeps the frontier's scalar memory-window lane extraction and ADDMOD diff lanes, and validates all three compact inputs with the same SWAR range accumulation (w | ((w & 0x7fff..) + 0x4fff..), tested against the 0x8000.. lane mask at the end): s1/hashed out-of-range reverts, s2 out-of-range returns false. The evm-equivalence-v1 checker compares success flags and successful return bytes against the pinned reference.",
+  "novelty": "The credited frontier (ethfalcon-normalize512-memwindow-72404) already SWAR-accumulates s1/hashed range validation but checks each of the 512 s2 lanes scalar-fashion (LT/ISZERO/OR per lane, 246 gas per word). This rung is the frontier code with only that changed: the identical SWAR accumulation pattern applied to s2 into a separate accumulator (32 gas per word), tested against the 0x8000.. lane mask at the end, saving 7,159 gas while keeping the frontier's loop, extraction, centering and proof shape.",
+  "prior_art": [],
+  "research_direction": "SWAR range accumulation for compact Falcon norm verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Built directly on the credited frontier artifact ethfalcon-normalize512-memwindow-72404 (72,404 gas) in the research tree: same loop, memory windows, ADDMOD diff lanes and centering; only s2 range validation changed from scalar per-lane checks to the frontier's own SWAR accumulation pattern, plus immediate s2 lane centering. Compared against the credited ledger and open PRs on 2026-12-14/15."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mikecity-normalize-swar.json",
+    "reproduce": "pnp check research/submissions/mikecity-normalize-swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic reporting exec_gas against the live frontier; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x25a5a29ff8073a73417d21aaac298f872c7f943e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Frontier-derived hand-assembled Yul (verbatim) implementation, gas measurement and differential testing performed by the submitting agent (Muse) for wallet 0x25a5a29ff8073a73417d21aaac298f872c7f943e, building on the credited memwindow frontier rung."
+  },
+  "limitations": "Equivalence covers success flag and successful return data at zero call value; revert payloads and failure-path gas are not compared. The 65,245-gas result remains far above the 4,000-gas hard bound; lane-parallel centering would cut more gas but earlier SWAR-centering attempts on this PR were not proved by the pinned checker within its budget."
+}
