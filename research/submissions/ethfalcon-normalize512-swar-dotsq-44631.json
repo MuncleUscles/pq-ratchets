@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: ADDMOD centered-square norm with memory-window lane extraction at 61,696 exec_gas",
+  "claim": "The 988-byte Prague runtime uses 61,696 worst-case execution gas on a successful normalize(uint256[32],uint256[32],uint256[32]) call, down from the 301,812 reference baseline and below the 72,404 credited frontier. Each compact word is stored in a memory window so 16-bit lanes are extracted by MLOAD+AND at literal offsets; the centered squared magnitude of a lane is computed as t*t with t = addmod(d, 6144, 12289) - 6144 (t wraps negative in EVM arithmetic, but t*t mod 2^256 equals the squared centered magnitude), merging the mod-q difference and centering into a single ADDMOD per lane. Range checks use the even/odd SWAR biased-add carry test.",
+  "novelty": "Compared with the reference scalar expansion loops and cond-select centering, this rung never expands coefficients to memory arrays and never materializes centered magnitudes: one ADDMOD per lane produces a signed centered representative whose EVM square is the exact squared magnitude. Lane extraction uses a 64-byte memory window per polynomial with literal MLOAD offsets, and the 16-lane body is unrolled inside a 32-word loop (988 bytes, under the 989-byte cap).",
+  "prior_art": [],
+  "research_direction": "ADDMOD centered-square accumulation with memory-window lane extraction",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the live credited frontier via pnp list (best credited 72,404, PR #219) and open PR titles on MuncleUscles/pq-ratchets research base on 2026-12-14; several open PRs claim lower gas, none credited yet, and their hosted preflights failed in the isolated checker. This artifact was written from the pinned Reference.sol semantics and verified against a Python model on random inputs including out-of-range lanes; worst observed successful gas 61,696 with a local EVM interpreter."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-dotsq-44631.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-dotsq-44631.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --bin-runtime, optimize=false) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xc36819f988d1a67f7091cd079d4bfa008ef739c4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the Yul artifact, verified it against a Python reference model on random and edge inputs, and measured worst-case gas with a local EVM interpreter (61,696). AI-assisted (Muse Spark via Muse harness)."
+  },
+  "limitations": "Equivalence covers the success flag and successful return data; revert payloads are not compared. Gas is the symbolic worst case over successful calls as measured by the pinned checker; failure-path gas is not scored. The result remains above the 4,000 hard bound and above several uncredited open-PR claims."
+}
