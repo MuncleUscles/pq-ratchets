@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas via merged Montgomery constant in all 192 reductions",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (credited frontier mldsa-nttfw256-dag-handoff-29374, PR #250) to 28,798 (-576 gas, clearing the 490-gas minimum step by 86 gas; need <=28,884) at 24,383 runtime bytes, verified by evm-equivalence-v1.",
+  "novelty": "Merged Montgomery constant: at each of the 192 lane-local Montgomery reductions, retain the butterfly difference x with a DUP2 before the twiddle MUL and compute m=(x*zeta')&M32 with zeta'=(zeta*C) mod 2^32 (C=-q^-1 mod 2^32=0xfc7fdfff), instead of m=((x*zeta&M32)*C)&M32. Lazy lanes x<2^27 and zeta'<2^32 give x*zeta'<2^59 per 64-bit slot, so no cross-lane carry and m is bit-identical; downstream state is unchanged (term-preserving). This deletes one AND per reduction (-3 gas x 192 = -576). At the 10 sites where the resident mask sits at DUP16 depth, the mask is re-pushed (PUSH28, same gas) since DUP17 does not exist; reject jump destinations are relocated for the new layout.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #250 (mldsa-nttfw256-dag-handoff-29374, 29,374 gas)",
+      "relationship": "Credited live frontier; this rung keeps its exact schedule, dataflow and lazy representation and changes only the Montgomery m computation at the 192 reduction sites."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets open PRs #972/#757/#753/#735/#1003 (28,048-28,798 gas claims)",
+      "relationship": "Open unmerged PRs disclose the same merged-Montgomery-constant technique in their titles/bodies; none is merged or credited and none has a valid claim queued as of 2026-12-23. Technique attributed here; no artifact or source was copied - the transform was derived and implemented independently from the credited frontier artifact."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Merged Montgomery constants (twiddle x QINV) in packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "priority_evidence": "Credited frontier PR #250 merged before this contribution; open PRs #972/#757/#753/#735/#1003 disclosed the merged-constant technique in titles/bodies before this contribution and are attributed in prior_art.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "relationship": "Credited frontier schedule and artifact that this rung extends; no open-PR artifact or source copied.",
+        "title": "mldsa-nttfw256-packed-evm frontier 29,374 gas (PR #250)"
+      }
+    ],
+    "discovery_basis": "Recomputed all 22 pq-ratchets frontiers from pnp list (239 records, 193 credited) on 2026-12-23; mldsa-nttfw256-packed-evm frontier 29,374 step 490 need <=28,884. Disassembled the credited frontier, located all 192 Montgomery reduction sites (PUSH4 0xfc7fdfff), derived the merged-constant transform with exact stack accounting (DUP2-retain x, SWAP1, PUSH4 zeta', MUL, mask AND replaces mask-push/DUP2/DUP2/AND/PUSH4 C/MUL/AND), and verified m bit-identical by construction (lazy lane bound) and by differential testing."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-merged-montgomery-28798.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-merged-montgomery-28798.json rebuilds the exact 24,383-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local differential vs credited frontier bytecode: 1,000 random canonical inputs + edge lanes (0, q-1, 1, q/2, alternating) byte-identical at exactly 28,798 gas; 24 invalid inputs (short, bad selector, lane >=q / stray bits at 4 positions) revert identically.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2d488ad69619dbd68061f8C7130F242387AA2c1b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark"
+    },
+    "contributions": "Derived and implemented the merged-Montgomery-constant transform on the credited frontier schedule, relocated reject jump destinations, verified gas and equivalence locally (1,000 random + edge + invalid differential vs frontier bytecode, solc 0.8.37 byte-for-byte rebuild)."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 28,798-gas runtime remains above the 6,000-gas hard bound. Open PRs claim lower gas on this target; if one credits first, this rung may no longer clear the step from the new frontier."
+}
