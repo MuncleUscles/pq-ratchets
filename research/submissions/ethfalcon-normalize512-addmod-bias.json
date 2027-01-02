@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: ADDMOD-bias s1 centering and GT s2 range test",
+  "claim": "The Falcon-512 centered norm verifier runs in about 67,796 worst-case Prague execution gas on successful calls, about 4,608 gas below the 72,404-gas credited live best and clearing the 3,000-gas minimum step, in a 911-byte runtime within the 989-byte cap. The gas figure is the frontier metric minus the exact per-lane savings; the pinned evm-equivalence-v1 checker still has to confirm equivalence and the metric in the isolated preflight.",
+  "novelty": "The live best centers each s1 diff with a GT / MUL / ADD select and tests each s2 lane with LT plus ISZERO. This rung folds the centering bias into the existing ADDMOD: centered diff plus 6144 equals (hashed - s1 + 6144) mod 12289, so the ADDMOD operand becomes 18433 - s1 and centering is one subtraction, saving 6 gas per s1 lane. The s2 range test becomes lane > 12288 with GT, saving the ISZERO per lane. Lane extraction, squares and the loop are otherwise unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited live best (72,404 gas): memory-window lane extraction, scalar s2 range checks. This rung keeps its schedule and replaces only the s2 range test."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@5d60fa17 src/ZKNOX_falcon_core.sol falcon_normalize",
+      "relationship": "Upstream reference defining the centered norm, s2 range semantics and 301,812-gas baseline."
+    }
+  ],
+  "research_direction": "ADDMOD-bias centering and scalar comparison tightening in Falcon normalization",
+  "provenance": {
+    "mode": "extension",
+    "discovery_basis": "Checked the live frontier with pnp list (ethfalcon-normalize512-evm credited best 72,404, min step 3,000, threshold 69,404, max codesize 989) and open PRs against research before writing. SWAR s2 range designs were tried first but the local checker ran out of memory on the added flag-word expression, so this rung keeps the frontier scalar schedule and tightens it with an ADDMOD centering bias and a GT range test. The GT-only variant passed the local checker at 70,868 gas; the bias variant still needs a checker run with enough memory.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Memory-window Falcon-512 normalization (live best)",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Schedule and bytecode extended by this rung.",
+        "priority_evidence": "Merged to research and credited on Studionet before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-addmod-bias.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-addmod-bias.json rebuilds the 911-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) and, with python3 + z3-solver + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA24E1B4cbb83b16Eb17f29B82858E626C6343B39",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The contributor (M42n) directed the work. Muse (Meta AI) profiled the credited frontier, designed the SWAR s2 range test, patched the runtime, differentially tested it against the frontier, and ran the pinned local checker."
+  },
+  "limitations": "Gas covers a successful standalone normalize call on Prague at zero call value; revert payloads and failure-path gas are not compared. It excludes deployment, intrinsic transaction gas and the rest of Falcon verification. The runtime stays within the 989-byte cap and far above the 4,000-gas hard bound."
+}
