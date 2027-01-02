@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 47,726 gas via SWAR 32-bit-slot centered norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 47,726 worst-case Prague EVM execution gas with 777 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 24,678 gas (-34.08%, 8.23x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219) and 254,086 gas (-84.19%) below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Replaces PR #219's scalar per-lane extraction and centering (~70.7 gas per lane computation) with 8-lane SWAR arithmetic in 32-bit slots: (1) each 16-bit-packed word is widened once into even/odd 32-bit slot words (AND / SHR+AND against 0x0000ffff...), and the same slot words feed both the biased-carry range test (slot + 65536 - q sets slot bit 16 iff lane >= q) and the norm computation, so no lane is extracted twice; (2) the centered difference min(|h-s1|, q-|h-s1|) is computed for 8 lanes at once with a branchless SWAR abs (offset-binary sign extraction via (a>>31)&0x00000001..., constant-mask broadcast neg*0xffffffff) followed by a SWAR min select, and min(s2, q-s2) reuses the same select; (3) squares stay scalar (extract slot, DUP1, MUL, ADD into the running norm) which keeps every multiplication either scalar or a constant broadcast; (4) all seven SWAR constants live on the stack across the single 32-iteration loop (hand-scheduled stack layout, no function calls, no memory windows), so per word-triple cost drops from ~2,244 to ~1,475 gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (zero-padded 128-byte memory-window lane extraction with scalar per-lane centering). This SWAR 32-bit-slot design cuts 24,678 gas (-34.08%) below it while remaining 212 bytes under the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/988705220eb18c08b43b4ef813a1b8663861846f/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR 32-bit-slot centered-norm arithmetic.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/988705220eb18c08b43b4ef813a1b8663861846f/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Live 72,404-gas incumbent beaten by 24,678 gas (-34.08%) via SWAR 32-bit-slot centered-norm arithmetic with scalar squares.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (commit 3d2781a2)."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets research head 98870522: the credited frontier for ethfalcon-normalize512-evm is 72,404 gas (PR #219); no merged submission computes the centered norm with 8-lane SWAR 32-bit slots. Local verification: byte-exact solc 0.8.37 rebuild, 969-case differential test against a Python reference, revm (anvil v1.7.1) frame-gas cross-check reproducing 47,726 / 72,404 / 301,812 exactly, and Z3 proofs of the SWAR slot formulas."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-47726.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-47726.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 777-byte runtime (<= 989 B), symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 47,726 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x15b27d80173835c42b5cef2fc80a10c5844da196",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the SWAR 32-bit-slot centered-norm algorithm (even/odd slot widening shared between the biased-carry range test and the norm, branchless SWAR abs/min with constant-mask broadcast, scalar squares), hand-scheduled the stack-resident-constant 32-iteration loop, and produced the MIT-licensed Yul bytecode achieving 47,726 worst-case Prague gas in 777 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
