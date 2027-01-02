@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethdilithium-nttinv256-evm: packed SWAR inverse NTT in 71,436 exec_gas",
+  "claim": "The 2,350-byte Prague runtime for ethdilithium-nttinv256-evm (ZKNox ETHDILITHIUM nttInv, n=256, q=8380417, 8x32-bit compact layout) uses 71,436 worst-case execution gas on successful calls under the pinned evm-equivalence-v1 checker, 3,862 gas below the 75,298-gas live frontier (PR 245) and 210,168 gas below the 281,604-gas pinned reference. Coefficients stay packed eight 32-bit lanes per word for all eight Gentleman-Sande stages: stages 1-3 run per word, stages 4-7 share one pair subroutine, stage 8 folds the N^-1 scaling into its twiddles. Stage 1-3 twiddles are pre-scaled by 2^-224 mod q so each lane extracts as field<<224 with one masked load, and consume-style stack scheduling removes the expand/compact round trips of the reference.",
+  "novelty": "Against the scalar reference (expand to 256 words, butterfly, compact) this rung never expands: packed SWAR butterflies operate on 8-lane words end to end, with per-lane MULMOD reduction and bias-corrected packed differences. Against the live best (radix-16 passes with preloaded bit-reversed frames and a searched stack join) it uses a different schedule: radix-2 packed stages with a 2^-224 pre-scaled twiddle table, a shared pair-stage subroutine, and systematic consume-in-place stack scheduling (diff-first packed butterflies whose sum consumes its inputs, pointer-walk input validation).",
+  "prior_art": [],
+  "research_direction": "Packed-lane SWAR scheduling for lattice NTT kernels on the EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search covered the live frontier via pnp list (credited rungs PR 72, 81, 97, 106, 133 and the 75,298-gas best PR 245), open PRs against research (PR 206 at 75,798 and PR 147 at 74,642 on this target, neither beating the required 72,498), and the pinned upstream ZKNoxHQ/ETHDILITHIUM source. Limits: the search covers this track frontier, its open PRs and the upstream repository; it does not survey NTT implementations outside the track."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttinv256-packed-swar-72001.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttinv256-packed-swar-72001.json validates the record and artifact; the checker rebuilds artifact.source (Yul, solc 0.8.37+commit.f401782d, --evm-version prague, no metadata) and requires the exact bytecode; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker on the exact PR bytes.",
+    "ratchet": "ethdilithium-nttinv256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA6C5D6c7bB6FA440f3BCad77d5dD967f4290BFd8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the packed SWAR inverse NTT as hand-scheduled EVM assembly emitted through a Yul verbatim source, verified byte-identical rebuild under solc 0.8.37, and differentially tested against the credited 75,298-gas artifact on anvil (234 cases: 220 random inputs, edge inputs, lane>=q reverts, short calldata, wrong selector and callvalue) with worst-case gas measured by trace. Work performed with an AI coding agent (Muse) under the contributor direction.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse",
+      "workflow": "hand-scheduled packed SWAR NTT, anvil differential testing"
+    }
+  },
+  "limitations": "The evm-equivalence-v1 theorem covers the success flag and the exact successful return bytes; revert payloads and failure-path gas are not compared, matching the reference behaviour of reverting on any lane >= q, short calldata, wrong selector or nonzero callvalue. The metric is the symbolic worst case over successful paths. At 71,436 exec_gas the rung stays well above the 6,000 hard bound and within the 2,397-byte codesize cap at 2,350 bytes."
+}
