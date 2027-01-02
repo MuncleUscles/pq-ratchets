@@ -1,0 +1,45 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Merged Montgomery constant in all 192 packed reductions: 28,798 gas (mldsa-nttfw256-packed-evm)",
+  "claim": "The mldsa-nttfw256-packed-evm kernel uses at most 28,798 execution gas on successful Prague zero-value calls within 24,383 B runtime bytecode, down from the 29,374-gas credited frontier (-576) and the 48,810-gas pinned baseline. Technique: replace every packed Montgomery reduction m = ((x*w) & mask32 * QINV) & mask32 with m = (x * C) & mask32 where C = w*QINV mod 2^32, removing one instruction (3 gas) from each of the 192 reductions.",
+  "novelty": "Against the credited 29,374-gas rung (dag-handoff): identical guards, radix-eight passes and output stage; the only change is the merged-constant form of all 192 reductions, a form already present in the credited inverse-NTT rung but unused in the forward kernel. Per-lane x < 2^27 on guard-valid inputs keeps x*C < 2^59 inside its 64-bit lane, so no inter-lane spill; guards depend only on calldata, so invalid inputs revert exactly as before. Mask-resident sites shift DUPn to DUP(n+1); ten DUP16 sites use PUSH28 mask at equal gas.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets research branch, mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Live credited frontier for mldsa-nttfw256-packed-evm; this rung keeps its schedule and merges the Montgomery constant in all 192 reductions, improving by 576 execution gas."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets research branch, mldsa-nttinv256-biascarry-32303 (32,303 gas)",
+      "relationship": "Credited inverse-NTT rung already using merged Montgomery constants at 64 sites; same algebraic form extended to the forward kernel."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Packed Montgomery reduction constant merging in ML-DSA NTT kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read the credited rungs on the research branch (forward dag-handoff 29,374; inverse biascarry 32,303, whose merged-constant sites motivated the transform), the pinned baselines, and the live frontier on ethpq.org/research (best 29,374, step 490). Open PRs against research were counted by target for activity only; no open-PR artifact or code was used. Transform implemented and measured independently: anvil delta exactly -576 gas with identical outputs on zero/max/random valid inputs and identical revert on an invalid lane."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/anzdex-nttfw-merged-const.json",
+    "reproduce": "pnp check research/submissions/anzdex-nttfw-merged-const.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/anzdex-nttfw-merged-const.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd204bE5B584F5fd75eb1f6BCfa9ca741a5a691D6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "anzdex with Muse (muse-spark): frontier analysis, bytecode transform, anvil equivalence/gas measurement, artifact and record preparation."
+  },
+  "limitations": "Equivalence covers success flag and exact return data on all calldata; revert payloads and failure-path gas are not compared. 28,798 remains far above the 6,000 hard bound; further rungs need structural schedule changes, not constant merging."
+}
