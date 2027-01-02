@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 24,115 gas via lane-parallel SWAR centering and convolution norm",
+  "claim": "The 720-byte Yul runtime answers normalize(uint256[32],uint256[32],uint256[32]) with at most 24,115 exec_gas on successful Prague calls, down from the 301,812 reference and the 72,404 credited frontier, within the 989-byte codesize cap. Per 16-lane word it centers coefficients in-lane (u in [0,12288]), derives range and threshold flags from lane bit15 after adding fixed patterns, reverses lanes so one packed multiplication yields eight convolution slots of sum(u^2), accumulates sum(u) in packed 32-bit slots, and recovers the centered norm algebraically. Revert iff an s1 or hashed lane is >= q; an s2 lane >= q returns false.",
+  "novelty": "Incremental technique: bias-shifted in-lane centering for both the s2 polynomial and the hashed-minus-s1 difference, SWAR threshold flags with no inter-lane carry on in-range inputs, and a single packed convolution multiplication per word for the square sum, with the Yul optimizer disabled so lane patterns stay in memory/stack instead of codecopy spills. This removes the per-coefficient expand/check/norm loops of the reference and goes below earlier credited rungs and open claims checked at submission time.",
+  "prior_art": [],
+  "research_direction": "SWAR packed-lane EVM kernels for post-quantum signature verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited rungs via pnp list (frontier 72,404, PR #219) and open PR titles/bodies on MuncleUscles/pq-ratchets research base via GitHub API on 2026-12-14 (best open claims 29,302 title / 35,742 / 45,265). Source written from the reference semantics; no artifact copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/syuaibcvk-normalize-swar.json",
+    "reproduce": "pnp check research/submissions/syuaibcvk-normalize-swar.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, optimize:false) byte-for-byte and runs static checks; pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x10242732633c29383Be58Fd9503ADeC7A9F793Ee",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Agent-designed and agent-written Yul source, local gas model calibrated to reproduce the 301,812 reference exactly, 434 semantic cases and 200 reference-bytecode comparisons with zero mismatch; hosted pinned checker via preflight is the machine proof."
+  },
+  "limitations": "Equivalence covers success flag and success returndata for all calldata at zero call value; revert payloads and failure-path gas are not compared, per checker semantics. 24,115 is above the 4,000 hard bound. Compiler block must stay optimize:false; enabling the Yul optimizer spills lane patterns and breaks the codesize cap."
+}
