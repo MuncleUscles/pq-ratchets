@@ -1,0 +1,32 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "Muse Spark"
+    },
+    "contributions": "AI-assisted (Muse) under human direction: bytecode generators (branchy v2 and straight-line v4), local Prague EVM interpreter validated exact on the pinned baseline, differential tests vs reference.hex, local pinned-checker runs. Human reviewed target choice, licensing, and submission decision.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xe56D7bA42F988C2C98aC9FB0E9e7c0fd67550012"
+  },
+  "claim": "This artifact uses a constant 16,960 execution gas on every successful call (10,774 B runtime), against a live frontier of 17,037 and a 138,223 baseline. It is 77 gas below the frontier but 1,303 gas above the 15,657 threshold a credited rung requires (frontier minus the 1,380 minimum step), so this submission does NOT claim a new rung; it is offered as a small, fully provable frontier improvement and as evidence about where the proof-feasible floor for this target sits. Technique: straight-line branchless code with a single entry JUMPI (2 symbolic paths); every select uses the reference's own mask expressions verbatim (node swap=(node^sib)&(0-(w&1)); WOTS mask=0-((4+t-digit)>>2)), so all 129 hash preimages canon-match the reference (129 combined symbolic hashes). Memory layout: pubSeed@0, adrs@32, pair@64/96, FORS roots@64 with the forsPk preimage at 0, WOTS ends@64. Evidence: the pinned evm-equivalence-v1 checker (verify_artifact, local run including the revm witness) proves equivalence and reproduces the 16,960 metric in 26.9 s on a 1.5-CPU VM (candidate_paths 2, symbolic_hashes 129, pairs bv 6 / skipped 4); differential tests vs reference.hex (30 constructed-valid + 200 random inputs) match on status and returndata. Official confirmation is left to hosted preflight on the PR. History: an earlier branchy candidate in this PR (digit0-fallthrough WOTS dispatch, implied worst case ~15,476) timed out hosted preflight twice (verifier 1,500 s / 1,560 s, not judged): the checker forks a symbolic path at every JUMPI, so per-chain dispatch explodes the path count (4^16 vs a 1,024 budget). A systematic local search found no variant that is both <=15,657 and proof-feasible: branching even one WOTS chain, or any term-breaking select algebra (mul/SAR variants saving 96-204 gas), makes the local proof return Z3 unknown or OOM. The term-identical straight-line floor appears to be ~16.9k for this target.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/sphincs-fors-wots-dispatch.json",
+    "kind": "ratchet",
+    "ratchet": "sphincs-fors-wots-evm",
+    "reproduce": "pnp check research/submissions/sphincs-fors-wots-dispatch.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker."
+  },
+  "kind": "algorithm",
+  "limitations": "Gas is constant 16,960 on successful calls, which is above the 15,657 credited-rung threshold: no rung credit is claimed. Local proof and metric are from a local run of the pinned checker; the official numbers come from hosted preflight. Revert behavior: empty revert for callvalue/length/selector/leafIdx>=256 (reference reverts Error(string) 'leaf index' for leafIdx>=256; revert payloads are not part of equivalence per checker rules). Call value is not checked beyond the entry guard, matching the checker theorem (value 0) and the merged frontier artifact.",
+  "novelty": "Relative to the merged frontier (sphincs-straight-line-term-matched, 17,037), this artifact keeps the same term-matched straight-line discipline and saves 77 gas, mainly via the FORS layout (roots@64, forsPk preimage@0) and tighter scratch scheduling. The substantive contribution is the measured boundary: branchy dispatch reaches ~15,476 worst case but is not judgeable by the pinned checker (path explosion, two hosted preflight timeouts), and every cheaper select algebra breaks hash term-matching and makes the proof infeasible locally (Z3 unknown/OOM). Prior art consulted: the merged frontier artifact and open PR #308 (skip-branch WOTS chains) for checker-provable structure constraints; this generator was written independently from Reference.sol semantics.",
+  "prior_art": [],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Written from the Reference.sol semantics for this target; differential-tested locally against reference.hex on 30 constructed-valid inputs, 200 random inputs, and edge cases (leafIdx bounds, value, calldata length, selector), all identical status and returndata. Equivalence and the 16,960 metric reproduced locally with the pinned evm-equivalence-v1 checker (verify_artifact incl. revm witness, 26.9 s). AI-assisted: candidate bytecode generators, local EVM interpreter, and tests were produced with an AI coding agent (Muse) under human direction; disclosed per contribution rules.",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "Term-matched straight-line kernel: reference select algebra verbatim so the pinned checker proof stays feasible",
+  "schema_version": 3,
+  "title": "sphincs-fors-wots-evm: straight-line branchless, reference mask selects verbatim, 16,960 constant gas (below frontier, above rung threshold)"
+}
