@@ -1,0 +1,109 @@
+{
+  "attribution": {
+    "contributions": "Designed and implemented the scatter-Horner port of the coset8 engine into the leanPCS privacy PIOP sumcheck (per-round scatter mask prepare, staging+gather @mulfield, inline recomb with high-lane fix), verified exact solc 0.8.37 rebuild and local meter/equivalence checks with AI coding assistance.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x0BC19c965E2aC61ad775096dc8a50C2bAa78d68C"
+  },
+  "claim": "For leanpcs-privacy-piop-sumcheck-evm (verifyPrivacyPiop(bytes32,bytes32,bytes32,uint256,uint256[18],uint256): 6-round GF(2^128) sumcheck PIOP, Keccak-256 Fiat-Shamir transcript, and PCS_claim over K = GF(2)[Y]/(Y^64 + Y^4 + Y^3 + Y + 1), E = K[X]/(X^2 + YX + 1)), the candidate uses 22,032 Prague execution gas on every successful call, 253,995 gas (92.02%) below the 276,027-gas pinned reference and 3,678 gas (14.31%) below the 25,710-gas live frontier (PR #152; required step 2,750, threshold <= 22,960). Runtime bytecode is 1,586 bytes (462 bytes below the 2,048-byte cap) and rebuilds byte for byte from the MIT-licensed single-file Yul source under solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off). Like the reference it reverts iff calldatasize < 740, selector != 0x791cd9d1, or any of the 20 field inputs has a nonzero upper 128-bit half, and returns identical (pcsClaim, ok) words on every valid calldata (local Prague meter: 5 artifact measurements, all 22,032; equivalence vs Reference.sol Python model and the live-best artifact: 200 random inputs, 20 constructed valid proofs, 3 boundary inputs, 5 revert inputs, 0 failures).",
+  "dependencies": [
+    {
+      "id": "pr-152-3f0de3c1a6ea-5794f2b0232f",
+      "importance": "Direct baseline frontier on the same target.",
+      "use": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm (25,710 gas) whose entry/roundhead/epilogue/revert/tower-reduction layout this rung preserves and improves by 3,678 gas."
+    },
+    {
+      "id": "pr-244-658784fda6f2-9cd7711bc5b2",
+      "importance": "Core GF(2^128) multiplication engine.",
+      "use": "Source of the coset8 scatter-Horner engine (descending overlapping limb scatter, unaligned 3-lane byte broadcast, inline 16-bit tile recombination) ported into the 12 @mulfield calls."
+    }
+  ],
+  "evidence": {
+    "artifact_path": "research/artifacts/leanpcs-piop-scatter-horner-22032.json",
+    "kind": "ratchet",
+    "ratchet": "leanpcs-privacy-piop-sumcheck-evm",
+    "reproduce": "pnp check research/submissions/leanpcs-piop-scatter-horner-22032.json rebuilds the 1,586-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and validates schema, SPDX MIT header, license, and 2,048-byte cap; local Prague meter measured 22,032 exec_gas constant on 5 artifact measurements; equivalence vs Reference.sol Python model and the live-best artifact: 200 random inputs, 20 constructed valid proofs, 3 boundary inputs, 5 revert inputs, 0 failures; pnp preflight PR_NUMBER --wait runs the authoritative pinned checker with revm."
+  },
+  "kind": "algorithm",
+  "limitations": "Equivalence covers the success/revert flag and the 64-byte (pcsClaim, ok) return payload for every calldata at call value 0; revert payloads (empty) and revert-path gas are not compared. Every successful call follows the single 6-round path at 22,032 Prague execution gas, above the 3,500-gas hard bound with no optimality claim. Peak memory reaches 416 bytes (0x1a0). Local verification ran without revm/anvil/z3; the hosted preflight is authoritative.",
+  "novelty": "Porting the credited coset8 scatter-Horner engine (PR #244, 11,740 gas on leanpcs-gf128-mulfield-coset8-evm) into the piop sumcheck, preserving PR #152's entry, roundhead, after_m1/after_m2, epilogue, revert, and 2-lane tower reduction, this rung cuts 3,678 gas via three coordinated replacements: (1) per-round challenge mask tree 413 gas/round rebuilt as scatter prepare 260 gas/round (staging + MLOAD broadcast), saving 918; (2) bpack+bcast 448 gas per @mulfield call replaced by staging + per-tile gather 271 gas/call, saving 2,112; (3) recomb 294 gas/call replaced by coset8 inline recomb 228 gas/call plus a 12 gas/call high-lane fix, saving 648. Two correctness-critical adaptations make the port work: masks must be built from the scattered MLOAD word, not from plain alpha (plain-alpha masks pass 200 random inputs yet fail all 20 constructed valid proofs, because the overlapping MSTOREs mix limb bytes into the word), and recomb's high lane carries a low-lane XOR that needs a 4-op fix (DUP1/PUSH1 0x80/SHL/XOR) before tower reduction. No other change to the verifier's Fiat-Shamir, PCS_claim, or revert behavior.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+      "relationship": "Upstream leanPCS privacy PIOP specification (MIT) defining the 6-round sumcheck, GF(2^128) tower, Fiat-Shamir transcript, and PCS_claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/leanpcs-privacy-piop-sumcheck-evm/Reference.sol",
+      "relationship": "Pinned reference contract (MIT) defining the verifyPrivacyPiop ABI, input bounds, revert behavior, return words, and 276,027-gas baseline."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+      "relationship": "Live credited frontier on leanpcs-privacy-piop-sumcheck-evm (25,710 gas, 2,010 B, ledger id pr-152-3f0de3c1a6ea-5794f2b0232f): stack-resident challenge masks, K=2 double-bit Horner, binary-tree byte broadcast. This rung keeps its entry/roundhead/epilogue/revert/tower-reduction layout and swaps only the mask build and the 12 @mulfield internals for the coset8 scatter-Horner engine, cutting 3,678 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+      "relationship": "Credited rung on sibling target leanpcs-gf128-mulfield-coset8-evm (11,740 gas, 1,757 B, ledger id pr-244-658784fda6f2-9cd7711bc5b2): descending overlapping Karatsuba limb scatter, unaligned 3-lane byte broadcast, inline 16-bit tile recombination. Source of the engine ported here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/137",
+      "relationship": "Earlier credited frontier on leanpcs-privacy-piop-sumcheck-evm (29,049 gas): ported the 80-bit-lane 16-bit-tile multiplier with shared memory challenge-byte tables."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/501",
+      "relationship": "Open competing attempt on the same target (claims 21,945 gas via scatter-Horner); its only tracker verdict is Preflight Failed (ratchet verifier timed out, 2026-12-12), no signed claim, rung unoccupied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/699",
+      "relationship": "Open competing attempt on the same target (claims 22,883 gas via inline mulfield); preflight repeatedly failed with Z3 unknown, latest check-run 2026-12-14 still failing, no signed claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/647",
+      "relationship": "Open competing attempt on the same target (claims 22,031 gas via scatter-broadcast product); preflight failed with Z3 unknown, no signed claim. Same scatter family as this submission; this rung differs by preserving PR #152's exact entry/roundhead/epilogue/revert layout and by the two verified fixes (scattered-word masks, high-lane repair)."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Checked all live frontiers and open PRs on MuncleUscles/pq-ratchets on 2026-12-14: leanpcs-privacy-piop-sumcheck-evm had live best 25,710 gas (PR #152) with the next rung at <= 22,960; open attempts claiming below that threshold (#501 21,945, #746 18,390, #699 22,883, #687 22,015, #647 22,031) had all failed preflight (Z3 unknown, verifier timeout, or symbolic MLOAD) with no signed claims. A local Prague meter reproduced the live best 25,710 and the coset8 engine 11,740 with diff 0; porting the coset8 engine's three replacements (mask prepare, staging+gather, inline recomb + high-lane fix) measured 918 + 2,112 + 648 = 3,678 gas saved, reaching 22,032 with 928 gas of margin.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "priority_evidence": "Commit 38432076ad4b8154f427f4e0eb851e8f799d8dc3.",
+        "reference": "https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md",
+        "relationship": "Upstream 6-round GF(2^128) sumcheck PIOP, Fiat-Shamir transcript, and PCS_claim specification pinned by target.json.",
+        "title": "leanPCS privacy PIOP draft"
+      },
+      {
+        "authors": [
+          "luclu"
+        ],
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-13.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/152",
+        "relationship": "Live best credited rung on leanpcs-privacy-piop-sumcheck-evm (25,710 gas), superseded by this 22,032-gas rung.",
+        "title": "leanPCS privacy PIOP sumcheck at 25,710 gas: stack-resident challenge masks, K=2 double-bit Horner, and binary-tree byte broadcast"
+      },
+      {
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-10.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/244",
+        "relationship": "Source of the coset8 scatter-Horner engine ported here (descending overlapping limb scatter, unaligned 3-lane byte broadcast, inline 16-bit tile recombination).",
+        "title": "leanPCS coset-8 fold in 11,740 gas via descending overlapping Karatsuba limb scatter, unaligned 3-lane byte broadcast, and inline 16-bit tile recombination"
+      },
+      {
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research on 2026-12-08.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/137",
+        "relationship": "Earlier credited frontier establishing shared per-round challenge precomputation across both Horner products.",
+        "title": "Six-round leanPCS privacy sumcheck in 29,049 gas with shared 80-bit Karatsuba lanes"
+      }
+    ]
+  },
+  "research_direction": "Coset8 scatter-Horner GF(2^128) multiplication ported into the leanPCS privacy PIOP sumcheck",
+  "schema_version": 3,
+  "title": "leanPCS privacy PIOP sumcheck at 22,032 gas: coset8 scatter-Horner GF(2^128) multiplication ported from the mulfield rung"
+}
