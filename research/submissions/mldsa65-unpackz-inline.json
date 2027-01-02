@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA-65 unpackZ at ~9,288 exec_gas: inlined coefficients/mwindow with folded SWAR constants",
+  "claim": "The mldsa65-unpackz-evm kernel (ML-DSA-65 gamma1=2^19 z polynomial 20-bit SWAR bit-unpacking, 640 bytes to 64 4x64-bit words Q+2^19-f with parallel norm-bound flag, selector 0x26f651cd) runs in an estimated ~9,288 exec_gas on successful Prague zero-value calls within 1,440 B runtime bytecode, down from the 12,345-gas pinned baseline (-3,057 gas, -25%), far beyond the 120-gas min step. Estimate methodology: an anvil wrapper frame-gas meter (gasleft delta around the call, identical framing) measures the pinned reference bytecode at 14,970 and this artifact at 11,913 (delta -3,057); subtracting the delta from the 12,345 baseline gives ~9,288, pending the pinned evm-equivalence-v1 checker measurement. The artifact rebuilds from its Solidity source under solc 0.8.37+commit.f401782d (prague, optimize-runs 10000, metadata-hash none) and was differential-tested against the pinned reference bytecode on anvil over 205 cases (all-zero, small-byte, fully random) plus short/extra/wrong-selector calldata, with zero mismatches in success flag or return data.",
+  "novelty": "The reference pays Yul function-call overhead and constant-function evaluation on every one of its 21 windows: coefficients() three times per window (each recomputing each64(Q+2^19) and each64(2^20-1) through nested function calls), mwindow() once, and Z_CA()/Z_CB() norm-bound constants per window. This artifact inlines coefficients and mwindow at every call site and folds every SWAR constant to a single literal (the Q+2^19 lane word, the 20-bit lane mask, both norm-bound addends, and the byte-gather mask pair), and replaces the index loop with output-pointer induction (out<2016, stride 96/30). The zfields/zlast SWAR gathers and the norm-flag accumulation are byte-for-byte the reference expressions, so equivalence is by construction up to the pinned checker. First rung submitted on this target, enrolled 2026-12-30 (PR #1057); no other open PR touches mldsa65-unpackz-evm.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa65-unpackz-evm/Reference.sol",
+      "relationship": "Pinned reference: standalone extract of nconsigny/evm-pq-verifiers MLDSA65Z.zfields/zlast + MLDSACore.readZ, 12,345-gas baseline, ABI unpackZ65(bytes32[20]) selector 0x26f651cd."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa65-unpackz-evm/target.json",
+      "relationship": "Enrolled target (PR #1057, merged 2026-12-30T17:36Z): baseline 12,345, min step 120, hard bound 1,500, max_codesize 2,048, checker evm-equivalence-v1, require_source with MIT SPDX enforced."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers",
+      "relationship": "Upstream ML-DSA verifier library (MIT) at commit 1329b29e; src/mldsa/yul/lib/MLDSA65Z.yul is the pinned source of the reference."
+    }
+  ],
+  "research_direction": "Call-site inlining and SWAR constant folding for bit-unpacking kernels in EVM Yul.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/mldsa65-unpackz-evm/Reference.sol",
+        "title": "Enrolled ML-DSA-65 unpackZ reference (12,345-gas baseline)",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Pinned reference defining the ABI (unpackZ65(bytes32[20]), selector 0x26f651cd), zfields/zlast SWAR gathers and norm-flag semantics retained by this artifact; this work inlines its coefficients/mwindow helpers and folds its SWAR constants to literals.",
+        "priority_evidence": "Reference published in enrollment PR #1057, merged 2026-12-30T17:36Z, before this submission."
+      },
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers",
+        "title": "nconsigny/evm-pq-verifiers (MIT), commit 1329b29e",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Upstream ML-DSA verifier library whose MLDSA65Z/MLDSACore readZ code the enrolled reference extracts; credited in the artifact source header.",
+        "priority_evidence": "Public upstream repository pinned by enrollment PR #1057 before this submission."
+      }
+    ],
+    "discovery_basis": "Fresh enrollment PR #1057 (merged 2026-12-30T17:36Z) opened mldsa65-unpackz-evm with no prior rung; checked open PRs on MuncleUscles/pq-ratchets at build time (no competing PR on this target). Method: read the enrolled reference, inlined coefficients/mwindow at every call site, folded all SWAR constants to literals (verified arithmetically in python3), pointer-induction loop, compiled with solc 0.8.37+commit.f401782d (prague, optimize-runs 10000, metadata-hash none), calibrated by anvil wrapper frame-gas delta against the pinned reference under identical framing (14,970 vs 11,913), differential-tested 205 cases plus boundary calldata with zero mismatches. Tools: solc 0.8.37, Foundry anvil (prague), python3 differential harness."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa65-unpackz-inline.json",
+    "reproduce": "pnp check research/submissions/mldsa65-unpackz-inline.json validates the record and artifact; bytecode rebuilds from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --optimize --optimize-runs 10000 --metadata-hash none --no-cbor-metadata --bin-runtime); pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa65-unpackz-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5E558BD7778d2A66EAAE8f13892D52Cf59EEC21C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the inlining/constant-folding schedule, pointer-induction loop, anvil frame-gas calibration and differential corpus. Built with an AI coding agent under the contributor's direction. Upstream reference code is MIT-licensed (nconsigny/evm-pq-verifiers), credited in the source header."
+  },
+  "limitations": "Equivalence covers success flag and exact return data as established by evm-equivalence-v1; revert payloads and failure-path gas are not scored. The ~9,288 figure is a local meter-delta estimate pending pinned-checker measurement, far above the 1,500 hard bound, so deeper rungs remain open."
+}
