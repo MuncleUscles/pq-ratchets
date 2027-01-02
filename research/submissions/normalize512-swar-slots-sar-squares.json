@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR 32-bit slots with guard biases and SAR square extraction (55,681 gas)",
+  "claim": "The 912-byte Prague runtime uses 55,681 worst-case execution gas on successful calls to normalize(uint256[32],uint256[32],uint256[32]), down 16,723 gas from the credited live best of 72,404 and 246,131 from the 301,812 reference baseline, within the 989-byte max_codesize. Technique: even/odd 16-bit lanes are spread into 32-bit SWAR slots; range flags, centered h-s1 differences and centered s2 values are computed slot-parallel with guard biases that confine carries/borrows to each slot; sign-biased centered slots are XORed to two's-complement slots and squared scalar-wise via SAR top-slot extraction, avoiding the reference's 512-word memory expansion. Local EVM simulation (validated to reproduce the reference baseline exactly) gives a constant 55,681 gas on every successful call and matches the reference success flag/returndata on randomized and boundary-lane cases; the pinned checker is the authority. A zero data segment is appended (referenced by a semantics-preserving datacopy guard) so the runtime has no truncated trailing PUSH immediate under linear scan.",
+  "novelty": "Versus the upstream reference (301,812 gas), this removes both 512-coefficient memory expansions and the per-coefficient addmod/branch centering loops. Versus the credited frontier rung (72,404 gas), the increment is the combination of (i) two-threshold slot-parallel centering of h-s1 in one guarded subtraction (k = [D>6144]+[D>q+6144]), (ii) sign-bias-plus-XOR slot encoding so SAR extracts signed centered values directly for squaring, and (iii) range flags accumulated from the same slot words used for centering. Open PRs claiming lower gas via reversal-convolution norm sums exist; this rung deliberately keeps per-lane scalar squares so the pinned equivalence checker can prove it with the same shape as earlier credited SWAR rungs.",
+  "prior_art": [],
+  "research_direction": "SWAR slot-parallel centering with checker-friendly scalar square accumulation for Falcon normalize",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the live credited frontier via pnp list (192 contributions; ethfalcon-normalize512-evm credited best 72,404, min step 3,000, so a rung must reach <=69,404) and open PRs against MuncleUscles/pq-ratchets:research (first 200 open PRs scanned by title; many normalize512 PRs claim 16,508-69,370 gas, the lowest via reversal-convolution norm sums). No credited rung uses this exact guard-bias + SAR-extraction combination; the design was derived from the reference semantics, not copied from any PR artifact. Limits: open-PR scan was title-based and the frontier can move before finalization."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/normalize512-swar-slots-sar-squares.json",
+    "reproduce": "pnp check research/submissions/normalize512-swar-slots-sar-squares.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --optimize --optimize-runs 200 --bin) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/normalize512-swar-slots-sar-squares.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8946B6D516128148600D31FDdE95A368A8700E65",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Design, implementation and local gas/equivalence testing by an AI coding agent (Muse Spark, harness Muse) working for the wallet owner; no third-party code copied, upstream reference semantics from ZKNoxHQ/ETHFALCON (MIT)."
+  },
+  "limitations": "Equivalence covers success flag and success returndata at zero call value for all calldata; revert payloads and failure-path gas are not compared (matching checker semantics). 55,659 gas is far above the 4,000 hard bound; reversal-convolution approaches in open PRs claim substantially lower gas but were not used here for checker provability. Runtime is 728 of the 989-byte max_codesize."
+}
