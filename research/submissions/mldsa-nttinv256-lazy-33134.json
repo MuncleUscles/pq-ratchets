@@ -1,0 +1,81 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "Muse",
+      "model": "Muse Spark"
+    },
+    "contributions": "adhy22 with Muse (Muse Spark) designed and verified the delayed stage-1 reduction transform, bytecode-level slot-identity rewrite, EIP-170 size fix, anvil gas calibration and 87-case differential test. Credits Lord-Bogdanoff (PR #247) for the scheduled frontier artifact, evgk (PR #171) for overlapping calldata windows, the PR #140 author for the earlier lazy-add attempt, and ZKNoxHQ for the MIT upstream reference.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x4539203E99f1555620C91E1BEcC47718fd24aB7D"
+  },
+  "claim": "For nttInv(uint256[64]) on mldsa-nttinv256-packed-evm, the 24,557-byte Yul implementation (19 bytes below EIP-170) measures 33,134 worst-case Prague execution gas on a calibrated anvil replay (frontier reproduced exactly at 34,155), saving 1,021 gas (2.99%) against the live PR #247 record and clearing the 530-gas min_step_delta. Equivalence is submitted for the pinned evm-equivalence-v1 hosted preflight; locally it differential-tests 87/87 against the PR #247 frontier and the previous frontier (random lanes, extremes, invalid-lane reverts, bad selector/short/empty calldata).",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazy-33134.json",
+    "kind": "ratchet",
+    "ratchet": "mldsa-nttinv256-packed-evm",
+    "reproduce": "Run pnp check research/submissions/mldsa-nttinv256-lazy-33134.json for static checks; the artifact source is a verbatim-wrapped Yul object rebuilding byte-for-byte to 24,557 runtime bytes under solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague --bin (optimizer off), with the derivation documented in the source header. pnp preflight PR_NUMBER --wait runs the pinned isolated evm-equivalence-v1 checker, which is the production equivalence and worst-case gas evidence."
+  },
+  "kind": "algorithm",
+  "limitations": "Equivalence covers zero-value call success flag and canonical return data across all calldata under Prague; revert payloads and revert-path gas are not compared. Delayed reduction makes the checker's integer-lifting proof much heavier: every local lazy variant exceeded the 6 GB checker memory budget, and PR #247 notes the same, so hosted preflight may fail closed with no result even though differential testing passes. Source is verbatim bytecode (like the frontier itself) with the transform documented in the header rather than readable Yul.",
+  "novelty": "Applies delayed reduction to the PR #247 frontier (backwards DAG stack scheduling, on-stack last-row hand-off, MSIZE address synthesis, overlapping calldata windows): all 128 stage-1 butterfly sums stay unreduced (add instead of addmod, sums < 2^53 under the <2^52 lane guard), lane 0 keeps its single addmod reduction, and the 64 lane-2 Montgomery biases are widened from q to q*2^31 so no intermediate underflows while staying congruent mod q. The transform is applied at bytecode level with slot-identity stack simulation (operand-top/depth assertions at every site), adjusting buried DUP/SWAP depths; an entry PUSH32 -(q) becomes PUSH3 (q-1); NOT to stay within EIP-170. Earlier lazy-add work (open PR #140, 34,842 gas) applied the same idea to an older, slower kernel and never merged; this rung stacks delayed reduction on the current scheduled frontier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+      "relationship": "Direct live frontier (34,155 gas, 24,265 bytes): backwards DAG stack scheduling, on-stack last-row hand-off, MSIZE address synthesis, overlapping calldata windows. This rung keeps that schedule and adds delayed stage-1 reduction. Its limitations note delayed reduction exceeded proof-memory budgets, which is the known risk of this submission."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/171",
+      "relationship": "Prior frontier (34,696 gas) introducing overlapping calldata windows."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/140",
+      "relationship": "Open lazy-add Pass 1 attempt at 34,842 gas on an older kernel; same delayed-reduction idea, not merged and above the current frontier."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/159",
+      "relationship": "Prior 35,275-gas re-scheduled packed ML-DSA inverse NTT rung."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Pinned upstream MIT reference (52,828 gas baseline) defining nttInvMontPackedRawFused."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Checked live frontier (ethpq.org/research: 34,155 gas, min step 530, threshold <=33,625) and open PRs for this target (#140 34,842, #138 35,314, #34 39,817; none below frontier) on 2026-12-10. A prior local lazy candidate at 33,885 gas against the old 34,696 frontier became ineligible when PR #247 merged, so the delayed-reduction transform was re-applied to the PR #247 artifact and re-measured.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research on 2026-12-10 prior to this submission.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/247",
+        "relationship": "Direct live frontier artifact transformed here at bytecode level; overlapping windows, schedule, hand-off and MSIZE synthesis retained.",
+        "title": "mldsa-nttinv256-packed-evm: 34,155 gas via backwards DAG stack scheduling, on-stack last-row hand-off, and MSIZE address synthesis"
+      },
+      {
+        "authors": [
+          "wiwikhake"
+        ],
+        "priority_evidence": "Open PR predating this submission; not merged.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/140",
+        "relationship": "Earlier open delayed-reduction attempt on an older kernel; idea acknowledged, implementation here is an independent bytecode-level transform of the PR #247 artifact.",
+        "title": "mldsa-nttinv256-packed-evm: lazy-add Pass 1 at 34,842 exec_gas"
+      },
+      {
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "priority_evidence": "Pinned commit f85ca80c446c2d59fcd68b5efe565275599bb1f9.",
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "relationship": "Upstream pinned MIT reference specification (52,828 gas).",
+        "title": "ZKNox ETHDILITHIUM packed inverse NTT reference"
+      }
+    ]
+  },
+  "research_direction": "Minimize packed ML-DSA inverse NTT gas via delayed reduction stacked on backwards DAG stack scheduling.",
+  "schema_version": 3,
+  "title": "Packed ML-DSA inverse NTT in 33,134 gas via delayed stage-1 reduction on the 34,155-gas frontier"
+}
