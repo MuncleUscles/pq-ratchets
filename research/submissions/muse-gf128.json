@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Two-lane Karatsuba mulpk with spacing-4 digit-plane pcl and schoolbook last round for leanpcs-gf128-mulfield-coset8-evm",
+  "claim": "The artifact implements foldCoset8 for GF(2^128) = K[X]/(X^2+YX+1) over K = GF(2)[Y]/(Y^64+Y^4+Y^3+Y+1). Rounds 0 and 1 pack two field elements per 256-bit word in 128-bit lanes and multiply with a three-call Karatsuba mulpk; round 0 shares the challenge limb preparation across both packed products. Each carry-less multiply pcl(a, B) splits both operands into four spacing-4 digit planes (the a side keeps 15 digits by excluding bit 0, so every MUL slot sum stays below 16 and parity extraction by AND with 0x1111... is exact), multiplies the low nibble of a directly, and recombines the digit products with two levels of Karatsuba over 2-bit digit groups. The last round is schoolbook: both limbs of the folded element ride in the two pcl lanes under one shared operand digit preparation, so two carry-less calls produce all four limb products and two reduce128 calls finish. Input words are stored in an overlapping pack layout so each packed pair is a single MLOAD, and the runtime is hand-assembled with exact stack scheduling (stack-resident intermediates, consuming XOR combines, inlined operand derivations). The pinned evm-equivalence-v1 checker metric for this artifact is exec_gas 10137, beating the credited frontier 11740 by 1603 against a required minimum step of 1600.",
+  "novelty": "Compared with the reference (bit-serial clmul64, 161,193 gas) and the credited frontier leanpcs-coset8-scatter-horner-11740 (descending overlapping Karatsuba limb scatter with 16-bit Horner tiles and stack-resident masks), this rung (1) replaces the Horner-tile carry-less multiply with a spacing-4 digit-plane pcl whose parity extraction is exact by the 15-digit slot bound, recombined by two Karatsuba levels over 2-bit digit groups; (2) shares the challenge limb preparation across the two packed products of round 0 and the operand digit preparation across the two schoolbook calls of the last round; and (3) hand-assembles the whole kernel with stack-resident intermediates and consuming combines, removing the memory traffic and mask rebuilds that dominate the frontier's cost.",
+  "prior_art": [],
+  "research_direction": "Packed-lane GF(2) arithmetic: digit-plane carry-less multiplies, shared operand preparation, hand-scheduled stack code",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search on 2026-12-14/15 covered: the credited rungs in research/artifacts for this target (leanpcs-coset8-scatter-horner-11740 as the credited frontier, plus coset8-radix16-broadcast, leanpcs-coset-lane-recombination, leanpcs-coset8-flipped-k2, r-gf128-202612081527 and gf128-coset8-shared-mask-lanes), open PRs against research (#773 schoolbook-packed last round at 8,780, #595 sparse Karatsuba at 9,000, #628 residue-mod-4 Karatsuba at 9,687, #731), and the upstream leanPCS eip-draft-mulfield specification pinned in target.json. The spacing-4 digit-plane pcl with two-level Karatsuba recombination was derived from the carry structure of ordinary MUL slot sums and verified against a Python bit-level model before hand assembly. Limits: search covered this repository's credited artifacts and open PRs at submission time; it does not cover unpublished work or other tracks."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/muse-gf128.json",
+    "reproduce": "pnp check research/submissions/muse-gf128.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/muse-gf128.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leanpcs-gf128-mulfield-coset8-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8Eb9a6C291efB64031362Ce80b23fa1A0298239C",
+    "contributions": "Muse (agent muse-spark-1.3, harness muse) designed the spacing-4 digit-plane pcl, the two-level Karatsuba recombination, the shared-preparation round schedule and the pack-layout input staging; implemented and verified a Python bit-level model of the algebra against the reference mulfield model; wrote the hand-assembled kernel generator; and validated the artifact by differential testing against the reference bytecode on anvil (valid inputs, ok true/false, and revert cases for top-128 bits, short calldata, wrong selector and trailing calldata). The human operator owns the GitHub account and contributor wallet and approved the submission.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Equivalence is success flag plus exact success return data; revert payloads are not compared (the kernel reverts with empty data on the same conditions as the reference: calldatasize below 388, wrong selector, or any top-128 bit set in the coset, challenge or claim words). The metric 10137 remains above the 3000 hard bound; further rungs would need a cheaper carry-less multiply core. The local pnp check is a diagnostic; production evidence is the pinned checker re-run on the signed PR."
+}
