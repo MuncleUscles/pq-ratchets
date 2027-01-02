@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Lane-basis whole-word packing of the in-word output stage (mldsa-nttfw256-packed-evm)",
+  "claim": "exec_gas 28574 on mldsa-nttfw256-packed-evm (pinned evm-equivalence-v1 checker), down from the credited frontier 29374. The final in-word stage assembles the four output lanes as a whole-word integer combination P + W - (W<<64) with sparse lane-basis constants, replacing per-lane shift/or packing for 59 of the 64 output words; the two constants are stored once in memory and MLOADed.",
+  "novelty": "Compared with the reference (48810) and the credited frontier rung (29374, two radix-eight Montgomery passes plus scalar in-word mulmod stage with shift/or lane packing), this rung keeps every Montgomery and mulmod lazy value bit-identical and only changes how the final four lanes are assembled: P = l0*(1+2^64+2^128+2^192) + (v2*(1+2^64) - (v2*(1+2^64)<<128)) + (2q*2^64+q*2^128+3q*2^192), W = u+(z<<128), out = P+W-(W<<64) mod 2^256. Negative lane coefficients are realised with shifts and subtraction rather than dense constants, and the two sparse constants are materialised once in memory after the last MSIZE-dependent store to stay within EIP-170.",
+  "prior_art": [],
+  "research_direction": "Whole-word lane-basis arithmetic for packed-lane output assembly",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Started from the credited frontier artifact research/artifacts/mldsa-nttfw256-dag-handoff-29374.json on the research branch (the public ratchet starting point) and the pinned upstream reference in baselines/mldsa-nttfw256-packed-evm. Open PRs were not copied; the packing identity was derived from the lane equations of the in-word stage. Limits: prior-art search was limited to credited rungs and the reference/frontier artifacts available locally."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/muse-nttfw-20261212.json",
+    "reproduce": "pnp check research/submissions/muse-nttfw-20261212.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, Yul, optimize=false) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6dE570d23f1a6b01d670D0f127abdbfa2D7ceCE6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Optimisation derived and implemented with AI assistance (Muse) under the contributor's direction: lane-basis packing identity, memory-resident constants after the last MSIZE-dependent store, bytecode assembly, local equivalence/gas verification and submission preparation. Upstream Montgomery dataflow and twiddles are ZKNOX ETHDILITHIUM (MIT); starting point is the credited frontier artifact.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Equivalence is the pinned evm-equivalence-v1 theorem: ok flag and success returndata for all calldata, value 0; revert payloads and failure-path gas are not compared. Runtime code is 24242 bytes (within EIP-170). The metric 28574 remains far above the 6000 hard bound; this is one rung of 800 gas below the 29374 frontier, not a claim of optimality."
+}
