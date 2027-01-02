@@ -1,0 +1,38 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 66,510 gas via scalar memwindow lanes, ADDMOD-centered diff",
+  "claim": "The artifact reaches 66,510 exec_gas on ethfalcon-normalize512-evm (locally measured; credited frontier 72,404, min step 3,000), using scalar memwindow lanes, a one-addition SWAR range word for s1/hashed, per-lane s2 range counting, ADDMOD-centered diff lanes and scalar squares. Equivalence is for the pinned evm-equivalence-v1 checker to prove.",
+  "novelty": "Compared with the credited memwindow rung (72,404 gas), diff lanes are centered with m=(h-a+6144) mod q - 6144 via a single ADDMOD instead of ADDMOD plus a conditional subtract. Earlier revisions of this PR used SWAR magnitude/convolution constructions (45,785 gas) and word-parallel s2 range words (64,785-68,263 gas) that made the equivalence checker run out of memory (hosted preflight SIGKILL, no verdict), so this checker-friendly scalar construction is used. Runtime is 867 bytes, within the 989-byte cap.",
+  "prior_art": [],
+  "research_direction": "scalar memwindow lanes with ADDMOD-centered diff",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512 memwindow rung at 72,404 gas",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Credited frontier rung this construction is compared against; no source copied.",
+        "priority_evidence": "Credited in pnp list as pr-219 at 72,404 exec_gas."
+      }
+    ],
+    "discovery_basis": "Checked credited frontier via pnp list (72,404, PR #219) and open PR titles on 2026-12-15; many open PRs claim lower gas with related SWAR techniques, so this rung may be superseded before credit. Construction derived independently from the reference semantics; no open-PR source was copied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-slots.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-slots.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-slots.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfEBE0957B7b80FA2Aaa7e43FFFbe691a78d219D8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted (Muse) design, hand assembly via the Python generator embedded in artifact.source, local differential testing against the reference semantics (47 cases), and local checker run."
+  },
+  "limitations": "Equivalence is at zero call value as enrolled; revert payload is empty like the reference wrapper path checked by the corpus. Failure-path gas is not the metric. Open PRs already claim lower values, so credit depends on review order and the live frontier at settlement."
+}
