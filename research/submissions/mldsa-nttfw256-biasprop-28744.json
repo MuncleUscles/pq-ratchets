@@ -1,0 +1,41 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,744 gas via single-site bias propagation",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (credited frontier) to 28,744 (-630 gas, clearing the 490-gas minimum step) at 24,093 runtime bytes (smaller than the frontier), output bit-exact including lazy packed lanes and canonical-input revert behavior.",
+  "novelty": "Single butterfly site lane bias raised 2q to 15q; 115 packed + 44 sub-bias downstream bias additions deleted while carried bias covers them; 32 output words restored by subtracting carried packed bias; no fold compensation and no memory-slot constants, keeping the artifact smaller and simpler than the frontier for the symbolic checker.",
+  "prior_art": [
+    {
+      "reference": "mldsa-nttfw256-dag-handoff-29374 (29,374 gas frontier)",
+      "relationship": "Starting DAG frontier improved by bias propagation."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference and twiddles."
+    }
+  ],
+  "research_direction": "Lazy-bias propagation in packed ML-DSA forward NTT",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Local bias-propagation optimization of the credited 29,374-gas frontier artifact (mldsa-nttfw256-dag-handoff-29374), verified on anvil and a local EVM interpreter against the frontier on random canonical inputs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-biasprop-28744.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-biasprop-28744.json rebuilds the exact 24,093-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague); pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Locally verified: anvil exec gas 28,744 vs frontier 29,374, identical outputs on 200 random canonical inputs.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xe37418dbE6Bf32429eA26dCb3eDa1D7DE185a938",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Bias-propagation bytecode transformation and local verification.",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    }
+  },
+  "limitations": "Equivalence covers success flag and return payload on valid inputs as checked by evm-equivalence-v1, not revert payload bytes. Runtime remains above the 6,000-gas hard bound; further rungs remain."
+}
