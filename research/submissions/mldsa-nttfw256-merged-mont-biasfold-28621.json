@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,621 gas via merged Montgomery constant and output bias fusion",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (frontier mldsa-nttfw256-dag-handoff-29374) to 28,621 (-753 gas, clearing the 490-gas minimum step by 263 gas) at 24,101 runtime bytes, by merging the Montgomery QINV constant into each twiddle multiplier at all 192 reduction sites and folding the odd-lane output biases into one packed constant at egress.",
+  "novelty": "At each packed Montgomery site, m=((x*zeta)&M32*QINV)&M32 is replaced by m=(x*((zeta*QINV) mod 2^32))&M32. Lazy NTT lane values are far below 2^32, so x*K has no cross-lane carry into the low-32 fields and m is identical; t=x*zeta and the rest of the frontier DAG schedule, guards, bias handling and egress are unchanged (term-preserving). This removes one opcode per site (192 sites, 576 gas). Mask operand uses DUP(k+1) where the frontier used DUPk, with a literal mask push at the 10 DUP16 sites; revert jump target updated for the new code length. Egress: odd output lanes carry a +2q bias; instead of two scalar PUSH 2q/ADD pairs per word, the four lanes are ADD-packed without bias and one packed constant (2q<<64)|(2q<<192), stored once at memory 0x840 before the first final word, is added to the packed word. This is an exact modulo-2^256 identity (packing ORs become ADDs), saving a further 177 gas net of setup.",
+  "prior_art": [
+    {
+      "reference": "mldsa-nttfw256-dag-handoff-29374 (29,374 gas frontier)",
+      "relationship": "Previous live frontier; improved by 753 execution gas via merged Montgomery constants at every reduction site and output bias fusion at egress, keeping its backwards DAG schedule and on-stack hand-off."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Merged Montgomery constant (twiddle-folded QINV) for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Scripted term-preserving rewrite of the frontier artifact: extracted its 192 Montgomery sites, folded QINV into each zeta multiplier, reproduced frontier 29,374 and candidate 28,621 gas in a local EVM simulator, verified output equality against the reference bytecode on random and edge inputs and revert behaviour on invalid inputs, and verified byte-for-byte source rebuild with solc 0.8.37 Prague."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-merged-mont-biasfold-28621.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-merged-mont-biasfold-28621.json rebuilds the exact 24,101-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xab857f85a7d4de174741cdea9b4b2025ef3105a9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "muse"
+    },
+    "contributions": "Implemented merged-Montgomery-constant and output-bias-fusion rewrite of the 29,374-gas frontier for mldsa-nttfw256-packed-evm, verified gas, correctness against reference, and byte-for-byte rebuild with solc 0.8.37 Prague."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. The 28,621-gas runtime remains above the 6,000-gas hard bound."
+}
