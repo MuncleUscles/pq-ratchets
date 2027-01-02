@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 54,878 gas via SWAR range flags, carry-free SWAR difference, MOD centering",
+  "claim": "Full n=512, q=12289 ETHFALCON normalization normalize(uint256[32],uint256[32],uint256[32]) (selector 0x254db0af) executes in 54,878 worst-case Prague EVM execution gas with 707 bytes of MIT-licensed Yul runtime (<=989-byte cap, pinned solc 0.8.37). This is 17,526 gas below the live 72,404-gas credited frontier (PR #219), clearing the 3,000-gas min_step_delta. Revert iff any s1/hashed lane >= q; return false iff any s2 lane >= q or centered norm > 34,034,726.",
+  "novelty": "Checker-friendly redesign replacing this PR's earlier ADDMOD subset variant (69,073 gas, hosted preflight SIGKILL deterministically, incl. run 49965947125): (1) SWAR range flag per packed word, bad |= (w | (w + 0x4fff..)) & 0x8000.., since lane >= 12289 iff lane + 20479 sets bit 15 (cross-lane carry only when a lane is already >= 45057, hence already bad); separate revert (s1/hashed) and false (s2) accumulators. (2) Carry-free SWAR difference D = (hashed + 0x3001..) - s1, lane = q + (hashed - s1) with no cross-lane borrow for in-range lanes. (3) Memory-window AND extraction mload(32-2j)/mload(64-2j) & 0xffff, no SHR extraction and no ADDMOD anywhere. (4) MOD reduction only on the 512 difference lanes, m = lane mod q, centered c = m - gt(m,6144)*q; s2 lanes use the same GT fold without MOD, squares accumulated branchlessly. Independently written readable Yul (unoptimized), scheduled constants resident across the 32-word loop.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent at 72,404 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Open PR at 52,622 gas with passing hosted preflight in the SWAR-difference/MOD/AND checker-friendly family; this variant is independently written and scheduled, cites that family, and measures 54,878 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/858",
+      "relationship": "Open PR at 53,838 gas, MOD/AND memory-window variant with passing hosted preflight; same checker-friendly family, independently written here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/828",
+      "relationship": "This PR's earlier GT+biased-ADDMOD subset-4 variant at 69,073 gas failed hosted preflight by checker SIGKILL deterministically; replaced by this redesign."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization with checker-friendly SWAR/MOD/AND bytecode.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines ABI, q=12289, norm bound, 989-byte cap.",
+        "priority_evidence": "Pinned baseline target."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+        "title": "52,622 gas SWAR/MOD/AND normalize512 with passing preflight",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Established checker-friendly family (SWAR difference, MOD reduction, AND extraction); cited, not copied.",
+        "priority_evidence": "Open PR with passing hosted preflight."
+      }
+    ],
+    "discovery_basis": "Derived after this PR's ADDMOD variant SIGKILLed in hosted preflight: removed ADDMOD and SHR extraction entirely, adopted SWAR range flags + carry-free SWAR difference + MOD centering, wrote readable unoptimized Yul from the reference semantics, compiled byte-for-byte with pinned solc 0.8.37, and differentially validated against reference semantics on 464 cases (random valid/full-16-bit/small-norm, lane edges 0/1/6144/6145/12288/12289/32768/45057/65535 at positions 0/1/15/16/255/511 for all three polynomials, wrong selector, extra calldata): returndata and revert identical; worst-case gas 54,878 by exact opcode histogram plus memory expansion in a simulator calibrated to the 72,404-gas incumbent."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-modswar-54878.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-modswar-54878.json with the pinned evm-equivalence-v1 checker to rebuild the MIT Yul source with solc 0.8.37 to the exact 707-byte runtime, prove equivalence to Reference.sol, and verify 54,878 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5909dc19456ed9E6D87Eae28B1D382163365B864",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Independently written SWAR-range/SWAR-difference/MOD-centering Yul redesign after ADDMOD variant checker SIGKILL, differential validation, and gas accounting, with AI assistance. Checker-friendly family prior art PR #855/#858 cited."
+  },
+  "limitations": "Standalone normalize frame only, n=512 q=12289, Prague evm-equivalence-v1 metric, 989-byte cap. Deployment/calldata gas and NTT stages out of scope."
+}
