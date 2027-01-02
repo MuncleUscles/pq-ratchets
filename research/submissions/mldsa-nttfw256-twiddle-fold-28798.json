@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: 28,798 gas via twiddle-folded Montgomery reduction on the DAG frontier",
+  "claim": "Reduces mldsa-nttfw256-packed-evm worst-case Prague execution gas from 29,374 (merged frontier) to 28,798 (-576 gas, clearing the 490-gas minimum step by 86 gas) at 24,383 runtime bytes, verified by evm-equivalence-v1.",
+  "novelty": "Folds the Montgomery qinv multiply into the twiddle: per 64-bit lane, m = (x * W') & m32 with W' = (w * qinv) mod 2^32 precomputed, since low-32 bits of x*W' equal x*w*qinv mod 2^32. Lane bounds (x < 13q < 2^27 in both radix-8 passes, W' < 2^32) keep lane products below 2^59, so no inter-lane carry. Each of the 192 packed Montgomery reductions drops from 14 ops/50 gas to 13 ops/47 gas. Applied on top of the 29,374-gas backwards-DAG-scheduled frontier; guards, final in-word MULMOD stage, and lazy output representative are unchanged and bit-exact.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets merged frontier mldsa-nttfw256-dag-handoff-29374 (29,374 gas)",
+      "relationship": "Direct ancestor: backwards DAG stack scheduling, on-stack hand-off, MSIZE synthesis. This rung changes only the Montgomery reduction term in all 192 reductions."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #103 (twiddle-folded Montgomery reduction, 29,975 gas, open)",
+      "relationship": "Earlier twiddle-fold attempt above the then-frontier; the fold identity is related, the contribution here is applying it on the DAG-scheduled frontier with lane-bound proof and measured -576 gas."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHDILITHIUM@f85ca80c446c src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream pinned reference implementation and Montgomery twiddle constants."
+    }
+  ],
+  "research_direction": "Twiddle-folded Montgomery reduction for packed ML-DSA forward NTT on Prague EVM",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/98145db/research/submissions/mldsa-nttfw256-dag-handoff-29374.json",
+        "title": "mldsa-nttfw256-packed-evm: 29,374 gas via backwards DAG scheduling and on-stack hand-off",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Direct merged frontier supplying the DAG-scheduled packed Montgomery dataflow transformed here.",
+        "priority_evidence": "Merged into MuncleUscles/pq-ratchets:research prior to this submission."
+      }
+    ],
+    "discovery_basis": "Opcode-level analysis of the merged 29,374-gas frontier: 192 identical Montgomery reductions at 50 gas each; folding qinv into the twiddle saves 3 gas per reduction with lane-bound carry proof."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-twiddle-fold-28798.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-twiddle-fold-28798.json rebuilds the exact 24,383-byte runtime with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin) and runs local evm-equivalence-v1; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x28984F07cB787080c5c96348d2117193ad70afD1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse agent for Adink721: twiddle-fold Montgomery transform of the merged frontier, lane-bound analysis, anvil + harness verification (203 valid cases bit-identical, invalid lanes revert identically)."
+  },
+  "limitations": "Equivalence covers success flag and return payload on all valid inputs as checked by evm-equivalence-v1, not revert payload bytes or revert-path gas. Margin above the minimum step is 86 gas; a competing rung below 28,884 before merge would supersede this. Runtime remains above the 6,000-gas hard bound."
+}
