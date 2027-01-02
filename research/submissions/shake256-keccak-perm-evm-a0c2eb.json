@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Unrolled single-round Keccak-f[1600] EVM assembly slice with stack-resident Chi",
+  "claim": "Reduces worst-case exec_gas on shake256-keccak-perm-evm from 71,420 to 8,973 (87.4% reduction, saving 62,447 gas) under Prague EVM semantics within 1,909 runtime bytes (<= 2,048-byte limit) while preserving full input/output equivalence with KeccakPermReference.",
+  "novelty": "Replaces Solidity memory-array loops, bounds checks, and bit-by-bit RC LFSR loops with a single-branch 3-round loop containing an unrolled round body: stack-resident Theta column parities, fused Theta-apply + Rho + Pi rotations with a persistent 64-bit mask on stack, row-wise register-resident Chi, and a branchless 6-word masked lookup for RC[roundOffset + r].",
+  "prior_art": [],
+  "research_direction": "Compact EVM bytecode optimization for 3-round Keccak-f[1600] slice",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/shake256-keccak-perm-evm/Reference.sol",
+        "title": "shake256-keccak-perm-evm Reference.sol",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "baseline reference implementation for 3-round Keccak-f[1600] slice",
+        "priority_evidence": "Pinned reference contract defining input/output packing, revert conditions, and round semantics."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/AGENTS.md",
+        "title": "pq-ratchets AGENTS.md",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "target specification and ratchet rules",
+        "priority_evidence": "Defines Policy v8 ratchet rules, 71,420 gas baseline, 720 min step, and 2,048-byte max_codesize limit."
+      }
+    ],
+    "discovery_basis": "Inspected pq-ratchets README, AGENTS.md, pnp inspect, and pnp list; confirmed no prior credited rung exists on shake256-keccak-perm-evm."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/shake256-keccak-perm-evm-a0c2eb.json",
+    "reproduce": "pnp check research/submissions/shake256-keccak-perm-evm-a0c2eb.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "shake256-keccak-perm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4A6F57DC09e43678Edd35F4ED198D18d6aA2FF7d",
+    "contributions": "Authored and verified the optimized runtime bytecode artifact and local equivalence/gas checks for shake256-keccak-perm-evm."
+  },
+  "limitations": "Covers functional equivalence (success/revert behavior and 224-byte return payload) and worst-case execution gas under pinned Prague semantics within the 2,048-byte runtime limit; uses empty 0x revert payloads instead of Solidity Error(string) messages, and remains above the 2,000-gas hard bound."
+}
