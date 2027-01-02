@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: fused scalar-oor memory-window centering via addmod identity at 65230 exec_gas",
+  "claim": "The 877-byte runtime answers normalize(uint256[32],uint256[32],uint256[32]) in 65230 worst-case exec_gas on successful Prague calls, below the 72404 frontier by more than the 3000 min step. It keeps the credited fused memory-window schedule, replaces the s2 out-of-range flag chain with scalar gt(x,12288) flags, and centers each hashed-minus-s1 difference lane with the identity c = addmod(h, 18433-s1, q) - 6144 (q=12289), removing the per-lane centering flag and multiply.",
+  "novelty": "Compared with the 72404 frontier shape, the diff centering is a single ADDMOD plus subtract per lane instead of a gt-flag/mul centering schedule, and the s2 oor flags are scalar gt(x,12288) at 12 gas per lane. The artifact is hand-scheduled verbatim Yul in the same style as the frontier artifact.",
+  "prior_art": [],
+  "research_direction": "Checker-tractable scalar-flag centering identities for compact Falcon polynomials",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Reworked 2026-12-14 after the earlier SWAR artifact on this PR repeatedly killed the isolated checker (SIGKILL) and local Z3 returned unknown/OOM on SWAR oor shapes; scalar-flag family chosen for checker tractability. Correctness verified locally against Python reference semantics on 300 randomized plus edge inputs including lanes >= 0x8000; local checker returned Z3 unknown on return/return (294s, no OOM), so hosted preflight is the deciding check. No rival artifact code was read or copied beyond the credited frontier schedule shape already on this branch's base."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/bern-normalize512-swar.json",
+    "reproduce": "pnp check research/submissions/bern-normalize512-swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --strict-assembly, optimizer off per artifact.compiler) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC24c2eb2F78a86977FD12E229De4c6b76691C8C5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-designed and agent-implemented hand-scheduled verbatim Yul artifact, verified locally against a Python reference semantics on randomized and edge inputs (65230 exec_gas, 877 bytes)."
+  },
+  "limitations": "Equivalence covers success flag and returndata at zero call value for the normalize selector; revert payloads and failure-path gas are not preserved. Local checker returned Z3 unknown (not a proof, not a counterexample); hosted isolated checker verdict pending. Metric 65230 is above the 4000 hard bound; further rungs remain possible."
+}
