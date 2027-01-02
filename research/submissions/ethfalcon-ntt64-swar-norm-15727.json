@@ -1,0 +1,42 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 15,742 gas, single-JUMPI deferred guard, no MSIZE constant",
+  "claim": "ethfalcon-ntt64-norm-evm exec_gas improves from 19,392 to 15,742 (saving 3,650, min step 3,650) with equivalent behavior.",
+  "novelty": "Proof-easier revision: deferred guard folded into validation accumulator (single JUMPI total), no MSIZE-as-constant (MSIZE only frontier append stores; packing PUSH1 64 SHL), scalar validation/norm funded by CODESIZE=q (12,289-byte padding), norm-flag fold into first leaf residue ADD-chain, 12 intermediate NTT values stack-resident / 16 stored. No SWAR correction, packed validation, shifted load, overlapping store, packed inner product, DIV or MOD.",
+  "prior_art": [],
+  "research_direction": "Scalar norm/validation fusion into NTT gather for lattice verification kernels, funded by code-size-as-modulus",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/246",
+        "title": "Credited ethfalcon-ntt64-norm-evm frontier at 19,392 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Live frontier artifact whose NTT/leaf code is retained; norm and s-validation replaced.",
+        "priority_evidence": "Credited record pr-246 in pnp list on 2026-12-13."
+      }
+    ],
+    "discovery_basis": "Frontier 19,392 PR #246. Prior candidates this PR all checker-failed: SWAR timeout, scalar stack-resident Z3 unknown (15,731), frontier-aligned Z3 unknown (15,735), no-stack-resident Z3 unknown (15,736). This revision removes MSIZE-as-constant and one branch (single JUMPI). 891-case local equivalence testing."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-swar-norm-15727.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-ntt64-swar-norm-15727.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xec81535EF369FF773A50Ff513731Fc7094005398",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Agent Muse (Muse Spark) performed frontier analysis, scalar norm/validation and CODESIZE=q design, bytecode implementation, local gas measurement and equivalence testing; submitted under wallet 0xec81535EF369FF773A50Ff513731Fc7094005398 for GitHub account Zyuukt."
+  },
+  "limitations": "Gas 15,742 return / 15,740 revert incl. deferred guard failure, exact locally, margin 0 under step bound; guard success/return matches frontier, guard-failure gas differs (deferred). 891 reference cases + differentials vs frontier/c4/c8/c9, solc rebuild byte-identical."
+}
