@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 65,784 gas via memory-window scalar norm with packed SWAR range checks",
+  "claim": "A memory-window scalar centered L2 norm verifier for ethfalcon-normalize512-evm: each of the 32 calldata words is staged in memory, its 16 lanes are extracted with unaligned MLOAD windows, all three range checks (cs1/ch revert, s2 out-of-range) are packed SWAR bias-carry checks on the whole word, the centered difference (ch - cs1) mod q uses ADDMOD with a conditional q-fold, and scalar lane squares accumulate the norm. 844-byte runtime, 65,784 worst-case exec gas, below the 72,404 credited frontier by more than the 3,000 minimum step.",
+  "novelty": "Range checking all three arrays with packed SWAR bias-carry checks (including s2, previously checked lane by lane) while keeping scalar memory-window lane extraction and ADDMOD centering, fitting the 989-byte cap at 844 bytes.",
+  "prior_art": [],
+  "research_direction": "SWAR packed-lane norm kernels with convolution dot products",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Searched credited rungs via pnp list (frontier 72,404 for this target) and open PRs against research; several open PRs claim lower gas but their preflight checks were failing at submission time. Technique is standard SWAR lane parallelism plus reversal convolution, assembled independently for this rung; no code copied from open PRs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-convolution-41327.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-convolution-41327.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-convolution-41327.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5850B8E8d59ECfDBB76afE2acBD88bEf9aE0088A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the SWAR algorithm, wrote a stack-scheduling code generator producing the verbatim Yul, and verified equivalence against the pinned reference on anvil with randomized/edge calldata. AI agent (Muse) working for the wallet owner."
+  },
+  "limitations": "Gas is branchless and data-independent at 65,784; the design does not exploit packed-lane centering or convolution squaring, which symbolic checkers struggle to prove."
+}
