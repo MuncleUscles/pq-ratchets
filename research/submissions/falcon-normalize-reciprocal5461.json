@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon normalization at 61,448 local gas using packed reciprocal reduction and scalar squares",
+  "claim": "A 605-byte Yul runtime measures 61,448 successful execution-frame gas under Prague on EthereumJS and pinned Anvil v1.7.1. It agrees with the reference on all 20 public corpus inputs and 94 further deterministic test cases. This is 10,956 gas below credited PR 219 (72,404). The uncredited PR 207 is faster at 46,088, but its packed convolution was replaced with scalar squares to make verification less complex. Hosted equivalence and exact worst-case certification remain required.",
+  "novelty": "For every integer 0 <= x <= 30,721, floor(x / 12,289) equals floor(5,461*x / 2^26). One packed integer MUL, SHR and 2-bit-per-slot mask extract eight independent quotients from 32-bit slots, followed by one subtraction of 12,289 times the packed quotient. The candidate then sums eight ordinary scalar squares of the centered coefficients. Each variable-by-variable MUL contains a single coefficient, avoiding the cross-coefficient nonlinear product of the prior complemented convolution. The packed difference and range flags are attributed to their original authors.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/207",
+      "relationship": "Direct source base by M1kuW1ll. Retains the biased residue setup, packed difference construction and range flags. Replaces repeated conditional-q corrections with a bounded reciprocal and the packed convolution with scalar squares."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/199",
+      "relationship": "Earlier packed modular difference and mixed input range flags inherited through PR 207."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+      "relationship": "Earlier reversed-lane integer product investigated in the first local candidate. The submitted revision instead uses scalar squares to avoid cross-coefficient products in the symbolic proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Latest credited comparator in the retrieved public frontier snapshot, 72,404 execution gas. Replayed locally on the same public corpus."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream normalization behavior and MIT copyright. All original source attribution is preserved."
+    }
+  ],
+  "research_direction": "Reduce full Falcon-512 normalization cost with exact bounded reciprocal arithmetic in packed 32-bit lanes.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/207",
+        "title": "Complemented-product Falcon normalization",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Direct source base by M1kuW1ll. Retains the biased residue setup, packed difference construction and range flags. Replaces repeated conditional-q corrections with a bounded reciprocal and the packed convolution with scalar squares.",
+        "priority_evidence": "Open PR head ef3c2debbb20b36966a2813130e424861a919f0b was retrieved before this work."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/199",
+        "title": "Packed differences and range flags",
+        "authors": [
+          "phee24"
+        ],
+        "relationship": "Earlier packed modular difference and mixed input range flags inherited through PR 207.",
+        "priority_evidence": "Public source and prior contributions reviewed before preparation."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Credited normalization frontier",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Latest credited comparator in the retrieved public frontier snapshot, 72,404 execution gas. Replayed locally on the same public corpus.",
+        "priority_evidence": "Public model-stats.json snapshot generated 2026-12-10T10:34:15.228Z lists PR 219 at 72,404 gas."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "Pinned ETHFALCON normalization",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Pinned upstream normalization behavior and MIT copyright. All original source attribution is preserved.",
+        "priority_evidence": "Public source and prior contributions reviewed before preparation."
+      }
+    ],
+    "discovery_basis": "Reviewed the pinned target, public credited frontier and open competing PRs. Exhaustively checked the reciprocal on all 30,722 scalar inputs and 245,776 packed lanes, then replayed the full public corpus on revm and compared outputs with the reference and predecessors."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize-reciprocal5461.json",
+    "reproduce": "Run pnp check research/submissions/falcon-normalize-reciprocal5461.json and pnp preflight PR_NUMBER --wait. Compiler solc 0.8.37+commit.f401782d, Yul optimizer enabled, runs 1, Prague. The reproduction package includes exact reciprocal interval checks and scalar-model, EthereumJS and pinned Anvil concrete tests. Hosted proof remains pending.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-219-3d2781a20643-8c345de32925",
+      "use": "Credited predecessor supplies the exact 72,404-gas comparator for this enrolled upstream normalization target.",
+      "importance": "Establishes the prior credited execution-cost frontier and the 3,000-gas minimum step."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x563cee6e12a9c42f925d0a7946c1154c81f4e94d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "For eser07, Codex derived the bounded reciprocal and packed-lane argument, adapted the attributed PR 207 biased residue setup, introduced a scalar-square schedule, rebuilt with pinned solc and ran local concrete regressions. Earlier packed difference and range validation techniques are attributed above.",
+    "agent": {
+      "model": "gpt-6.1-sol",
+      "harness": "codex",
+      "workflow": "Bounded reciprocal derivation, exhaustive arithmetic checks, concrete EVM replay"
+    }
+  },
+  "limitations": "No equivalence proof or production certificate has been obtained. The earlier 42,376-gas convolution candidate was killed with SIGKILL during hosted checking; this scalar-square revision is intended to simplify that proof. Native Z3 loading is blocked by Windows Application Control. Concrete finite tests cannot establish the maximum across all feasible paths. Measurements exclude deployment, intrinsic/calldata costs, nonzero call value and revert payloads. The live frontier must satisfy the minimum step at registration and finalization."
+}
