@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA inverse NTT packed: pure F8 diagonal + interval bias elimination",
+  "claim": "Artifact reaches exec_gas at most 31773 on mldsa-nttinv256-packed-evm (local minievm 31847, frame-equivalent approx 31746; runtime 21505 bytes) via pure F8+diagonal factorization of pass2/pass3 and interval bias elimination, DAG-scheduled straight-line code with pass3 pin7 constants in 6 of 8 groups to shrink code for the equivalence solver.",
+  "novelty": "Pass2/pass3 matrices factored as D*F8 (5 mont butterflies/group), interval [lo,hi] tracking eliminates bias ADDs 12->8/group in both passes.",
+  "prior_art": [],
+  "research_direction": "Packed ML-DSA inverse NTT micro-optimization",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited rungs via pnp list checked 18 Dec 2026; frontier 32303, required <=31773."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-puref8-interval-bias.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttinv256-puref8-interval-bias.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttinv256-puref8-interval-bias.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xE4fe487A6Aef0f96D0B6B0294960Fc7B73aa94eB",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Coding agent optimization session 18-19 Dec 2026."
+  },
+  "limitations": "Local check only; equivalence covers success flag and returndata, not revert payloads or failure-path gas. Source is verbatim Yul of the generated straight-line code; generator alg_build_full4.py documented in source header."
+}
