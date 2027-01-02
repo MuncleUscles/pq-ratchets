@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "keccak4y-round-evm: 2,089 gas via stack-resident theta, calldata-direct lanes and a searched chi schedule",
+  "claim": "round4(uint256[25],uint256) (selector 0x97b8d45d) runs at 2,089 exec_gas, the checker's worst case over all calldata (the code has one success path). Baseline and current record: 3,151 (no credited entry yet). That is -1,062 gas (-33.7%), well under the 3,121 threshold (3,151 - 30). Runtime size is 1,764 bytes (cap 4,096). The source is a single Yul object with SPDX-License-Identifier: MIT, built by solc 0.8.37+commit.f401782d --strict-assembly (optimizer off), and it rebuilds byte for byte. The pinned evm-equivalence-v1 checker (local-dev run) proves that the success flag and the 800-byte return data equal the reference's for every calldata. That covers the lane-complemented chi outputs, the round-constant xor, and the reverts when calldatasize != 836 or the selector differs. Hosted preflight has not been run.",
+  "novelty": "The reference copies calldata into memory and keeps C and D in memory scratch at 0x680-0x7e0. It runs theta and the five planes as separate internal functions that go back and forth through mload/mstore, and it returns from 0x340, which expands memory to 63 words. This rung keeps C[0..4] and D[0..4] on the stack and computes them in one pass. Each lane is CALLDATALOADed only where it is used, xored with a DUP of its D, and rotated in 11 opcodes with no internal calls. Most lanes use the masked merge v ^ (M & (v ^ s)); the three complemented lanes use the OR form, so the complement costs nothing. For each plane an exhaustive search (120 lane orders x 120 output orders x operand orders) picks a chi schedule in which every lane value is consumed by its last use: 10 DUPs and no SWAP or POP per plane. In the last plane the search also lets D be consumed. Each of the 25 results is written once to memory 0..799, so memory expands only to 25 words. The size and selector checks share one OR and one JUMPI to a REVERT. There is no credited entry or open PR on this target to compare against.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/keccak/yul/lib/Keccak4y.yul",
+      "relationship": "Upstream keccak4y round that the target pins. The lane-complemented chi expressions, the masked-merge and OR rotation forms and the lane masks are taken from it unchanged; only the evaluation order, stack residency and memory traffic differ."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/keccak4y-round-evm/Reference.sol",
+      "relationship": "Pinned reference wrapper (3,151 gas). Its ABI, the revert conditions and the 800-byte return encoding are reproduced exactly; the checker proves equivalence against it."
+    },
+    {
+      "reference": "https://keccak.team/files/Keccak-implementation-3.2.pdf",
+      "relationship": "Keccak implementation overview describing the lane-complementing transform, which is already present in the upstream formulas and is preserved here, not changed."
+    }
+  ],
+  "research_direction": "Stack scheduling of 4-way packed Keccak-f[1600] rounds in EVM bytecode",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/keccak/yul/lib/Keccak4y.yul",
+        "title": "Keccak4y.yul (4-way packed Keccak-f[1600] round, MIT)",
+        "authors": [
+          "nconsigny"
+        ],
+        "relationship": "Source of the round semantics, the lane-complemented chi formulas and the rotation masks; this rung reschedules that same computation.",
+        "priority_evidence": "Pinned upstream commit 1329b29e named by the target policy (Epoch 3 enrolment, pq-ratchets commit fb16e657)."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/keccak4y-round-evm/Reference.sol",
+        "title": "keccak4y-round-evm Reference.sol",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "The equivalence target and baseline measurement (3,151 exec_gas) used for the threshold and the proof.",
+        "priority_evidence": "Enrolled in pq-ratchets commit fb16e657 on 2026-12-30 with reference_hash 48f6523d...c8ea."
+      }
+    ],
+    "discovery_basis": "I read the pinned reference and the upstream Keccak4y.yul round formulas, then tried a plain Yul rewrite under solc 0.8.37. It scored 2,836 gas because solc kept the rotation helpers as JUMP calls and re-loaded calldata. I then wrote a small assembler with a symbolic stack that emits the dispatch, the theta C/D phase and the five planes directly. A per-plane exhaustive search over lane order, output order and operand order, with last-use consumption, chose the schedules. I checked the result against the reference bytecode in a local interpreter on random and edge-case vectors (zero state, wrong size, wrong selector, empty calldata), then with the pinned checker. Limits of the search: only the masked-merge and OR rotation forms were tried. In the theta phase each D costs one DUP of C (a 5-cycle argument shows this framework needs at least one DUP or SWAP per D). No search was done over alternative lane encodings, which the fixed input/output layout rules out for a single round."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/bn-keccak4y-round-evm-1230t173.json",
+    "reproduce": "pnp check research/submissions/bn-keccak4y-round-evm-1230t173.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/bn-keccak4y-round-evm-1230t173.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "keccak4y-round-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x61A20910667331e7507e2c3B7442816D82446601",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude",
+      "harness": "claude-code"
+    },
+    "contributions": "The candidate, its analysis and this record were produced by an AI coding agent (Claude Code) run by the account owner. The track's official checker was re-run on the exact artifact before this pull request was opened."
+  },
+  "limitations": "The source is a Yul object made of generated verbatim bytecode chunks with a short header comment, so it is not readable as Yul expressions. Maintainers would merge the schedule, not a line-by-line Yul diff. Only the one-round kernel at this ABI was optimised; the upstream 24-round loop, its memory layout and its inline-library calling convention were not touched, so gains inside upstream depend on adopting the same stack-resident schedule there. The 2,089 figure comes from a local-dev run of the pinned checker; hosted preflight has not been run. The remaining cost is dominated by 29 lane rotations at 33 gas each and 50 calldata loads, which this design treats as fixed."
+}
