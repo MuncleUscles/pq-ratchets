@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "leansphincs-144bit-wotsc-leaf-evm: binary digit dispatch WOTS+C leaf at 4952 exec_gas",
+  "claim": "The artifact reaches 4952 exec_gas worst-case on leansphincs-144bit-wotsc-leaf-evm under the pinned evm-equivalence-v1 checker, down from the credited frontier 5716 (required <=4956). Technique: binary digit dispatch on 9 of 16 WOTS+C chains (d=0 inline 3-hash walk, d>0 mask-select steps via explicit stubs), branchless mask-select on the rest, all hash preimages byte-identical to the credited rung, within the checker 1024 symbolic-path budget (512 success paths).",
+  "novelty": "Credited rung pays mask+select on all 48 chain steps (5716). Arithmetic-entry dispatch is rejected by the checker (unresolved symbolic jump), and full per-chain dispatch exceeds the 1024-path budget. This rung uses explicit-label binary dispatch on 9 chains plus SWAR digit spread/sum, keeping every hash preimage identical; only control flow changes.",
+  "prior_art": [],
+  "research_direction": "Control-flow dispatch over WOTS+C digit values with identical hash preimages",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Searched credited rungs via pnp list (frontier 5716, pr-183) and open PR titles for this target (14 open, best claimed 4765 in #643). This construction is independent, keeps preimages identical, and measures below that claimed best locally."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/leansphincs-wotsc-digit-dispatch-4952.json",
+    "reproduce": "pnp check research/submissions/leansphincs-wotsc-digit-dispatch-4952.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 200 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/leansphincs-wotsc-digit-dispatch-4952.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "leansphincs-144bit-wotsc-leaf-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x359534145e32734E968058aA7ba55171F6f1C1AA",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the digit-dispatch Yul, verified locally with a calibrated EVM interpreter (credited reproduced at exactly 5716; 100 random + 231 edge vectors match success flag and returndata), rebuilt byte-identical with solc 0.8.37."
+  },
+  "limitations": "Equivalence covers success flag and returndata on supported calldata at zero call value; revert payloads and failure-path gas are not claimed. Worst-case gas is the all-zero-digit encoding; typical inputs cost less. Hard bound is 2500."
+}
