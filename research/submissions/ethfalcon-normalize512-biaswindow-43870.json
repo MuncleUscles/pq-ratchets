@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 46,230 gas via packed-compare difference centering",
+  "claim": "The full n = 512, q = 12289 ETHFALCON centered L2 norm verifier (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 46,230 worst-case Prague EVM execution gas with 743 bytes of runtime code, clearing the 46,476 required bound (frontier 49,476 minus 3,000) by 246. Difference digits d = hashed + broadcast(12289) - s1 are centered by packed compare with zero MOD: cond1 = ((d + broadcast(26623)) >> 15) & broadcast(1) marks d >= 6145 and cond2 = ((d + broadcast(14334)) >> 15) & broadcast(1) marks d >= 18434, so u = d + broadcast(6144) - 12289*(cond1+cond2) has lanes 6144 + centered_signed in [0, 12288]; the centered square sum is recovered as sum(u^2) - 12288*sum(u) + 16*6144^2 per group. The s2 path centers each lane in GT form c = gt(x, 6144)*12289 - x. This replaces the earlier bias-MOD design on this PR, whose isolated checker was SIGKILLed before merit judgment; the packed form removes all 1,024 bias-MOD piecewise terms. Differential testing against a scalar oracle passes, and the Yul source rebuilds the bytecode byte-for-byte with solc 0.8.37 Prague, optimizer off.",
+  "novelty": "Packed-compare centering of the difference path: two broadcast add/shift/and compares per 16-lane group replace per-lane window MOD plus bias centering, with a horizontal-sum correction recovering centered squares from shifted lanes u = 6144 + centered_signed. No MOD anywhere; s2 keeps scalar GT centering. Implementation is an own assembler; paired-window and bias prior art were read but this construction does not use window products.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #999 (49,476 gas, credited)",
+      "relationship": "Credited frontier. Paired-window mathematics read as prior art; implementation written independently."
+    },
+    {
+      "reference": "MuncleUscles/pq-ratchets PR #919 (46,766, closed), PR #938 (46,381, open), PR #1020 (46,375, open), PR #770 (~46,010, open)",
+      "relationship": "Open/closed lower claims below gate, none credited at check time 24 Dec 2026; bias/SWAR centering class read from titles and preflight conclusions."
+    },
+    {
+      "reference": "ZKNoxHQ/ETHFALCON@5d60fa17 src/ZKNOX_falcon_core.sol (MIT)",
+      "relationship": "Upstream pinned reference semantics."
+    },
+    {
+      "reference": "own PR #864 (64,599, open)",
+      "relationship": "Earlier own candidate, superseded by this design; not closed by this submission."
+    }
+  ],
+  "research_direction": "Packed-compare centered-norm verification for Falcon-512 on Prague EVM",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/999",
+        "title": "ETHFalcon normalization at 49,476 gas with paired prefix and suffix windows",
+        "authors": [
+          "kethcode"
+        ],
+        "relationship": "Credited frontier; paired-window mathematics prior art.",
+        "priority_evidence": "Merged/credited 22 Dec 2026."
+      }
+    ],
+    "discovery_basis": "On 2026-12-24 rechecked MuncleUscles/pq-ratchets main 3084be5f2e44 (protocol pin 19787f3c1af2b281d9c8ca262c1372dcdf1781c6) and research 03dfcb5aa3f4 via GitHub API: credited frontier ethfalcon-normalize512-evm is 49,476 gas (PR #999 merged), min_step_delta 3,000, required <= 46,476. Open lower claims PR #1020 (46,375), PR #938 (46,381), PR #770 (~46,010) were open and unmerged; own earlier PR #864 (64,599) open. No open-PR code was copied; implementation written independently and differentially tested."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-biaswindow-43870.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-biaswindow-43870.json rebuilds the 743-byte runtime from artifact.source with solc 0.8.37+commit.f401782d Prague, optimizer off, byte-for-byte; concrete EVM simulator calibrated exactly to credited PR #999 (49,476) measures 46,230 worst-case valid gas; differential oracle cases pass including center/boundary/invalid lanes.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8D008a725A3201F19CE5Cd45cFD9B30DB6e3A71f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent (Muse Spark) working for the owner of the GitHub account inescz-cyber, who directed the work and approved submission under protocol pin 19787f3c1af2b281d9c8ca262c1372dcdf1781c6 on 2026-12-24. Paired odd/even bias-window centering design D: concrete simulator calibrated exactly to PR #999 (49,476) and PR #919 (46,766) measures 43,870 worst-case gas, 964-byte runtime rebuilt byte-for-byte with solc 0.8.37 Prague, 43-case differential test against a scalar oracle passes. Local checker did not complete within VM resources; hosted pinned preflight decides."
+  },
+  "limitations": "Equivalence covers success flag and exact success return data at zero call value; revert payloads and failure-path gas are not compared. The earlier bias-MOD head on this PR was checker-SIGKILLed (not merit-judged); this packed-compare head is designed to remove that piecewise MOD form, but hosted checker survival is the evidence that counts."
+}
