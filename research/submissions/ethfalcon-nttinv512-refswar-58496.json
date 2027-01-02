@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-nttinv512-evm: 58,496 gas via reference-form dual-parity SWAR ingress over the four-lane lazy inverse NTT",
+  "claim": "Degree-512 packed ETHFALCON inverse NTT kernel (ethfalcon-nttinv512-evm, q = 12289, nttInv(uint256[32])) executes in 58,496 worst-case Prague EVM execution gas with 2,348 bytes of MIT-licensed Yul runtime bytecode (<= 2,378-byte cap, rebuilt byte-for-byte by pinned solc 0.8.37+commit.f401782d --strict-assembly --evm-version prague, optimizer off). This cuts 6,395 gas (-9.86%, clearing the 5,900-gas min_step_delta by 495 gas) below the live 64,891-gas frontier and 531,886 gas (-90.09%) below the 590,382-gas baseline. The valid path is straight-line with a single ingress branch, so 58,496 is the gas of every successful call; equivalence to the pinned reference (success flag and 1,024 return bytes for all calldata at zero value) is for the pinned evm-equivalence-v1 checker to prove in hosted preflight.",
+  "novelty": "Ingress-only replacement, kernel untouched, shaped for the checker's lifting. The merged 64,891-gas frontier checks even lanes by an OR-accumulated SWAR carry test acc |= (w & H) + J (H = 0xffff0000.. even-lane mask, J = 0xcfff0000..) and odd lanes by 8 scalar GT/MSTORE8 flag-byte checks per calldata word (about 261 gas/word) because the lifting needs explicit odd-lane facts. An earlier all-lane sign-bit ingress on this PR (57,517 gas) timed out the hosted checker (1500s, not judged), as did the other open claims. This revision instead uses the reference falcon_checkCompactRange's own dual-parity SWAR form for both parities: acc |= ((w & H) + J) | (((w >> 16) & H) + J) per calldata word in a 4-word unrolled loop, keeping the frontier's even half and final acc & ~H branch verbatim. A lane x carries into the next 32-bit slot iff x + 0xcfff >= 0x10000 iff x >= q = 0x3001; the slot maximum 0xffff + 0xcfff < 0x20000, so no carry crosses slots and the check is lane-exact. The four-lane lazy kernel bytes of the frontier are relocated verbatim (delta -21, only literal code-address PUSH2 immediates shifted; the twiddle coincidence 0x0443 untouched), and the kernel entry stack constants, memory (last calldata word at 0x80, zeros elsewhere) and MSIZE = 192 are bit-identical to the frontier. Local evidence: ingress lemma brute-forced exact on 1,074,021 word cases; 161 full cases match the frontier bytecode on success flag and return bytes and match an independent Python transcription of Reference.sol on valid inputs (zero/ones/max-valid/sequence/60 random/single-lane boundary values q-1, q, q+1, 0x7fff, 0x8000, 0xb001, 0xffff at 11 positions, plus 20 raw-invalid); 9 calldata shapes (empty/selector-only/short/exact/extra/bad selector) match the frontier; a local Prague EVM simulator calibrated to measure the frontier at exactly 64,891 measures this candidate at a constant 58,496 on the valid path.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-nttinv512-fourlane-64891.json",
+      "relationship": "Live credited frontier for ethfalcon-nttinv512-evm at 64,891 gas (transposed four-lane 64-bit lazy inverse NTT, split even-SWAR / odd-scalar range check). This rung reuses its kernel verbatim (relocated, credited here), keeps its even-lane SWAR half and final mask, and replaces only the odd scalar checks with the reference's odd SWAR half, cutting 6,395 gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/488",
+      "relationship": "Open pull request on the same target claiming 57,944 gas via a SWAR sign-bit borrow ingress over the same frontier kernel (title scanned 2026-12-14; its code was not read or copied; its hosted preflight failed). This candidate claims 58,496 with a reference-form ingress chosen for checker liftability over raw gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/577",
+      "relationship": "Open pull request on the same target claiming 58,546 gas (group4 hi-facts frontier kernel, title only; hosted preflight failed). Other open claims scanned by title on 2026-12-14: #479 58,661, #604 58,768, #589 58,863, #597 58,912, #569 58,944; none was read or copied."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-nttinv512-evm/target.json",
+      "relationship": "Pinned target definition: ZKNoxHQ/ETHFALCON@5d60fa17 _ZKNOX_NTTINV_vectorized with falcon_checkCompactRange (MIT), 590,382-gas baseline, 5,900-gas min_step_delta, 2,378-byte max_codesize, SPDX MIT enforced."
+    }
+  ],
+  "research_direction": "Minimize ETHFALCON-512 inverse NTT Prague gas under the 2,378-byte cap via a checker-liftable reference-form SWAR ingress.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-nttinv512-fourlane-64891.json",
+        "title": "ethfalcon-nttinv512-evm: 64,891 gas via a transposed four-lane 64-bit lazy inverse NTT with one reduction per coefficient and a lane-exact range check",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Live frontier whose kernel bytecode is relocated verbatim and whose split range check this rung replaces.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (head abb22b45050d at submission time)."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_NTT_falcon.sol",
+        "title": "ZKNOX_NTT_falcon.sol inverse NTT",
+        "authors": [
+          "ZKNoxHQ contributors"
+        ],
+        "relationship": "Upstream _ZKNOX_NTTINV_vectorized and falcon_checkCompactRange pinned by target.json (MIT); the ingress here mirrors falcon_checkCompactRange's dual-parity SWAR expression.",
+        "priority_evidence": "Pinned upstream commit 5d60fa17 in baselines/ethfalcon-nttinv512-evm/target.json."
+      }
+    ],
+    "discovery_basis": "On 2026-12-14 re-scanned live MuncleUscles/pq-ratchets: research abb22b45050d, frontier 64,891 (fourlane-64891), rung threshold <= 58,991. Open PRs on this target by title: #488 57,944, #577 58,546, #479 58,661, #604 58,768, #589 58,863, #597 58,912, #569 58,944 (claims unverified, code not read). This PR's first head (all-lane sign-bit ingress, 57,517) and the competing open ingress claims all failed hosted preflight by checker timeout (1500s, not judged); the ingress was therefore redesigned to the reference's own dual-parity SWAR form, keeping the frontier's even half, final mask and kernel entry state, and verified locally as described in novelty. SWAR carry range tests are a known technique; no priority is claimed for the technique in general."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-nttinv512-refswar-58496.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-nttinv512-refswar-58496.json rebuilds the 2,348-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer off) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker (protocol 93453dc) on the exact PR bytes to prove equivalence and measure worst-case Prague exec_gas, claimed here as 58,496 from a local simulator calibrated on the frontier's exact 64,891.",
+    "ratchet": "ethfalcon-nttinv512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x74b5B7dce8c9ED4A303b208e82b3B988fDe0C56f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Designed, generated and tested by an AI coding agent (Muse Spark 1.3) working for the owner of the GitHub account zxxc840525616, who directed the work: the checker-friendly reference-form dual-parity SWAR ingress redesign after the all-lane sign-bit head timed out hosted preflight, the verbatim relocation of the credited frontier kernel, the brute-force ingress lemma check (1,074,021 word cases), the differential tests against the frontier bytecode and an independent Reference.sol transcription (161 full cases, 9 calldata shapes), and the local gas measurement. The inverse NTT kernel is the merged fourlane-64891 frontier's, credited in prior_art; upstream arithmetic is ZKNox ETHFALCON (MIT)."
+  },
+  "limitations": "Equivalence covers the success flag and the 1,024 return bytes for every calldata at call value 0; revert payloads (empty in both) and the gas of reverting calls are not compared. The metric is the worst-case Prague execution gas of the frame; deployment cost, calldata gas, the forward NTT and the rest of Falcon verification are out of scope. The source is a Yul object whose code is verbatim blocks of generated bytecode, not structured Yul, and the generator is not part of the artifact. The 58,496 figure is a local measurement (simulator calibrated to the frontier's exact 64,891) until the hosted pinned checker confirms it; the ingress is shaped to mirror the reference check and the frontier's lifted even half, but hosted checker liftability is only proven by preflight. 58,496 gas is far above the 12,000-gas hard bound and no optimality is claimed. Parallel open rungs on this target may move the frontier first, in which case this rung no longer clears the minimum step."
+}
