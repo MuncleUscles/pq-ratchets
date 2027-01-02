@@ -1,0 +1,98 @@
+{
+  "attribution": {
+    "contributions": "Rebuilt the PR #188 record keeping its two-loop structure (Pass A then Pass B per word) with the per-lane s2 range check changed from LT+ISZERO+OR to LT+AND with a persistent good-bit, removing 1,152 gas vs the 77,264-gas record. Verified against the PR #188 record on 5 corpus inputs plus 400 random/edge inputs (0 mismatches) at 76,112 gas. This is 1,848 gas above the 74,264 ratchet threshold, so it is pushed as a discriminator, not as a creditable record: the merged single-loop form at 74,786 gas failed hosted preflight identically, and this variant isolates whether the merged loop structure caused the verifier failure.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xFC032C736c71Dc5b8C2CFf2746Ba43131712d67c"
+  },
+  "claim": "The ethfalcon-normalize512-evm runtime executes in 76,112 worst-case execution gas on every successful Prague call within 916 runtime bytes (cap 989). This reduces execution gas by 1,152 against the credited 77,264-gas PR #188 frontier, which is SHORT of the 3,000-gas min_step_delta: the 74,264-gas ratchet threshold is missed by 1,848 gas, so this rung is NOT creditable as a record and is submitted as a discriminator to test the hosted verifier path after the merged single-loop form at 74,786 gas failed preflight identically (isolated verifier, empty stdout, 74 seconds). It is 225,700 gas (74.78%) below the 301,812-gas upstream reference (ZKNoxHQ/ETHFALCON@5d60fa17f98fc1ca5f1791d9145c5d81a18b6152). The single-file MIT-licensed Yul source rebuilds byte-for-byte with pinned solc 0.8.37+commit.f401782d (--strict-assembly, optimizer disabled). Concrete verification: 5 corpus inputs plus 400 random/edge inputs match the PR #188 record exactly (0 mismatches). Full symbolic equivalence under evm-equivalence-v1 is pending hosted preflight: the local Z3 run cannot fit this kernel on a 6 GB VM.",
+  "dependencies": [
+    {
+      "id": "pr-188-535ffa5efc90-c6d3bde9012c",
+      "importance": "Establishes the prior 77,264-gas frontier this variant undercuts by 1,152 gas (short of the 3,000 min step).",
+      "use": "Direct 77,264-gas frontier on ethfalcon-normalize512-evm whose fused Pass B + SWAR validation, 16-lane unrolling, and negative-bias centering are preserved, including its two-loop structure; only its per-lane s2 range check is changed from LT+ISZERO+OR to LT+AND with a persistent good-bit."
+    },
+    {
+      "id": "pr-156-caadcff6ed69-dbbeaf2e9e75",
+      "importance": "Establishes the earlier 80,293-gas frontier in the chain this rung extends.",
+      "use": "80,293-gas frontier on ethfalcon-normalize512-evm whose negative-bias centering and scalar s2 range check are preserved through PR #188."
+    },
+    {
+      "id": "pr-126-e34e5e5598d2-ee8946a008fc",
+      "importance": "Supplies the centered-square algebraic form.",
+      "use": "Establishes the conditional negative-bias signed-square norm reduction for Z3 compatibility."
+    }
+  ],
+  "evidence": {
+    "artifact_path": "research/artifacts/ethfalcon-normalize-swar-passb.json",
+    "kind": "ratchet",
+    "ratchet": "ethfalcon-normalize512-evm",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize-swar-passb.json rebuilds the MIT-licensed Yul runtime with pinned solc 0.8.37+commit.f401782d, proves equivalence with evm-equivalence-v1, and measures 76,112 worst-case execution gas."
+  },
+  "kind": "algorithm",
+  "limitations": "Measures standalone normalize execution frame gas at zero callvalue; full ETHFALCON signature verification involves separate NTT, hashing, and decoding steps. Gas 76,112 is 1,848 gas ABOVE the 74,264 ratchet threshold (77,264 minus the 3,000 min step), so this rung cannot be credited as a record; it is pushed only as a discriminator to test the hosted verifier path. Local symbolic equivalence under evm-equivalence-v1 was not completed: the pinned Z3 checker was OOM-killed on a 6 GB VM, so equivalence currently rests on 405-input concrete verification; hosted preflight is the pending full check.",
+  "novelty": "Keep the two loops of PR #188 unchanged and replace each per-lane range check (LT, ISZERO, OR, 9 gas per lane-check) with (LT, AND) accumulating a good-bit that starts at 1 and is ANDed with every lane result, with one ISZERO at each group init (persistent oor slot to good) and one ISZERO at each group end (good to bad) before storage. Stack depths are identical to PR #188 at every corresponding op, so all DUP/SWAP indices stay valid. The per-lane form keeps the Int-lifting profile of the known-passing PR #188 record, unlike the per-word SWAR check, whose 32 opaque BV2Int terms made the joint query unliftable and OOM-killed the isolated checker. Saves 1,152 gas vs PR #188 (measured on anvil). This variant is a discriminator: the merged single-loop form at 74,786 gas failed hosted preflight identically, so keeping PR #188's loop structure isolates whether the merged loop caused the verifier failure.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+      "relationship": "Direct 77,264-gas frontier (ethfalcon-normalize-fused16). Retained its fused Pass B + SWAR validation, 16-lane unrolling, signed-square negative-bias centering, and two-loop structure; only the Pass B per-lane s2 range check is changed from LT+ISZERO+OR to LT+AND with a persistent good-bit."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+      "relationship": "80,293-gas frontier (falcon-normalize-pair-schedule). Retained its signed-square negative-bias centering and scalar s2 range check structure as the baseline that PR #188 fused."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+      "relationship": "Introduced the conditional negative-bias signed-square identity reused across all 1,024 coefficients."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound."
+    }
+  ],
+  "problem": "pq-ratchets",
+  "provenance": {
+    "discovery_basis": "Read the credited PR #188 record and artifact in full, profiled its Pass B loop (34,272 gas, per-lane LT+ISZERO+OR range check). The first replacement, a per-word SWAR check at 70,119 gas, OOM-killed the isolated checker: a standalone lifter test showed the SWAR form leaves 32 opaque BV2Int fallback terms the Int solver cannot decide, forcing bit-blasting of the whole joint formula. Rebuilt as a per-lane LT+AND form, which lifts cleanly like PR #188. A merged single-loop version of it at 74,786 gas then failed hosted preflight identically (74 seconds, empty checker stdout), so this rung keeps PR #188's two-loop structure to isolate whether the merged loop caused the failure. Verified the built variant against the PR #188 record on 5 corpus inputs plus 400 random/edge inputs with 0 mismatches. Checked the live frontier with pnp list before building; no newer normalize512 record existed.",
+    "mode": "extension",
+    "sources": [
+      {
+        "authors": [
+          "hrishikeshio"
+        ],
+        "priority_evidence": "Credited 77,264-gas frontier.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "relationship": "Direct 77,264-gas frontier. This rung keeps the fused Pass B + SWAR validation, 16-lane unrolling, and two-loop structure and replaces only the Pass B per-lane s2 range check with LT+AND accumulating a persistent good-bit.",
+        "title": "Falcon-512 normalization in 77,264 gas via fused Pass B + SWAR"
+      },
+      {
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "priority_evidence": "Credited 80,293-gas frontier.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+        "relationship": "Direct 80,293-gas frontier whose negative-bias centering and scalar s2 range check are preserved.",
+        "title": "Falcon-512 normalization in 80,293 gas with paired range flags"
+      },
+      {
+        "authors": [
+          "pixelcircuits"
+        ],
+        "priority_evidence": "Credited 84,026-gas ancestor.",
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+        "relationship": "Introduced the conditional negative-bias signed-square identity reused across all 1,024 coefficients.",
+        "title": "Signed-square centering"
+      },
+      {
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "priority_evidence": "Pinned upstream reference.",
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound.",
+        "title": "ETHFALCON Falcon-512 normalization"
+      }
+    ]
+  },
+  "research_direction": "Per-lane LT+AND Pass B range check in PR #188's two-loop structure",
+  "schema_version": 3,
+  "title": "Falcon-512 normalization in 76,112 gas via two-loop AND Pass B range check"
+}
