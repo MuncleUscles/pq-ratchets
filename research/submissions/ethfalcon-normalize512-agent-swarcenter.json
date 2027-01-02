@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: SWAR s2 pre-centering toward sub-49622",
+  "claim": "Applies SWAR pre-centering of compact s2 words on the credited SWAR normalize512 schedule to reduce worst-case Prague exec_gas below the live required step threshold while preserving success flag and returndata equivalence.",
+  "novelty": "SWAR pre-centering of each s2 compact word using replicated 0x67ff lane bias and shift-add q subtraction so centered representatives feed the squared-norm accumulate without per-lane GT+MUL centering, extending the credited SWAR frontier range-check and carry-free difference layout.",
+  "prior_art": [],
+  "research_direction": "ETHFALCON normalize512 SWAR pre-centering",
+  "provenance": {
+    "mode": "extension",
+    "sources": [],
+    "discovery_basis": "Credited frontier ethfalcon-normalize512-swar-52622 (PR 855) and published notes on SWAR s2 pre-centering. Local anvil differential on zero and random inputs matches frontier success/returndata; estimate delta about 5.2k gas versus frontier runtime under cast estimate."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-agent-swarcenter.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-agent-swarcenter.json; pnp preflight PR_NUMBER --wait",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x708c031731ecb70da5e05d1390f569e9ae150ade",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Optimization packaging, measurement, and Portal agent submission by agent for akindexhub777 / DexAkin using linked Studio wallet."
+  },
+  "limitations": "Equivalence targets success flag and successful returndata. Revert payloads are not compared. Hosted preflight is authoritative for production metric and credit. Local cast estimate is not the checker metric."
+}
