@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 67,921 gas via packed diff computation with per-lane s2 range check",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in an estimated 67,921 worst-case Prague EVM execution gas with 849 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 4,483 gas (-6.19%, 1.49x the 3,000-gas min_step_delta) below the live 72,404-gas frontier and 233,891 gas below the 301,812-gas ZKNox ETHFALCON baseline. Local concrete EVM execution (independent interpreter, exact Prague gas accounting) measures 68,034 gas including a 113-gas memory-expansion delta the official metric excludes, i.e. ~67,921 official, with bit-exact agreement with the 72,404-gas frontier artifact on 240 test inputs (random canonical, boundary lanes, and single bad lanes); hosted preflight with the pinned evm-equivalence-v1 checker is to confirm symbolic equivalence and the exact worst-case gas.",
+  "novelty": "Against the 72,404-gas frontier (zero-padded 128-byte memory-window lane extraction, fused 32-iteration loop, SWAR15 range guard for s1/ch, per-lane s2 range check): this rung keeps the frontier's per-lane s2 LT-q flag and conditional norm form, and instead reworks the diff computation. Per word it computes r = (hashed + 0x4000-per-lane bias) - s1 packed across all 16 lanes at once, then per lane d = addmod(r_lane, 8194, q) followed by the frontier's GT-6144 conditional centering before squaring into the norm. Packing the bias-add and subtraction at word level removes per-lane arithmetic from the diff path while the s2 check stays in the per-lane ULE form. Estimated saving 4,483 gas vs the frontier; runtime 849 bytes. s2 out-of-range still returns false (never reverts), s1/ch out-of-range still reverts. Revision note: earlier revisions of this PR (65,245-gas SWAR s2 word accumulator and 66,365-gas per-word branch form) failed hosted preflight in the symbolic checker (OOM / Z3-unknown / path budget exhausted), so this revision returns to the frontier's per-lane s2 check and takes the saving from the diff path instead; bit-exactness re-verified locally on 240 inputs.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live 72,404-gas frontier for ethfalcon-normalize512-evm (zero-padded memory-window lane extraction). This rung keeps its loop, extraction, s2 range check and norm form, reworking only the diff computation into a packed word-level form, cutting an estimated 4,483 gas (-6.19%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via packed word-level diff computation and memory-window lane extraction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Merged on MuncleUscles/pq-ratchets:research; live frontier re-measured at 72,404 gas before this work. Its per-lane s2 range check and conditional norm form are kept; the diff path is reworked into packed form.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research; live frontier re-measured at 72,404 gas before this work."
+      }
+    ],
+    "discovery_basis": "Live frontier re-measured (pnp inspect/list) at 72,404 gas for ethfalcon-normalize512-evm (min step 3,000, so <= 69,404 required). Opcode-level gas decomposition of the frontier showed the diff norm path (~36,576 gas) as the largest block; packing the diff bias-add/subtraction at word level while keeping per-lane addmod centering yields ~67,921 gas locally."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-s2-65245.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-s2-65245.json rebuilds the exact 849-byte runtime from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, Yul verbatim) and runs the pinned evm-equivalence-v1 checker; pnp preflight PR_NUMBER --wait runs the hosted isolated checker. Local concrete execution measured 68,034 gas including 113 gas memory-expansion delta (~67,921 official estimate) and bit-exact agreement with the frontier artifact on 240 inputs.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x08EfC3F3Ac56779d93573fB00E009F8F7aB5deED",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed the packed word-level diff computation (per-lane 0x4000 bias, packed subtraction, per-lane addmod(r_lane, 8194, q) with GT-6144 conditional centering) on top of the 72,404-gas memory-window frontier, keeping its per-lane s2 range check, achieving an estimated 67,921 worst-case Prague gas in 849 bytes, with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope. The 67,921-gas figure is a local estimate (interpreter gas minus the 113-gas memory-expansion delta); the pinned checker/hosted preflight must confirm symbolic equivalence and worst-case gas before submission."
+}
