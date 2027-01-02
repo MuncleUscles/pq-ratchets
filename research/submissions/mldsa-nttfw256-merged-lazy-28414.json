@@ -1,0 +1,81 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed: merged Montgomery constants + lazy pass-3 reduction, 28,414 exec_gas",
+  "claim": "Artifact reaches 28,414 exec_gas on mldsa-nttfw256-packed-evm (live frontier 29,374, min_step 490), removing 960 gas: merged Montgomery constants at all 192 reductions (-576) and lazy pass-3 mulmod elimination (-384). Runtime 24,575 bytes, within EIP-170.",
+  "novelty": "Compared with the credited frontier rung (29,374), every Montgomery reduction folds the twiddle into the constant m=(x*(w*QINV mod 2^32))&M32, and the pass-3 v1=mulmod(l3,w0,q) is kept unreduced as t1=l3*w0 because both consumers are mulmods, with the second input l1+q-v1 evaluated as l1+14*q^2-t1 (l3<=13q, w0<q, so t1<13q^2 and positivity holds). Output packing keeps the frontier SHL/OR combine unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "Credited frontier mldsa-nttfw256-dag-handoff-29374: schedule, guards and packing tail this rung builds on."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Merged/twiddle-folded Montgomery constant technique published on nttinv (also open PRs #262/#456/#525/#560/#656/#710/#728/#735): technique reuse with attribution, not their artifacts."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Upstream nttFwMontPackedFused (MIT): dataflow and twiddles."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/563",
+      "relationship": "Distinct angle: #563 uses packed-output combine and #399/#463 affine egress; this rung keeps the frontier packing tail unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/586",
+      "relationship": "Distinct angle: #586 exact-zeta and #302/#314 bias propagation are not used; this rung merges all 192 reductions and adds lazy pass-3 mulmod elimination."
+    }
+  ],
+  "research_direction": "EVM bytecode gas optimization of packed ML-DSA NTT forward transform",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "Credited frontier mldsa-nttfw256-dag-handoff-29374",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Supplies the 29,374-gas frontier schedule, guards and packing tail this rung builds on.",
+        "priority_evidence": "Credited rung on research branch, rescanned 2026-12-14."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX nttFwMontPackedFused (MIT)",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream dataflow and twiddles for the packed ML-DSA NTT forward transform.",
+        "priority_evidence": "Pinned Epoch 2 upstream commit f85ca80c."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "Open nttinv rung using merged Montgomery constants",
+        "authors": [
+          "pnp.fun contributors"
+        ],
+        "relationship": "Published merged/twiddle-folded Montgomery constant technique reused here with attribution; artifact not copied.",
+        "priority_evidence": "Open PR rescanned 2026-12-14, along with #262/#563/#586 for collision check."
+      }
+    ],
+    "discovery_basis": "Rescanned open PR titles and claims on mldsa-nttfw256-packed-evm on 2026-12-14; live frontier 29,374, best open claim #586 at 26,033 with hosted preflight checker SIGKILL. Search limits: title/claim sampling, not a full diff audit of every open PR."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-merged-lazy-28414.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-merged-lazy-28414.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttfw256-merged-lazy-28414.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xDD7EA725C85a24f3fBcBA9DCf2E7e339d65CDeA2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Built the candidate Yul from the credited frontier artifact: merged Montgomery constants, lazy pass-3 reduction, local EVM differential testing, solc 0.8.37 byte-identical rebuild. AI-assisted (Muse Spark via Muse harness)."
+  },
+  "limitations": "Equivalence is judged by the pinned evm-equivalence-v1 checker on the reference interface; failure-path gas and revert payloads beyond the reference behaviour are not claimed. Local differential testing (254 valid inputs, 11 behaviour cases) matched the reference byte-for-byte, but the hosted checker is the authority. This rung beats the live frontier by 960 but does not beat lower open claims that are still stuck in preflight."
+}
