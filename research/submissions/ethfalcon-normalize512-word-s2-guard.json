@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 66,228 gas via one packed word guard for s2 ranges",
+  "claim": "The ethfalcon-normalize512-evm kernel (normalize(uint256[32],uint256[32],uint256[32]), q = 12289, 16-bit lanes) uses at most 66,228 execution gas on successful Prague zero-value calls in 816 runtime bytes under the 989-byte cap. This is 6,176 gas below the credited 72,404-gas frontier and clears the 3,000-gas minimum step by 3,176 gas. The change replaces all 512 per-lane s2 range comparisons with 32 SWAR word tests, one per compact word, while preserving the exact success flag and successful returndata. Local evm-equivalence-v1 diagnostics are to be confirmed by hosted preflight.",
+  "novelty": "The credited frontier expands s2 inside a 32-iteration loop and tests every 16-bit lane separately with LT/ISZERO/OR, costing 18 gas per lane plus accumulator shuffles. This rung keeps the same zero-padded memory-window extraction and norm accumulation, but checks a whole compact word at once: ((w & 0x7fff...) + 0x4fff...) | w has bit 15 set in a lane exactly when that lane is >= q, so anding with ~0x7fff... yields a nonzero word iff any of the 16 lanes is out of range. The guard is computed once per word, or-ed into the existing accumulator, and the 16 per-lane tests plus their stack choreography are deleted. The net saving is 6,176 gas: 7,872 gas of removed lane tests minus 1,504 gas for the 32 word guards and accumulator updates.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded 128-byte memory-window lane extraction). This rung keeps that layout and replaces its per-lane s2 range comparisons with one packed word guard."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned ZKNox ETHFALCON@5d60fa17 baseline (301,812 gas), the 989-byte runtime cap and the MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization by fusing packed-lane range checks.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Merged credited frontier whose 32-iteration memory-window kernel and s2 lane extraction this rung extends with a word-level packed range guard.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research at 4c455185424692d4a2177e3d6fc747cd8b5db736."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the ABI, q = 12289 lane semantics, 989-byte codesize limit and 301,812-gas baseline against which equivalence and gas are measured.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked pnp list (credited best 72,404 from PR #219) and surveyed 100 recent open normalize512 PRs by title and check status; every observed 64k-69k open candidate showed hosted preflight FAILURE. Derived the packed guard from the frontier artifact and the pinned Reference.sol; no open-PR bytes were copied. Limits: open-PR survey used titles and check conclusions, not full diffs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-word-s2-guard.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-word-s2-guard.json rebuilds the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 816-byte runtime and runs the pinned evm-equivalence-v1 checker (Z3 5.5.0 plus anvil 1.7.1) for the 66,228-gas worst case; pnp preflight PR_NUMBER --wait runs the isolated hosted checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xb83971b1d73a4d57fbd454050e8b087a457ebcb9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-written hand assembly and Yul generator: replaced 16 per-lane s2 range tests per compact word with one SWAR word guard, re-scheduled the accumulator update, regenerated the verbatim source, and fuzz-tested against the pinned reference under human direction."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af) under the pinned Prague evm-equivalence-v1 frame-gas metric and 989-byte cap. Equivalence is the success flag and successful returndata on zero-value calls; revert payloads, failure-path gas, deployment cost and NTT stages are out of scope. The 4,000-gas hard bound leaves room for further rungs."
+}
