@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 54,292 gas via SWAR 32-bit-slot centering and scalar square extraction",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 54,292 worst-case Prague EVM execution gas with 497 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, rebuilt verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 18,112 gas (-25.0%, 6.04x the 3,000-gas min_step_delta) below the live 72,404-gas credited incumbent and 247,506 gas (-82.0%) below the 301,812-gas ZKNox ETHFALCON baseline. Gas measured with an independent EVM interpreter reproducing the reference (301,812) and incumbent (72,404) exactly; equivalence to be established by the pinned evm-equivalence-v1 checker.",
+  "novelty": "Instead of extracting all 48 lanes per word pair scalarly, each compact word is split into even/odd 16-bit lanes placed in 32-bit SWAR slots. Range checking, the (hashed - s1) mod q difference, absolute value |d - q| and the centered fold min(v, q - v) are all computed for 8 lanes at once with sign-bit masks derived per slot (fold: m = sign(v - 6145); c = (v xor fullmask(m)) + 12290*m - (m << 32)). Only the final centered lanes (32 per word index instead of 48) are extracted scalarly through a memory window for squaring. All SWAR constants are derived from one REP1 constant and kept in memory, keeping runtime at 497 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited incumbent at 72,404 gas (zero-padded memory-window lane extraction). This rung keeps a memory-window extraction for the final squares but moves range check, differencing and centering into 32-bit-slot SWAR, cutting 18,112 gas."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via SWAR slot centering.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets",
+        "title": "pq-ratchets live frontier and open PRs",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Credited frontier for ethfalcon-normalize512-evm is 72,404 gas; several lower open PRs exist but none is credited yet.",
+        "priority_evidence": "pnp list frontier read 2026-12-12; open PR list read the same day."
+      }
+    ],
+    "discovery_basis": "Checked credited rungs via pnp list (best 72,404) and open PRs on research (17 normalize512 PRs, lowest claimed 44,254, none credited). Technique developed independently from the Reference.sol semantics; no open PR code was read or reused."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-slots-54292.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-slots-54292.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (Yul, --evm-version prague, no optimizer) and runs static ratchet checks; pnp preflight PR_NUMBER --wait runs the pinned isolated equivalence checker that establishes exec_gas = 54,292.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9793D3787A4Ba1bC8CBF7730D8a19f3e6e6423B7",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the SWAR slot centering artifact, measured gas with an independent EVM interpreter validated against reference and incumbent bytecode, and verified output equality on random and edge inputs locally. AI-assisted (Muse)."
+  },
+  "limitations": "Equivalence covers the normalize ABI behavior (return value and revert condition) as established by the pinned checker; revert payloads are empty in both. Failure-path gas differs from the reference. 54,292 remains far above the 4,000 hard bound; further rungs can SWAR the squaring step."
+}
