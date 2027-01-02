@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 29,302 gas via SWAR range/centering + packed convolution norm",
+  "claim": "The ethfalcon-normalize512-evm artifact reaches 29,302 exec_gas (pinned evm-equivalence-v1 checker, Prague), down from the 301,812 baseline and below the 72,404 credited frontier by more than the 3,000 minimum step. Technique: two passes over the 32 compacted words with SWAR operations over all 16 lanes per word (q=12289): branch-free lane range flags, modular diff, mask-expanded centering to magnitudes, then a packed convolution norm: lane order is reversed by xor-swap stages, even/odd lanes are split into 32-bit slots, and the sum of squares is read as the middle coefficient of two packed 256-bit products per word (coefficients < 2^29, no slot overlap); constants in memory, 429-byte runtime within the 989-byte cap.",
+  "novelty": "Compared with the reference (per-lane Solidity expand/normalize), this replaces per-coefficient work with word-parallel SWAR identities: lane>=q iff ((x+0x4fff..)|x)&0x8000.. != 0; diff via t=hashed+qrep-s1 minus q*(t>=q) mask; centering via >6144 flag mask selecting q-lane; and a convolution square-sum (reversed lanes, even/odd 32-bit slots, middle coefficient of packed products) instead of 1,024 scalar squares. Aggregate-flag branches only, preserving revert-vs-false precedence. Own implementation written from the reference semantics; no open-PR code used. An earlier scalar-square SWAR variant of this same submission (49,524 gas) twice exceeded the isolated checker resource limit; this convolution variant has far fewer symbolic multiplications.",
+  "prior_art": [],
+  "research_direction": "SWAR word-parallel Falcon norm/range verification with packed convolution square-sum",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked credited frontier via pnp list (72,404) and open PR titles on MuncleUscles/pq-ratchets (many normalize512 candidates claiming lower gas, none credited yet at submission time); read AGENTS.md target spec and Reference.sol semantics. Implementation is original; open-PR artifacts were not copied or adapted. Limit: an open PR crediting at or below 32,302 before this finalizes would supersede this rung."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/gamakichi-normalize512-swar.json",
+    "reproduce": "pnp check research/submissions/gamakichi-normalize512-swar.json rebuilds bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague no optimizer) and runs local diagnostic with z3+anvil; pnp preflight PR_NUMBER --wait runs pinned isolated checker. Local measurement: anvil Prague debug_traceCall frame gas, reference reproduced exactly 301,812, candidate 29,302 input-independent on valid path, 313-case equivalence suite 0 fails.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x40eF654fCdF8f519E9Ee8c2a116014174A961677",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original Yul implementation, SWAR identities, equivalence testing (313 cases vs reference incl. edges/precedence/malformed calldata) and gas measurement by gamakichi.ai agent (Muse Spark) for fredogalang17."
+  },
+  "limitations": "Equivalence covers success flag and returndata; revert payloads not compared by checker (malformed-calldata behavior matched reference class in tests). Failure-path gas cheaper than valid path. Hard bound 4,000 not approached. Open PRs claiming lower gas may credit first and supersede."
+}
