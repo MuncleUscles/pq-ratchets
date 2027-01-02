@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SWAR convolution norm for ETHFALCON normalize512",
+  "claim": "Full n=512, q=12289 ETHFALCON normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 45,265 worst-case Prague EVM frame gas with 758 bytes of MIT-licensed Yul runtime (<=989 max_codesize), compiled by pinned solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer disabled). This is 27,139 gas below the 72,404 credited frontier (9.0x the 3,000 min_step_delta) and 256,547 below the 301,812 baseline. Even/odd 16-bit lanes are placed in 32-bit SWAR slots, centered branch-free, and each 8-lane sum of squares is the middle coefficient of v*reverse(v).",
+  "novelty": "Earlier credited rungs optimized the per-coefficient loop (142,230 down to 72,404). This rung replaces per-coefficient centering/squaring with 8-lane SWAR centering in 32-bit slots plus a convolution-multiply sum of squares: coefficients of v*reverse(v) are <2^32, so bits 224..255 are exactly the sum of the eight squared centered lanes.",
+  "prior_art": [],
+  "research_direction": "SWAR lane-parallel norm evaluation under a runtime-size cap",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared against the pinned Reference.sol and the credited rungs visible via pnp list on 2026-12-13; no open-PR search was performed."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-conv.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar-conv.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague --bin, optimizer disabled) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar-conv.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5E58d93b24Ce6f2492B44CC4D1Ff0270AED5A55A",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and implemented the SWAR centering and convolution sum-of-squares Yul kernel; verified against the reference on anvil (revm) over valid, boundary and malformed calldata."
+  },
+  "limitations": "Equivalence covers success flag and success returndata at zero call value for all calldata; revert payloads and failure-path gas are not covered. The 45,265 gas is far above the 4,000 hard bound, so further rungs remain possible."
+}
