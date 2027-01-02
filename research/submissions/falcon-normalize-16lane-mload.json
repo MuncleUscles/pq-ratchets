@@ -1,0 +1,98 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 63,899 gas via SWAR s2 guard and memory-window extraction",
+  "claim": "Reduces worst-case ethfalcon-normalize512-evm gas to 63,899 (-8,505 vs PR #219 at 72,404) in 797 bytes via zero-padded 128-byte memory-window extraction and SWAR15 s2 range verification.",
+  "novelty": "Builds on PR #219's 128-byte zero-padded memory-window layout by replacing all 512 per-lane s2 range checks (LT/ISZERO/OR) and 8-lane stack batching with a word-level SWAR15 s2 accumulator and a branch returning pre-zeroed mem[0..31], cutting 8,505 gas and 82 bytes (63,899 gas, 797 bytes).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live incumbent at 72,404 gas using zero-padded 128-byte memory-window extraction with per-lane s2 range checks; this submission cuts 8,505 gas via SWAR15 s2 validation and direct 16-lane centering."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+      "relationship": "Arithmetic ancestor introducing signed-square centering for Falcon-512 normalization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "Introduces paired compact-array validation and direct calldata normalization traversal."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream reference defining modular difference, canonical range checks, centered L2 norm, and signature bound."
+    }
+  ],
+  "research_direction": "Zero-padded memory-window extraction with SWAR15 s2 range guard and zero-return branch for ethfalcon-normalize512-evm.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/156",
+        "title": "Falcon-512 normalization in 80,293 gas with paired range flags",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Direct predecessor at 80,293 gas. Retains its conditional negative-q signed-square identity and scalar s2 predicate while introducing 16-lane scratch-memory MLOAD unpacking and 32-iteration unrolling.",
+        "priority_evidence": "Credited 80,293-gas frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/126",
+        "title": "Signed-square centering",
+        "authors": [
+          "pixelcircuits"
+        ],
+        "relationship": "Arithmetic ancestor providing the signed-square centering identity.",
+        "priority_evidence": "Ancestor of credited PR 156."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+        "title": "Direct half-word normalization",
+        "authors": [
+          "instasamer"
+        ],
+        "relationship": "Provides compact-array validation and direct calldata normalization traversal.",
+        "priority_evidence": "Ancestor of credited PR 126."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON Falcon-512 normalization",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Defines the modular difference, canonical range tests, centered norm and signature bound.",
+        "priority_evidence": "Pinned upstream reference."
+      }
+    ],
+    "discovery_basis": "Inspected the live ledger, credited PRs 80, 126, and 156, the pinned upstream reference, and the verifier symbolic lifting rules in evm_miter.py and bv2int.py."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/falcon-normalize-16lane-mload.json",
+    "reproduce": "pnp check research/submissions/falcon-normalize-16lane-mload.json rebuilds the MIT-licensed Yul runtime with pinned solc 0.8.37+commit.f401782d, proves equivalence with evm-equivalence-v1, and replays the worst successful path on Anvil.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-156-caadcff6ed69-dbbeaf2e9e75",
+      "use": "Direct predecessor whose negative-q signed-square sequence, loop-latch tests, and Z3-preserving scalar s2 predicate are retained inside the new 16-lane MLOAD schedule.",
+      "importance": "Provides the preceding credited 80,293-gas frontier and symbolic schedule structure."
+    },
+    {
+      "id": "pr-126-e34e5e5598d2-ee8946a008fc",
+      "use": "Signed-square centering identity for both hashed-s1 and s2 coefficients.",
+      "importance": "Provides the core arithmetic simplification retained across all 512 lanes."
+    },
+    {
+      "id": "pr-80-d441ff634628-1a07f8512093",
+      "use": "Paired SWAR compact-array validation for s1 and hashed and direct calldata traversal.",
+      "importance": "Provides the input validation structure compacted into pass 1."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xf83769aBD3A28367442228B4Dd6b4318978D5A14",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "irjan0154, working with Gemini, replaced per-lane s2 checks on the 128-byte memory-window layout with a SWAR15 s2 range guard and zero-return branch, achieving 63,899 gas in 797 bytes with reproducible solc 0.8.37 output."
+  },
+  "limitations": "The score applies to the standalone normalization frame with zero call value. The separate full signature verifier includes additional NTT, hashing and decoding work. Revert payloads, deployment cost and failure-path gas are outside this score."
+}
