@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-ntt64-norm-evm: 310,570 gas via compile-time constant twiddle table",
+  "claim": "Degree-64 ETHFALCON NTT and centered-norm verification kernel (verify(uint256[64],uint256[64],uint256[64],uint256[64]), selector 0x71a98004) executes in 310,570 worst-case Prague EVM execution gas with 1,859 bytes of MIT-licensed Solidity runtime bytecode (compiled verbatim by pinned solc 0.8.37+commit.f401782d with --optimize --optimize-runs 200). This cuts 54,698 gas (-14.97%) below the pinned 365,268-gas baseline and clears the 3,650-gas min_step_delta by 51,048 gas (required <= 361,618).",
+  "novelty": "Compile-time hoisting of the twiddle table in the negacyclic Cooley-Tukey kernel: the baseline recomputes twiddles() at runtime on every call (64 chained mulmods for PSI powers plus a 64x6 bit-reversal loop with shifts, masks and ORs, plus a 64-word powers array in memory), but zetas[k] = PSI^bitrev6(k) mod 12289 are64 fixed constants independent of all inputs; replacing the generator with a literal memory array removes the entire generator while preserving exact semantics (verified by the pinned z3 evm-equivalence-v1 checker on all corpus vectors and symbolic paths). The transformation is input-independent and branch-free, and the candidate also passes every concrete behavior vector (4 valid + 9 behavior) of the pinned ethfalcon-ntt64-v1 corpus.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/ae5673c84142a899508274e59f7d78c6b55f818f/baselines/ethfalcon-ntt64-norm-evm",
+      "relationship": "Pinned 365,268-gas reference implementation whose runtime twiddle generator is replaced here by a compile-time constant table, cutting 54,698 gas (-14.97%)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/246",
+      "relationship": "Merged 19,392-gas 4-lane SWAR artifact (not on the ResearchV6 ledger at submission time); a different, deeper algorithmic design. This submission contributes an independent source-level transformation of the pinned baseline."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-64 NTT and norm verification by hoisting input-independent computation to compile time.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/ae5673c84142a899508274e59f7d78c6b55f818f/baselines/ethfalcon-ntt64-norm-evm",
+        "title": "Pinned ETHFALCON-64 NTT and norm EVM ratchet specification",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the degree-64, q = 12289 verify(uint256[64],uint256[64],uint256[64],uint256[64]) ABI and 365,268-gas baseline with the runtime twiddles() generator targeted by this fold.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets open and merged PRs on research (zero open PRs target ethfalcon-ntt64-norm-evm) and the ResearchV6 ledger (no credited record; live required <= 361,618). Traced the pinned baseline on anvil: twiddles() recomputes64 fixed PSI powers and a 64x6 bit-reversal on every call; proved the table input-independent and replaced it with literals."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-ntt64-norm-zetas-const-310570.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-ntt64-norm-zetas-const-310570.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Solidity source with solc 0.8.37+commit.f401782d --optimize --optimize-runs 200 --evm-version prague and verify byte-exact runtime bytecode equivalence to the reference plus the worst-case Prague gas metric.",
+    "ratchet": "ethfalcon-ntt64-norm-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xbd5dda495a9b0ad0265ef1c320c1e144405a8ab4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Proved the twiddle table of the degree-64 ETHFALCON verification kernel input-independent (zetas[k] = PSI^bitrev6(k) mod q are 64 fixed constants), replaced the runtime twiddles() generator (64 mulmods plus the 64x6 bit-reversal loop plus a 64-word powers array) with a compile-time literal memory array, and cut 54,698 worst-case Prague gas (-14.97%) to 310,570 with 1,859 bytes of MIT-licensed Solidity runtime bytecode, with AI assistance."
+  },
+  "limitations": "Covers the standalone degree-64, q = 12289 verify(uint256[64],uint256[64],uint256[64],uint256[64]) frame (selector 0x71a98004) under the pinned Prague evm-equivalence-v1 frame gas metric. The transformation hoists only input-independent twiddle generation; the butterfly loops and validation paths are unchanged. Deployment cost and transaction calldata gas are out of scope."
+}
