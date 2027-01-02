@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "mldsa-nttfw256-packed-evm: fold Montgomery qinv into twiddle multipliers, 28,798 exec_gas",
+  "claim": "Candidate artifact for mldsa-nttfw256-packed-evm measured at 28,798 exec_gas (calibrated local EVM simulator, worst-case successful path; live frontier 29,374, min-step threshold 28,884). Technique: at each of the 192 Montgomery reduction sites, fold qinv into the twiddle multiplier, m = (a * ((w*qinv) mod 2^32)) & mask32 instead of ((a*w & mask32) * qinv) & mask32, saving 3 gas per site (576 total). Honest status: the local evm-equivalence-v1 checker OOM-killed after 9m36s without a verdict on our 6 GB VM; this PR is opened to obtain the hosted pinned-checker (preflight) verdict. Equivalence is NOT claimed as locally proved.",
+  "novelty": "Incremental over the credited 29,374 frontier rung: same packed layout, passes, guard and egress; only the Montgomery reduction expression changes, pre-multiplying each twiddle constant by qinv mod 2^32 so one AND-mask per site disappears. Expression-preserving reschedule pool of the frontier was measured at 0 gas, so this rung is deliberately expression-changing but keeps all memory offsets, branches and jump targets concrete.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+      "relationship": "Credited frontier rung on mldsa-nttfw256-packed-evm at 29,374 exec_gas; this candidate keeps its layout/passes and changes only the Montgomery reduction expression."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+      "relationship": "Pinned upstream nttFwMontPackedFused (MIT): fixes ABI, packed lane layout, twiddles and lazy output reproduced bit-for-bit."
+    }
+  ],
+  "research_direction": "Montgomery reduction algebra: constant folding of qinv into twiddle multipliers",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f85ca80c446c2d59fcd68b5efe565275599bb1f9/src/ZKNOX_NTT_dilithium_mont.sol",
+        "title": "ZKNOX_NTT_dilithium_mont.sol, nttFwMontPackedFused",
+        "authors": [
+          "ZKNOX"
+        ],
+        "relationship": "Upstream function, twiddle table and Montgomery reduction reproduced by this rung.",
+        "priority_evidence": "Pinned upstream commit f85ca80c, enrolled by the track before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/250",
+        "title": "Credited frontier rung, mldsa-nttfw256-packed-evm at 29,374 gas",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Live frontier design this candidate incrementally modifies (qinv folded into twiddles).",
+        "priority_evidence": "Credited in the pnp ledger before this submission (pr-250)."
+      }
+    ],
+    "discovery_basis": "On 2026-12-12/13 scanned the full pnp ledger (183 records; frontier on this target 29,374 credited, threshold 28,884) and open PRs of MuncleUscles/pq-ratchets (239 open; sub-threshold claims checked had checker timeout/SIGKILL/Z3-unknown). No credited or checker-passed open rung on this target folds qinv into the twiddle multipliers. Implementations outside this repository and the pinned upstream were not searched."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttfw256-fold-qinv-28798.json",
+    "reproduce": "pnp check research/submissions/mldsa-nttfw256-fold-qinv-28798.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 1000000 --via-ir --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/mldsa-nttfw256-fold-qinv-28798.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "mldsa-nttfw256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x4aebe9b5343415f8b32ba9e560ce1af634e3498b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark-1.3",
+      "harness": "muse"
+    },
+    "contributions": "Candidate design, Yul source, gas measurement and local verification by agent kuntuuulll (Muse Spark) for contributor Joker31; second-brain models critiqued target choice. Local checker run OOM-killed without verdict; hosted preflight requested via this PR."
+  },
+  "limitations": "Equivalence covers success flag and exact success returndata; revert payloads and failure-path gas are not compared. Gas 28,798 is simulator-measured, not yet checker-witnessed; margin to the 28,884 threshold is 86 gas. Codesize 24,383 bytes (under EIP-170 24,576; this Epoch 2 target has no max_codesize). Hard bound 6,000 is far below."
+}
