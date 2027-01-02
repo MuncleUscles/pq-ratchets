@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 37,478 gas via 16-lane SWAR ingress + pair2 plain-MUL norm",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 37,478 worst-case Prague EVM execution gas with 792 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap). This cuts 34,926 gas below the live credited 72,404-gas frontier (PR #219). Local measurement is by independent simulator; pinned hosted preflight must confirm equivalence and exec_gas. This formulation replaces earlier 8-lane reversal (30,956), 4-lane reversal (30,825) and sign-pattern plain-MUL (34,150) formulations whose hosted preflights were killed (SIGKILL) before a verdict, with a pair2 plain-MUL formulation with a much smaller nonlinear monomial burden (4 monomials per MUL) and no MULMOD.",
+  "novelty": "Whole-word 16-lane SWAR ingress centres and range-checks all lanes in their native 16-bit slots. Per 8 lanes, a pair-swap word and four plain 2-lane pair MULs (4 ordered monomials each, 512 MULs, no MULMOD) accumulate the squared norm exactly via coeff1 extraction and sum-then-mask, with the linear correction folded in once per 16-lane iteration and a positive accumulator.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas and 879 bytes. This candidate cuts 34,926 gas below it while remaining 197 bytes under the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via whole-word SWAR ingress and sign-pattern plain-MUL norm accumulation.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/ethfalcon-normalize512-evm/Reference.sol",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI, 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm credited frontier at 72,404 gas",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Live credited frontier beaten by 38,254 gas by this candidate.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Clean-room local construction from the pinned reference semantics and merged frontier dispatch behaviour. Open PRs were consulted only by title/metric/checker outcome for race checking; no unmerged PR code, bodies, or implementation ideas were used. Local difftesting covered 395 cases with zero mismatches; pinned checker proof remains for hosted preflight."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-pair2-37478.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-pair2-37478.json with the pinned evm-equivalence-v1 checker to rebuild the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 792-byte runtime (<= 989 B), symbolically prove bit-exact equivalence to the pinned reference, and verify worst-case Prague exec_gas. Local verbatim chunks concatenate byte-for-byte to runtime SHA-256 253dcc9f781cdc4d7d3e7168600fa28f2099e26ca5c29810b6f4958d52b59b0d; 395 local difftests, 0 mismatches.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x262c4Fa33A62Ddf26DccCF19971a048310B41DD7",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and locally verified whole-word 16-lane SWAR ingress/centering/range checking and pair2 plain-MUL norm accumulation in MIT-licensed Yul, achieving 37,478 locally measured worst-case Prague gas in 792 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope. Local gas/equivalence evidence is not a pinned-checker pass."
+}
