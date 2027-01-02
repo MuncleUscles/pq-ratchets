@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: scalar memory-window centering at 68,303 exec_gas",
+  "claim": "The 954-byte Yul runtime answers normalize(uint256[32],uint256[32],uint256[32]) in at most 68,303 worst-case execution gas on successful Prague calls, down from the 301,812-gas reference and below the credited frontier of 72,404 by 4,101, more than the 3,000 minimum step. It reverts iff any s1 or hashed 16-bit lane is >= q=12289, returns false iff any s2 lane is >= q or ||hashed-s1||^2 + ||s2||^2 (centered) exceeds 34,034,726, matching falcon_normalize + falcon_checkCompactRange. Technique: the credited frontier's structure (upstream SWAR range guard, then scalar per-coefficient centering) with a three-window memory layout (s1 at mem[32..63], hashed at mem[96..127], s2 at mem[160..191]) so every lane extracts as shr(240, mload(off)), and branchless centering via signed compares plus multiply-by-constant: c = d + q*(slt(d,-6144) - sgt(d,6144)) for d = hashed-s1 and c2 = z - q*gt(z,6144) for s2. No MOD, no packed-word arithmetic beyond the upstream range guard.",
+  "novelty": "Compared with the credited frontier rung (72,404, zero-padded memory-window extraction), this rung keeps the same checker-proven scalar structure and cuts 4,101 gas by centering all three arrays from three simultaneous memory windows in one fused 32-iteration loop (no second pass, no shift-and-mask extraction) and replacing addmod/select centering with signed-compare multiply-by-constant centering. Compared with the reference (expand to 512 words, scalar addmod centering), it never expands and never uses MOD.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 72,404 gas (zero-padded 128-byte memory-window lane extraction, fused SWAR range guard). This rung mirrors its scalar structure, extends it to three simultaneous windows, and cuts 4,101 gas."
+    }
+  ],
+  "research_direction": "Scalar memory-window lane extraction with signed-compare branchless centering for compact-lane norm kernels",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked the live credited frontier (best credited ethfalcon-normalize512-evm = 72,404, ethfalcon-normalize512-memwindow-72404 on research) and open PRs on 2026-12-13. Earlier SWAR slot-parallel rungs by this contributor (63,345 and 65,334 gas, PRs #620/#632) repeatedly failed hosted preflight with the isolated checker killed (SIGKILL) before producing a result, so this rung deliberately mirrors the credited frontier's scalar memory-window structure, which the hosted checker has already proven, while still clearing the 3,000 minimum step. Upstream source ZKNoxHQ/ETHFALCON@5d60fa17 falcon_normalize / falcon_checkCompactRange (MIT) defines the semantics."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/danijp-normalize512-swar-slots.json",
+    "reproduce": "pnp check research/submissions/danijp-normalize512-swar-slots.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimize off per artifact.compiler) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x76c320f5541153AC08C4e7522777347868f7503C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-authored Yul implementation, local EVM gas measurement against the pinned reference bytecode, and submission packaging."
+  },
+  "limitations": "Equivalence covers success flag and successful returndata at zero call value; revert payloads and failure-path gas are not compared. 68,303 is above the 4,000 hard bound; packed square accumulation remains open but earlier packed rungs by this contributor were killed by the isolated checker, so this rung trades gas for a checker-proven scalar structure."
+}
