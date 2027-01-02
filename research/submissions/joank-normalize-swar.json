@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 normalization in 69,196 gas via minimum-subset biased ADDMOD centering and s2 AND-chain range flags",
+  "claim": "The artifact reaches 69,196 exec_gas on ethfalcon-normalize512-evm (local Anvil Prague frame gas, zero-input; same harness reproduces the 72,404 credited frontier), 3,208 below the frontier and beyond the 3,000 min_step_delta (required <= 69,404), in 847 runtime bytes (cap 989). It keeps the credited frontier's fused memory-window structure and changes only: biased ADDMOD centering on the first 5 of 16 diff lanes (6144 - ((hashed - s1 + 6144) mod q) is the negated centered representative, same square), s2 range flags AND-accumulated from an initial 1 instead of OR-accumulating ISZERO(LT) bad flags, removal of the redundant 0x7fff AND masks before the s1/hashed SWAR range additions, and removal of the redundant exit ISZERO ISZERO. Six earlier revisions of this PR (packed SWAR centering at 47,763 and 64,467 gas; packed biased diff word with per-lane MOD centering at 64,705 gas; packed and boolean-collapsed SWAR s2 range tests at 65,245 and 65,716 gas) were SIGKILLed by the isolated preflight checker, so this revision adds no packed operations and is deliberately a minimum-subset, checker-light delta on the credited frontier.",
+  "novelty": "Minimum-subset checker-light delta: biased ADDMOD centering applied to only 5 of 16 diff lanes (-8 gas per lane-position per word), s2 validity as an AND-chain of LT flags from an initial 1 (-3 gas per lane), and deletion of the provably redundant SWAR 0x7fff masks and exit ISZERO ISZERO pair. Every other instruction of the credited frontier design is retained byte-for-byte apart from jump-target relocation.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+      "relationship": "Credited 72,404-gas frontier. Its fused memory-window structure, ADDMOD diff terms and s1/hashed SWAR range test are retained; only the scalar s2 range checks are replaced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/falcon-normalize512-one-mul-centering.json",
+      "relationship": "Credited 93,242-gas ancestor; source of the one-addition SWAR range test reused here for all three vectors."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned upstream ETHFALCON reference defining normalize, compact range validation, centered norm, and signature bound."
+    }
+  ],
+  "research_direction": "Checker-feasible minimum-subset delta on the credited frontier: biased ADDMOD centering subset plus scalar AND-chain s2 range flags, no new packed operations.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/artifacts/ethfalcon-normalize512-memwindow-72404.json",
+        "title": "Fused 16-lane zero-padded memory-window centered L2 norm verifier (72,404 gas)",
+        "authors": [
+          "pq-ratchets contributors"
+        ],
+        "relationship": "Credited frontier structure retained; scalar s2 range checks replaced by the SWAR test.",
+        "priority_evidence": "Credited frontier on research branch."
+      },
+      {
+        "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+        "title": "ETHFALCON Falcon-512 normalization",
+        "authors": [
+          "ZKNoxHQ"
+        ],
+        "relationship": "Pinned upstream reference defining the target semantics.",
+        "priority_evidence": "Pinned upstream reference."
+      }
+    ],
+    "discovery_basis": "Six earlier revisions of this PR were SIGKILLed by the isolated preflight checker (packed SWAR centering twice, packed biased diff word with per-lane MOD centering, packed s2 accumulator, boolean-collapsed SWAR s2 flag), while the credited 72,404 frontier passes, suggesting checker memory scales with structural distance from the frontier. Auditing the frontier for checker-light savings found: (1) diff-lane centering r - (r > 6144) * q can be replaced on a subset of lanes by biasing the ADDMOD input by +6144 and computing 6144 - r, the negated centered representative with the same square; (2) s2 bad-flag OR-accumulation of ISZERO(LT) is equivalent to AND-accumulation of LT flags from an initial 1, deleting one ISZERO per lane; (3) the 0x7fff masks before the SWAR range additions are redundant because a lane with bit 15 set is already bad and carry into the next lane only occurs from an already-bad lane; (4) the exit ISZERO ISZERO is redundant on 0/1 flags. Verified locally on Anvil Prague against a Python reference model and the frontier bytecode itself (831 cases: edge lanes incl. 12289/65535 single-lane sweeps in each vector at 12 positions, centering-boundary diffs, full-range random, small-norm true cases) plus extra/short calldata and wrong selector; zero-input frame gas 69,196 vs frontier 72,404 in the same harness."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/joank-normalize-swar.json",
+    "reproduce": "pnp check research/submissions/joank-normalize-swar.json rebuilds the Yul verbatim bytecode from artifact.source with solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague) and runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. Local gas: Anvil Prague, zero-input frame gas 69,196 (receipt gasUsed minus 21,000 intrinsic minus calldata cost; same harness reproduces the frontier's 72,404).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x504A32e5f84E0A571EF0b010cd19821791588749",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Agent-assisted optimization (Arlo/Muse) for Joank777: frontier audit, minimum-subset biased ADDMOD centering, s2 AND-chain range flags, redundant mask/ISZERO removal, local equivalence testing (831 cases vs reference model and frontier) and Anvil Prague gas measurement."
+  },
+  "limitations": "Local diagnostic only until pnp preflight runs the pinned checker; failure-path gas and revert payloads beyond empty revert are not claimed. Runtime 847 bytes, under the 989 max_codesize and above the 4,000 hard bound on exec_gas. Open PRs claim lower gas on this target, so credit depends on no lower rung being credited first."
+}
