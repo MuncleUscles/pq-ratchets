@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 50,361 gas via 16-bit-slot SWAR range/diff/centering",
+  "claim": "The ethfalcon-normalize512-evm runtime executes in 50,361 worst-case Prague EVM execution gas on every successful call within 552 runtime bytes (cap 989). This reduces execution gas by 22,043 against the credited 72,404-gas PR #219 frontier (beyond the 3,000 min step) and by 251,451 against the 301,812-gas reference baseline. Equivalence is per the pinned evm-equivalence-v1 checker.",
+  "novelty": "Word-parallel SWAR over packed lanes instead of scalar coefficient loops.",
+  "prior_art": [],
+  "research_direction": "SWAR lane-parallel normalization",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Credited rungs progression read from pnp list 14 Dec 2026; frontier pr-219 72404."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar16-50361.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar16-50361.json rebuilds the Yul runtime with pinned solc 0.8.37+commit.f401782d (--strict-assembly --evm-version prague, optimizer off) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xfC15b95CE9BD149e0718De569386a126d2DB08b5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "SWAR16 normalize512 candidate built and verified locally (model + harness vs reference bytecode)."
+  },
+  "limitations": "Local checker solver unknown on 8GB VM without verdict (fast unknown, no OOM abort); equivalence rests on the pinned production checker (preflight)."
+}
