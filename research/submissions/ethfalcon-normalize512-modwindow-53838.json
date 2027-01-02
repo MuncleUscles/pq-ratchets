@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 53,838 gas via MOD/AND memory-window checker-friendly variant",
+  "claim": "Full n=512, q=12289 ETHFALCON normalization normalize(uint256[32],uint256[32],uint256[32]) (selector 0x254db0af) executes in 53,838 worst-case Prague EVM execution gas with 684 bytes of MIT Yul runtime (<=989 cap), 18,566 gas below the 72,404 credited frontier, preserving revert iff s1/hashed lane >=q, false on s2 lane >=q, and norm bound 34,034,726.",
+  "novelty": "Checker-friendly redesign: carry-free SWAR difference D=(h+0x3001..)-s1 stored in a 0x20 memory window, lanes extracted as MLOAD(32-2j)&0xffff in order 0..15 and reduced with single MOD q, eliminating ADDMOD and SHR-240 extraction that made frontier-delta candidates OOM in preflight; SWAR range bad |= w|(w+0x4fff..) for all three polynomials with separate s1/h (revert) and s2 (false) accumulators.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Credited 72,404-gas frontier (memory-window, ADDMOD diff, SHR extraction, scalar s2 checks). Frontier-delta candidates at 65,239/67,985 gas OOM in hosted preflight."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Open PR at 52,622 gas with passing hosted preflight, using SWAR difference, MOD reduction, AND lane extraction and SWAR range checks. This candidate is an independently scheduled 0x20-window, lane-order 0..15 variant in the same checker-friendly family; it does not beat PR 855 and should not be submitted ahead of it without attribution review."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 signature normalization via zero-padded memory-window lane extraction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/188",
+        "title": "ratchet(ethfalcon-normalize512-evm): fused Pass B + SWAR 16-lane normalize at 77,264 gas",
+        "authors": [
+          "phee24"
+        ],
+        "relationship": "Live 77,264-gas incumbent beaten by 4,860 gas (-6.29%) via zero-padded 128-byte memory-window lane extraction and zero-SWAP SWAR15.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research."
+      }
+    ],
+    "discovery_basis": "Live credited frontier 72,404 (pnp list, 202 items, 2026-12-16); open PR 855 at 52,622 already passes preflight, so this is a checker-friendliness study candidate, not a frontier claim ahead of PR 855."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-modwindow-53838.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-modwindow-53838.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-modwindow-53838.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x74d2e706FC490f798FE249811cb9B0306Ebba73f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Checker-friendly MOD/AND memory-window redesign; local EVM differential testing vs reference semantics (500/500)."
+  },
+  "limitations": "Equivalence as checked by pinned evm-equivalence-v1 checker; revert payload empty as frontier. Gas is worst-case successful-call exec_gas per checker."
+}
