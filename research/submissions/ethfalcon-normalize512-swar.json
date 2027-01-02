@@ -1,0 +1,32 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SWAR packed-lane falcon_normalize with scalar lane square accumulation",
+  "claim": "Artifact reaches exec_gas 42826 on ethfalcon-normalize512-evm (pinned evm-equivalence-v1 checker), below the live best 72404 by more than the 3000 min step, at 679 bytes runtime code (max 989). Technique: SWAR 16-bit lane range/diff/center in place, then unrolled scalar lane extraction and square accumulation, eliminating the 512-coefficient memory expansion of the reference.",
+  "novelty": "Reference expands s1/hashed to 512 memory words and loops scalar lanes (301812 gas). This rung never expands: packed SWAR arithmetic computes centered absolute values for all 16 lanes of a word at once (range flags, modular diff, min(d,q-d)), then extracts lanes scalarly only for the square accumulation.",
+  "prior_art": [],
+  "research_direction": "Packed-lane SWAR norm evaluation for Falcon verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Reviewed credited frontier values via pnp list (live best 72404) and the pinned reference source; did not inspect credited rung artifacts. Technique derived independently from SWAR/Hadamard identities."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar.json",
+    "reproduce": "pnp check research/submissions/ethfalcon-normalize512-swar.json rebuilds the bytecode from artifact.source with solc 0.8.37+commit.f401782d (--evm-version prague --metadata-hash none --no-cbor-metadata --optimize --optimize-runs 10000 --bin-runtime) and, with python3 + z3 + anvil, runs the local evm-equivalence-v1 diagnostic; pnp export-source research/artifacts/ethfalcon-normalize512-swar.json extracts the verified upstream-ready source; pnp preflight PR_NUMBER --wait runs the pinned isolated checker.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x116FBfA560606FF57e4eF886147836825809Fbb1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Designed and implemented the Yul artifact, verified equivalence against the reference on local anvil corpus including boundary and out-of-range cases, and measured exec gas with a gasleft harness calibrated to the 301812 baseline."
+  },
+  "limitations": "Equivalence covers the normalize ABI behavior including revert on s1/hashed lanes >= q and false on s2 lanes >= q; revert payload is empty. Gas is the pinned checker exec_gas metric. Hard bound is 4000; this rung is at 42826."
+}
