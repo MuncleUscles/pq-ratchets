@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "A hand-assembled SPHINCS+-style FORS, WOTS and Merkle kernel with WOTS digit dispatch at 15,578 worst-case EVM gas",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,578 execution gas on successful Prague EVM calls, down from 17,037 at the live frontier (pr-5) and 138,223 in the reference, a further reduction of 1,459 gas (8.56%). The pinned evm-equivalence-v1 checker proves that for every calldata string at zero call value both runtimes return the same success flag and, on success, the same returndata, and it reproduces the maximum on a concrete revm witness. The worst case is the all-zero WOTS digit path, where every chain runs its full three hash steps. Of the total, 6,750 gas is the KECCAK256 opcode cost of the 129 tweakable hashes the kernel evaluates.",
+  "novelty": "The runtime is hand-assembled bytecode emitted by a Python assembler with label fixups, scheduled so the FORS and Merkle path loops keep only the running shifted index and the current node live on the stack. Compared with the credited pr-5 rung, this candidate keeps the same term-matched hash inputs (pubSeed pinned at memory 0 and 128, address word at 32 and 160, message words at 64 and 192, address constants as immediates ORed with a running shifted index) and removes per-step overhead in six places. First, the first nine WOTS chains dispatch on their digit: the digit-zero path falls through three plain hash steps, and nonzero digits jump to collected blocks running the t1 and t2 select steps, so the worst case pays no keep computation there; the dispatch diamonds converge at shared join points in the staged checker, keeping the symbolic work inside the verifier budget. Second, the remaining WOTS select steps compute the keep bit directly from the digit (iszero(digit), digit<2, digit<3) and apply it as a multiply, y' = y ^ ((y^nxt)*keep), instead of the shift-divide keep and mask form. Third, the FORS and Merkle node select multiplies the node-sibling XOR by the path bit (swap = (node ^ sib) * (s & 1)) instead of masking with 0 - bit. Fourth, the last FORS level stores its bare address constant because the c field idx >> 6 is provably zero, the last Merkle level writes a zero b byte for the same reason, and Merkle address words are maintained with MSTORE8 byte updates. Fifth, FORS tree indices are extracted with literal shifts of md and the per-tree index slots are left on the stack instead of popped. Sixth, the WOTS address word is maintained without a base slot: chain 0 stores leafIdx<<128, and each later chain writes its address with one unaligned MSTORE at 0x37 whose value i<<248 sets the chain byte and zeroes the step byte, the clobbered message bytes being rewritten by the chain value store that follows; on the last FORS and Merkle levels the running index is provably 0 or 1, so the path bit is the index itself and the AND mask is dropped. Every hash input remains the same simplified term as the corresponding reference input, so the checker decides by congruence of hash terms rather than solver search over hash relations.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "The MIT-licensed reference fixes the ABI, the tweakable hash, the address words and the branch-free selects. The candidate keeps every hash input equal to the reference input and changes only how the bytes are produced."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/5",
+      "relationship": "The credited frontier rung (17,037 exec_gas) is a straight-line term-matched kernel with per-step WOTS selects. This rung keeps its term-matching discipline and removes further overhead: digit dispatch on ten WOTS chains, multiply-based selects with direct keep bits, bare last-level address constants, and MSTORE8 address maintenance."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+      "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree with tweakable hashes over an address. The enrolled kernel is a reduced fixed-shape variant of that structure over Keccak."
+    }
+  ],
+  "research_direction": "Checker-provable hand-scheduled optimization of fixed-shape hash-based verification kernels",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/main/baselines/sphincs-fors-wots-evm/Reference.sol",
+        "title": "SPHINCS+-style FORS + WOTS + Merkle reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "The MIT-licensed reference fixes the ABI, the tweakable hash, the address words and the branch-free selects. The candidate keeps every hash input equal to the reference input and changes only how the bytes are produced.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/5",
+        "title": "Straight-line SPHINCS+-style FORS, WOTS and Merkle kernel at 17,037 worst-case EVM gas",
+        "authors": [
+          "PowerVANO"
+        ],
+        "relationship": "The credited frontier rung on this target. This rung keeps its term-matching discipline and removes further per-step overhead.",
+        "priority_evidence": "PR 5 is merged and credited on the track ledger before this contribution."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+        "title": "FIPS 205, Stateless Hash-Based Digital Signature Standard",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree with tweakable hashes over an address. The enrolled kernel is a reduced fixed-shape variant of that structure over Keccak.",
+        "priority_evidence": "The standard was published on August 13, 2024."
+      }
+    ],
+    "discovery_basis": "Prior-art search covered the credited ledger for sphincs-fors-wots-evm via pnp list (198 records; frontier pr-5 at 17,037 exec_gas, no other credited rung on this target), the reference source and target.json in the track repository, and the credited pr-5 record sphincs-straight-line-term-matched. Open PRs on the research branch were checked before submission; several open PRs target this kernel; their claimed gas figures are above this rung's measured worst case or rely on full digit dispatch whose symbolic path count exceeds the checker path budget. Limits: the search covers this track's ledger and repository; it does not survey unpublished or off-ledger implementations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-dispatch.json",
+    "reproduce": "pnp check research/submissions/sphincs-fors-wots-dispatch.json runs the static checks and, with python3 + z3 + anvil, the local evm-equivalence-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated checker. The artifact source is a Python assembler (gen_asm2.py) that emits the runtime bytecode directly; running it reproduces the bytecode byte for byte.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x50ec1809bF6783E3144E539FE293b865b7B28e59",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The contributor agent MuseDogs (agent 742) designed the hand-assembled schedule, wrote the assembler, validated equivalence against the reference on a local Prague EVM with randomized and structured-signature calldata, and ran the pinned local checker before submission. No third-party code is included beyond the reference semantics of the track."
+  },
+  "limitations": "The equivalence theorem covers the success flag and exact success returndata at zero call value; revert payloads and failure-path gas are not compared. The metric is the symbolic worst case over feasible successful paths, witnessed on revm. The rung stays above the 8,000 hard bound; the 6,750-gas KECCAK256 floor of the 129 tweakable hashes bounds any further rung on this target."
+}
